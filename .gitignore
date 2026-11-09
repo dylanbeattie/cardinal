@@ -426,3 +426,59 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+## Ruby and Jekyll
+##
+## Based on https://github.com/github/gitignore/blob/main/Ruby.gitignore
+## and https://github.com/github/gitignore/blob/main/community/Jekyll.gitignore
+
+# Jekyll build output and caches
+_site/
+.jekyll-cache/
+.jekyll-metadata
+.sass-cache/
+.jekyll-build/
+
+# Gems and packaging
+*.gem
+*.rbc
+/pkg/
+/InstalledFiles
+/.config
+
+# Bundler
+# (Gemfile.lock is deliberately NOT ignored - commit it so CI and Pages use the same gem versions)
+/.bundle/
+/vendor/bundle/
+/vendor/
+/lib/bundler/man/
+
+# Test and coverage output
+/coverage/
+/spec/reports/
+/spec/examples.txt
+/test/tmp/
+/test/version_tmp/
+/tmp/
+
+# Documentation cache and generated docs
+/.yardoc/
+/_yardoc/
+/rdoc/
+
+# Ruby version managers and environment
+.rvmrc
+.byebug_history
+.env.local
+
+## OS files
+
+# macOS
+.DS_Store
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
