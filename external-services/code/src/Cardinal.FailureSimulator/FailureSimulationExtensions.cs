@@ -12,11 +12,11 @@ public static class FailureSimulationExtensions {
 	/// Invalid settings stop the service from starting.
 	/// </summary>
 	public static IServiceCollection AddFailureSimulation(this IServiceCollection services, IConfiguration configuration) {
-		var settings = configuration.GetSection(FailureSettings.SectionName).Get<FailureSettings>() ?? new();
+		var settings = configuration.GetSection(FailureSettings.SECTION_NAME).Get<FailureSettings>() ?? new();
 		var errors = settings.Validate();
 		if (errors.Count > 0) {
 			var problems = errors.Select(error => $"{error.Key}: {string.Join(" ", error.Value)}");
-			throw new InvalidOperationException($"Invalid {FailureSettings.SectionName} settings. {string.Join(" ", problems)}");
+			throw new InvalidOperationException($"Invalid {FailureSettings.SECTION_NAME} settings. {string.Join(" ", problems)}");
 		}
 
 		services.AddSingleton(new FailureSettingsStore(settings));

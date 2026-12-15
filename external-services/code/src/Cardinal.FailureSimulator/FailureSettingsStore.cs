@@ -5,7 +5,7 @@ namespace Cardinal.FailureSimulator;
 /// puts them back to the configured values.
 /// </summary>
 public sealed class FailureSettingsStore(FailureSettings initial) {
-	volatile FailureSettings current = initial;
+	private volatile FailureSettings current = initial;
 
 	public FailureSettings Current => current;
 

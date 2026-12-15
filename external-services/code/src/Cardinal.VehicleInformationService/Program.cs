@@ -1,45 +1,35 @@
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Http.HttpResults;
+using Cardinal.FailureSimulator;
+using Cardinal.VehicleInformationService.Generation;
+using Cardinal.VehicleInformationService.Registrations;
 
-var builder = WebApplication.CreateSlimBuilder(args);
-
-builder.Services.ConfigureHttpJsonOptions(options => {
-	options.SerializerOptions.TypeInfoResolverChain.Insert(0, AppJsonSerializerContext.Default);
-});
-
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddFailureSimulation(builder.Configuration);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(_ => VehicleWeights.LoadEmbedded());
+builder.Services.AddSingleton<VehicleGenerator>();
 
 var app = builder.Build();
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.UseFailureSimulation();
+app.MapOpenApi();
 
-if (app.Environment.IsDevelopment()) {
-	app.MapOpenApi();
-}
+// The same path as the DVSA MOT history API.
+app.MapGet("/v1/trade/vehicles/registration/{registration}", (string registration, VehicleGenerator generator, TimeProvider time) => {
+	var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+	if (!RegistrationNumber.TryParse(registration, today, out var plate, out var problem)) {
+		return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid registration number", detail: problem);
+	}
+	return Results.Ok(generator.Generate(plate, today));
+})
+	.WithName("GetVehicleByRegistration")
+	.WithFailureSimulation();
 
-Todo[] sampleTodos =
-[
-		new(1, "Walk the dog"),
-		new(2, "Do the dishes", DateOnly.FromDateTime(DateTime.Now)),
-		new(3, "Do the laundry", DateOnly.FromDateTime(DateTime.Now.AddDays(1))),
-		new(4, "Clean the bathroom"),
-		new(5, "Clean the car", DateOnly.FromDateTime(DateTime.Now.AddDays(2)))
-];
-
-var todosApi = app.MapGroup("/todos");
-todosApi.MapGet("/", () => sampleTodos)
-				.WithName("GetTodos");
-
-todosApi.MapGet("/{id}", Results<Ok<Todo>, NotFound> (int id) =>
-		sampleTodos.FirstOrDefault(a => a.Id == id) is { } todo
-				? TypedResults.Ok(todo)
-				: TypedResults.NotFound())
-		.WithName("GetTodoById");
+app.MapFailureSimulationDashboard();
 
 app.Run();
 
-public record Todo(int Id, string? Title, DateOnly? DueBy = null, bool IsComplete = false);
-
-[JsonSerializable(typeof(Todo[]))]
-internal partial class AppJsonSerializerContext : JsonSerializerContext {
-
-}
+// For WebApplicationFactory in the tests.
+public partial class Program;

@@ -10,7 +10,7 @@ namespace Cardinal.FailureSimulator;
 /// The delay has its own roll, so a request can be slow and then fail as well.
 /// </remarks>
 public sealed record FailureSettings {
-	public const string SectionName = "FailureSimulation";
+	public const string SECTION_NAME = "FailureSimulation";
 
 	/// <summary>The chance (0-100) that a request is delayed before it's handled.</summary>
 	public int DelayPercent { get; init; }

@@ -6,18 +6,18 @@ using Cardinal.FailureSimulator;
 namespace Cardinal.ExternalServices.Tests;
 
 public class FailureDashboardTests {
-	static CancellationToken Cancel => TestContext.Current.CancellationToken;
-	static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+	private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+	private static readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
 
 	[Fact]
 	public async Task The_page_shows_the_current_settings() {
 		await using var service = await TestService.StartAsync(new() { ServerErrorPercent = 37 });
 		var response = await service.Client.GetAsync("/failures", Cancel);
 
-		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-		Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+		response.StatusCode.ShouldBe(HttpStatusCode.OK);
+		(response.Content.Headers.ContentType?.MediaType).ShouldBe("text/html");
 		var html = await response.Content.ReadAsStringAsync(Cancel);
-		Assert.Contains("""name="ServerErrorPercent" value="37" """, html);
+		html.ShouldContain("""name="ServerErrorPercent" value="37" """);
 	}
 
 	[Fact]
@@ -26,10 +26,10 @@ public class FailureDashboardTests {
 		var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["ServerErrorPercent"] = "100" });
 		var post = await service.Client.PostAsync("/failures", form, Cancel);
 
-		Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
-		Assert.Equal("/failures?saved=1", post.Headers.Location?.OriginalString);
+		post.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+		(post.Headers.Location?.OriginalString).ShouldBe("/failures?saved=1");
 		var response = await service.Client.GetAsync("/fail", Cancel);
-		Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+		response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
 	}
 
 	[Fact]
@@ -41,50 +41,50 @@ public class FailureDashboardTests {
 		});
 		var post = await service.Client.PostAsync("/failures", form, Cancel);
 
-		Assert.Equal(HttpStatusCode.BadRequest, post.StatusCode);
+		post.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 		var html = await post.Content.ReadAsStringAsync(Cancel);
-		Assert.Contains("Must be a whole number.", html);
+		html.ShouldContain("Must be a whole number.");
 		var response = await service.Client.GetAsync("/fail", Cancel);
-		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		response.StatusCode.ShouldBe(HttpStatusCode.OK);
 	}
 
 	[Fact]
 	public async Task The_settings_are_available_as_json() {
 		await using var service = await TestService.StartAsync(new() { RateLimitedPercent = 12 });
-		var settings = await service.Client.GetFromJsonAsync<FailureSettings>("/failures/settings", Json, Cancel);
-		Assert.Equal(12, settings?.RateLimitedPercent);
+		var settings = await service.Client.GetFromJsonAsync<FailureSettings>("/failures/settings", json, Cancel);
+		(settings?.RateLimitedPercent).ShouldBe(12);
 	}
 
 	[Fact]
 	public async Task Putting_json_changes_the_settings() {
 		await using var service = await TestService.StartAsync();
-		var put = await service.Client.PutAsJsonAsync("/failures/settings", new FailureSettings { RateLimitedPercent = 100 }, Json, Cancel);
+		var put = await service.Client.PutAsJsonAsync("/failures/settings", new FailureSettings { RateLimitedPercent = 100 }, json, Cancel);
 
-		Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+		put.StatusCode.ShouldBe(HttpStatusCode.OK);
 		var response = await service.Client.GetAsync("/fail", Cancel);
-		Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+		response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
 	}
 
 	[Fact]
 	public async Task Putting_invalid_json_settings_is_a_validation_problem() {
 		await using var service = await TestService.StartAsync();
-		var put = await service.Client.PutAsJsonAsync("/failures/settings", new FailureSettings { DelayPercent = 101 }, Json, Cancel);
+		var put = await service.Client.PutAsJsonAsync("/failures/settings", new FailureSettings { DelayPercent = 101 }, json, Cancel);
 
-		Assert.Equal(HttpStatusCode.BadRequest, put.StatusCode);
-		Assert.Contains(nameof(FailureSettings.DelayPercent), await put.Content.ReadAsStringAsync(Cancel));
+		put.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+		(await put.Content.ReadAsStringAsync(Cancel)).ShouldContain(nameof(FailureSettings.DelayPercent));
 	}
 
 	[Fact]
 	public async Task Putting_something_that_isnt_json_is_a_400() {
 		await using var service = await TestService.StartAsync();
 		var put = await service.Client.PutAsync("/failures/settings", new StringContent("nope", null, "application/json"), Cancel);
-		Assert.Equal(HttpStatusCode.BadRequest, put.StatusCode);
+		put.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 	}
 
 	[Fact]
 	public async Task The_dashboard_never_fails() {
 		await using var service = await TestService.StartAsync(new() { DisconnectPercent = 100 });
 		var response = await service.Client.GetAsync("/failures", Cancel);
-		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		response.StatusCode.ShouldBe(HttpStatusCode.OK);
 	}
 }

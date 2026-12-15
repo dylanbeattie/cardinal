@@ -45,7 +45,7 @@ public static class FailureDashboard {
 		return group;
 	}
 
-	static IResult Page(
+	private static IResult Page(
 		IHostEnvironment environment,
 		FailureSettings settings,
 		bool saved = false,

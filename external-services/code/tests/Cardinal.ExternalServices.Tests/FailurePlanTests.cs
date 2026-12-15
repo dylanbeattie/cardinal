@@ -3,7 +3,7 @@ using Cardinal.FailureSimulator;
 namespace Cardinal.ExternalServices.Tests;
 
 public class FailurePlanTests {
-	static readonly FailureSettings Slices = new() {
+	private static readonly FailureSettings slices = new() {
 		DisconnectPercent = 10,
 		ServerErrorPercent = 20,
 		RateLimitedPercent = 30,
@@ -23,20 +23,20 @@ public class FailurePlanTests {
 	[InlineData(99, FailureMode.None)]
 	public void Each_failure_takes_the_next_slice_of_the_roll(int roll, FailureMode expected) {
 		// The first roll is for the delay; 99 means no delay.
-		var plan = FailurePlan.Roll(Slices, new ScriptedDice(99, roll));
-		Assert.Equal(expected, plan.Failure);
+		var plan = FailurePlan.Roll(slices, new ScriptedDice(99, roll));
+		plan.Failure.ShouldBe(expected);
 	}
 
 	[Fact]
 	public void Nothing_fails_when_every_chance_is_zero() {
 		var plan = FailurePlan.Roll(new(), new ScriptedDice(0, 0));
-		Assert.Equal(FailurePlan.None, plan);
+		plan.ShouldBe(FailurePlan.None);
 	}
 
 	[Fact]
 	public void Everything_fails_at_one_hundred_percent() {
 		var plan = FailurePlan.Roll(new() { ServerErrorPercent = 100 }, new ScriptedDice(99, 99));
-		Assert.Equal(FailureMode.ServerError, plan.Failure);
+		plan.Failure.ShouldBe(FailureMode.ServerError);
 	}
 
 	[Theory]
@@ -46,7 +46,7 @@ public class FailurePlanTests {
 		var settings = new FailureSettings { DelayPercent = 50, MinDelayMilliseconds = 1000, MaxDelayMilliseconds = 2000 };
 		var dice = new ScriptedDice(roll, 99) { Between = (_, _) => 1234 };
 		var plan = FailurePlan.Roll(settings, dice);
-		Assert.Equal(TimeSpan.FromMilliseconds(expectedMilliseconds), plan.Delay);
+		plan.Delay.ShouldBe(TimeSpan.FromMilliseconds(expectedMilliseconds));
 	}
 
 	[Fact]
@@ -54,11 +54,11 @@ public class FailurePlanTests {
 		var settings = new FailureSettings { DelayPercent = 100, MinDelayMilliseconds = 1000, MaxDelayMilliseconds = 2000 };
 		var dice = new ScriptedDice(0, 99) {
 			Between = (min, max) => {
-				Assert.Equal((1000, 2000), (min, max));
+				(min, max).ShouldBe((1000, 2000));
 				return 1500;
 			}
 		};
-		Assert.Equal(TimeSpan.FromMilliseconds(1500), FailurePlan.Roll(settings, dice).Delay);
+		FailurePlan.Roll(settings, dice).Delay.ShouldBe(TimeSpan.FromMilliseconds(1500));
 	}
 
 	[Theory]
@@ -70,18 +70,18 @@ public class FailurePlanTests {
 	[InlineData(" Server-Error ", FailureMode.ServerError)]
 	public void A_forced_failure_ignores_the_dice(string value, FailureMode expected) {
 		var plan = FailurePlan.Force(value, new() { ServerErrorPercent = 100 }, new ScriptedDice());
-		Assert.Equal(new FailurePlan(TimeSpan.Zero, expected), plan);
+		plan.ShouldBe(new FailurePlan(TimeSpan.Zero, expected));
 	}
 
 	[Fact]
 	public void A_forced_delay_uses_the_delay_settings() {
 		var settings = new FailureSettings { MinDelayMilliseconds = 100, MaxDelayMilliseconds = 300 };
 		var plan = FailurePlan.Force("delay", settings, new ScriptedDice());
-		Assert.Equal(new FailurePlan(TimeSpan.FromMilliseconds(300), FailureMode.None), plan);
+		plan.ShouldBe(new FailurePlan(TimeSpan.FromMilliseconds(300), FailureMode.None));
 	}
 
 	[Fact]
 	public void An_unknown_forced_value_has_no_plan() {
-		Assert.Null(FailurePlan.Force("explode", new(), new ScriptedDice()));
+		FailurePlan.Force("explode", new(), new ScriptedDice()).ShouldBeNull();
 	}
 }

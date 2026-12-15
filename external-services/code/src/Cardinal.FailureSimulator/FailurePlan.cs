@@ -33,12 +33,12 @@ public sealed record FailurePlan(TimeSpan Delay, FailureMode Failure) {
 
 	public static readonly string[] ForceValues = ["none", "delay", "disconnect", "server-error", "rate-limited", "garbage"];
 
-	static TimeSpan RandomDelay(FailureSettings settings, IFailureDice dice)
+	private static TimeSpan RandomDelay(FailureSettings settings, IFailureDice dice)
 		=> TimeSpan.FromMilliseconds(dice.Between(settings.MinDelayMilliseconds, settings.MaxDelayMilliseconds));
 
 	// Each failure takes the next slice of the 0-99 range: with 10% disconnects and 20% server
 	// errors, a roll of 0-9 disconnects, 10-29 is a server error, and 30-99 succeeds.
-	static FailureMode PickFailure(FailureSettings settings, int roll) {
+	private static FailureMode PickFailure(FailureSettings settings, int roll) {
 		(int Percent, FailureMode Mode)[] slices = [
 			(settings.DisconnectPercent, FailureMode.Disconnect),
 			(settings.ServerErrorPercent, FailureMode.ServerError),

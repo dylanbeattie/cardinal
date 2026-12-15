@@ -5,15 +5,15 @@ using Microsoft.AspNetCore.Http;
 namespace Cardinal.FailureSimulator;
 
 static class FailureDashboardPage {
-	record Field(string Name, string Label, string Unit, Func<FailureSettings, int> Read);
+	private record Field(string Name, string Label, string Unit, Func<FailureSettings, int> Read);
 
-	static readonly Field[] DelayFields = [
+	private static readonly Field[] delayFields = [
 		new(nameof(FailureSettings.DelayPercent), "Chance of a delay", "%", s => s.DelayPercent),
 		new(nameof(FailureSettings.MinDelayMilliseconds), "Shortest delay", "ms", s => s.MinDelayMilliseconds),
 		new(nameof(FailureSettings.MaxDelayMilliseconds), "Longest delay", "ms", s => s.MaxDelayMilliseconds)
 	];
 
-	static readonly Field[] FailureFields = [
+	private static readonly Field[] failureFields = [
 		new(nameof(FailureSettings.DisconnectPercent), "Drop the connection", "%", s => s.DisconnectPercent),
 		new(nameof(FailureSettings.ServerErrorPercent), "500 Internal Server Error", "%", s => s.ServerErrorPercent),
 		new(nameof(FailureSettings.RateLimitedPercent), "429 Too Many Requests", "%", s => s.RateLimitedPercent),
@@ -95,18 +95,18 @@ static class FailureDashboardPage {
 			<form method="post">
 			<fieldset>
 				<legend>Delays</legend>
-				{{Fields(DelayFields)}}
+				{{Fields(delayFields)}}
 			</fieldset>
 			<fieldset>
 				<legend>Failures</legend>
-				{{Fields(FailureFields)}}
+				{{Fields(failureFields)}}
 			</fieldset>
 			{{totalError}}
 			<p class="note">The failure chances add up, and can't total more than 100%. A request can be delayed and then fail as well.</p>
 			<button type="submit">Save</button>
 			</form>
 			<h2>Forcing a Failure</h2>
-			<p class="note">Send an <code>{{FailureSimulationMiddleware.HeaderName}}</code> header to choose what happens to one request:
+			<p class="note">Send an <code>{{FailureSimulationMiddleware.HEADER_NAME}}</code> header to choose what happens to one request:
 			<code>{{string.Join("</code>, <code>", FailurePlan.ForceValues)}}</code>.</p>
 			<p class="note">The same settings are available as JSON at <code>settings</code> (GET and PUT).
 			There's no authentication: this is a simulated service, for local demos only.</p>

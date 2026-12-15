@@ -16,14 +16,14 @@ namespace Cardinal.ExternalServices.Tests;
 /// (/safe), and the dashboard.
 /// </summary>
 sealed class TestService : IAsyncDisposable {
-	public const string Body = """{"message":"Hello from a simulated service"}""";
+	public const string BODY = """{"message":"Hello from a simulated service"}""";
 
-	readonly WebApplication app;
+	private readonly WebApplication app;
 
 	public HttpClient Client { get; }
 	public FakeTimeProvider Time { get; }
 
-	TestService(WebApplication app) {
+	private TestService(WebApplication app) {
 		this.app = app;
 		Client = app.GetTestClient();
 		Time = (FakeTimeProvider) app.Services.GetRequiredService<TimeProvider>();
@@ -43,8 +43,8 @@ sealed class TestService : IAsyncDisposable {
 
 		var app = builder.Build();
 		app.UseFailureSimulation();
-		app.MapGet("/fail", () => Results.Text(Body, "application/json")).WithFailureSimulation();
-		app.MapGet("/safe", () => Results.Text(Body, "application/json"));
+		app.MapGet("/fail", () => Results.Text(BODY, "application/json")).WithFailureSimulation();
+		app.MapGet("/safe", () => Results.Text(BODY, "application/json"));
 		app.MapFailureSimulationDashboard();
 		await app.StartAsync(TestContext.Current.CancellationToken);
 
@@ -55,7 +55,7 @@ sealed class TestService : IAsyncDisposable {
 		=> typeof(FailureSettings).GetProperties()
 			.Where(property => property.CanWrite)
 			.ToDictionary(
-				property => $"{FailureSettings.SectionName}:{property.Name}",
+				property => $"{FailureSettings.SECTION_NAME}:{property.Name}",
 				property => Convert.ToString(property.GetValue(settings), CultureInfo.InvariantCulture)
 			);
 
@@ -67,7 +67,7 @@ sealed class TestService : IAsyncDisposable {
 
 /// <summary>Dice that roll whatever the test tells them to.</summary>
 sealed class ScriptedDice(params int[] percentiles) : IFailureDice {
-	readonly Queue<int> rolls = new(percentiles);
+	private readonly Queue<int> rolls = new(percentiles);
 
 	/// <summary>What Between returns; by default, the maximum.</summary>
 	public Func<int, int, int> Between { get; init; } = (_, max) => max;

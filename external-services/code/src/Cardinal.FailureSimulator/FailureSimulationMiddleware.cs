@@ -11,7 +11,7 @@ sealed class FailureSimulationMiddleware(
 	TimeProvider time,
 	ILogger<FailureSimulationMiddleware> logger
 ) {
-	public const string HeaderName = "X-Simulate-Failure";
+	public const string HEADER_NAME = "X-Simulate-Failure";
 
 	public async Task InvokeAsync(HttpContext context) {
 		if (context.GetEndpoint()?.Metadata.GetMetadata<SimulateFailuresAttribute>() is null) {
@@ -20,13 +20,13 @@ sealed class FailureSimulationMiddleware(
 		}
 
 		var settings = store.Current;
-		var forced = context.Request.Headers[HeaderName].ToString();
+		var forced = context.Request.Headers[HEADER_NAME].ToString();
 		var plan = forced == "" ? FailurePlan.Roll(settings, dice) : FailurePlan.Force(forced, settings, dice);
 		if (plan is null) {
 			await Problems.Problem(
 				StatusCodes.Status400BadRequest,
 				$"'{forced}' isn't one of: {string.Join(", ", FailurePlan.ForceValues)}.",
-				$"Unknown {HeaderName} value"
+				$"Unknown {HEADER_NAME} value"
 			).ExecuteAsync(context);
 			return;
 		}
@@ -60,7 +60,7 @@ sealed class FailureSimulationMiddleware(
 
 	// Runs the endpoint into a buffer, then sends only part of what it wrote, so the client
 	// gets the right status code and content type, and a body it can't parse.
-	async Task WriteTruncatedResponse(HttpContext context) {
+	private async Task WriteTruncatedResponse(HttpContext context) {
 		var originalBody = context.Features.GetRequiredFeature<IHttpResponseBodyFeature>();
 		using var buffer = new MemoryStream();
 		context.Features.Set<IHttpResponseBodyFeature>(new StreamResponseBodyFeature(buffer));

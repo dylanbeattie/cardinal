@@ -5,36 +5,36 @@ using Cardinal.FailureSimulator;
 namespace Cardinal.ExternalServices.Tests;
 
 public class FailureSimulationMiddlewareTests {
-	static CancellationToken Cancel => TestContext.Current.CancellationToken;
+	private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
 	[Fact]
 	public async Task With_no_failures_the_endpoint_responds_normally() {
 		await using var service = await TestService.StartAsync();
 		var response = await service.Client.GetAsync("/fail", Cancel);
-		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-		Assert.Equal(TestService.Body, await response.Content.ReadAsStringAsync(Cancel));
+		response.StatusCode.ShouldBe(HttpStatusCode.OK);
+		(await response.Content.ReadAsStringAsync(Cancel)).ShouldBe(TestService.BODY);
 	}
 
 	[Fact]
 	public async Task A_server_error_is_a_500_with_problem_details() {
 		await using var service = await TestService.StartAsync(new() { ServerErrorPercent = 100 });
 		var response = await service.Client.GetAsync("/fail", Cancel);
-		Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-		Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+		response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+		(response.Content.Headers.ContentType?.MediaType).ShouldBe("application/problem+json");
 	}
 
 	[Fact]
 	public async Task Rate_limiting_is_a_429_with_retry_after() {
 		await using var service = await TestService.StartAsync(new() { RateLimitedPercent = 100, RetryAfterSeconds = 42 });
 		var response = await service.Client.GetAsync("/fail", Cancel);
-		Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
-		Assert.Equal(TimeSpan.FromSeconds(42), response.Headers.RetryAfter?.Delta);
+		response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+		(response.Headers.RetryAfter?.Delta).ShouldBe(TimeSpan.FromSeconds(42));
 	}
 
 	[Fact]
 	public async Task A_disconnect_sends_no_response() {
 		await using var service = await TestService.StartAsync(new() { DisconnectPercent = 100 });
-		await Assert.ThrowsAnyAsync<Exception>(() => service.Client.GetAsync("/fail", Cancel));
+		await Should.ThrowAsync<Exception>(() => service.Client.GetAsync("/fail", Cancel));
 	}
 
 	[Fact]
@@ -43,19 +43,19 @@ public class FailureSimulationMiddlewareTests {
 		await using var service = await TestService.StartAsync(new() { GarbagePercent = 100 }, dice);
 		var response = await service.Client.GetAsync("/fail", Cancel);
 
-		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-		Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+		response.StatusCode.ShouldBe(HttpStatusCode.OK);
+		(response.Content.Headers.ContentType?.MediaType).ShouldBe("application/json");
 		var body = await response.Content.ReadAsStringAsync(Cancel);
-		Assert.Equal(TestService.Body[..10], body);
-		Assert.ThrowsAny<JsonException>(() => JsonDocument.Parse(body));
+		body.ShouldBe(TestService.BODY[..10]);
+		Should.Throw<JsonException>(() => JsonDocument.Parse(body));
 	}
 
 	[Fact]
 	public async Task Endpoints_without_failure_simulation_never_fail() {
 		await using var service = await TestService.StartAsync(new() { DisconnectPercent = 100, DelayPercent = 100 });
 		var response = await service.Client.GetAsync("/safe", Cancel);
-		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-		Assert.Equal(TestService.Body, await response.Content.ReadAsStringAsync(Cancel));
+		response.StatusCode.ShouldBe(HttpStatusCode.OK);
+		(await response.Content.ReadAsStringAsync(Cancel)).ShouldBe(TestService.BODY);
 	}
 
 	[Theory]
@@ -65,28 +65,28 @@ public class FailureSimulationMiddlewareTests {
 	public async Task The_header_forces_a_failure(string value, HttpStatusCode expected) {
 		await using var service = await TestService.StartAsync();
 		var response = await service.Client.SendAsync(Forced(value), Cancel);
-		Assert.Equal(expected, response.StatusCode);
+		response.StatusCode.ShouldBe(expected);
 	}
 
 	[Fact]
 	public async Task The_header_can_force_a_disconnect() {
 		await using var service = await TestService.StartAsync();
-		await Assert.ThrowsAnyAsync<Exception>(() => service.Client.SendAsync(Forced("disconnect"), Cancel));
+		await Should.ThrowAsync<Exception>(() => service.Client.SendAsync(Forced("disconnect"), Cancel));
 	}
 
 	[Fact]
 	public async Task The_header_can_force_success() {
 		await using var service = await TestService.StartAsync(new() { ServerErrorPercent = 100 });
 		var response = await service.Client.SendAsync(Forced("none"), Cancel);
-		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		response.StatusCode.ShouldBe(HttpStatusCode.OK);
 	}
 
 	[Fact]
 	public async Task An_unknown_header_value_is_a_400() {
 		await using var service = await TestService.StartAsync();
 		var response = await service.Client.SendAsync(Forced("explode"), Cancel);
-		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-		Assert.Contains("server-error", await response.Content.ReadAsStringAsync(Cancel));
+		response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+		(await response.Content.ReadAsStringAsync(Cancel)).ShouldContain("server-error");
 	}
 
 	[Fact]
@@ -97,7 +97,7 @@ public class FailureSimulationMiddlewareTests {
 
 		service.Time.Advance(TimeSpan.FromMilliseconds(900));
 		await Task.Delay(50, Cancel);
-		Assert.False(request.IsCompleted);
+		request.IsCompleted.ShouldBeFalse();
 
 		// The request might not have reached the delay yet, so keep moving time on until it finishes.
 		for (var i = 0; i < 100 && !request.IsCompleted; i++) {
@@ -105,10 +105,10 @@ public class FailureSimulationMiddlewareTests {
 			await Task.Delay(10, Cancel);
 		}
 		var response = await request;
-		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		response.StatusCode.ShouldBe(HttpStatusCode.OK);
 	}
 
-	static HttpRequestMessage Forced(string value) {
+	private static HttpRequestMessage Forced(string value) {
 		var request = new HttpRequestMessage(HttpMethod.Get, "/fail");
 		request.Headers.Add("X-Simulate-Failure", value);
 		return request;

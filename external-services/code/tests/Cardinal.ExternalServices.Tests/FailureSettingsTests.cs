@@ -8,9 +8,9 @@ public class FailureSettingsTests {
 	[Fact]
 	public void The_defaults_are_valid_and_never_fail() {
 		var settings = new FailureSettings();
-		Assert.Empty(settings.Validate());
-		Assert.Equal(0, settings.DelayPercent);
-		Assert.Equal(0, settings.TotalFailurePercent);
+		settings.Validate().ShouldBeEmpty();
+		settings.DelayPercent.ShouldBe(0);
+		settings.TotalFailurePercent.ShouldBe(0);
 	}
 
 	public static TheoryData<FailureSettings, string> InvalidSettings => new() {
@@ -29,13 +29,13 @@ public class FailureSettingsTests {
 	[Theory]
 	[MemberData(nameof(InvalidSettings))]
 	public void Invalid_settings_are_reported_by_name(FailureSettings settings, string property) {
-		Assert.Contains(property, settings.Validate().Keys);
+		settings.Validate().Keys.ShouldContain(property);
 	}
 
 	[Fact]
 	public void Failure_chances_can_add_up_to_exactly_one_hundred() {
 		var settings = new FailureSettings { DisconnectPercent = 25, ServerErrorPercent = 25, RateLimitedPercent = 25, GarbagePercent = 25 };
-		Assert.Empty(settings.Validate());
+		settings.Validate().ShouldBeEmpty();
 	}
 
 	[Fact]
@@ -51,24 +51,24 @@ public class FailureSettingsTests {
 			GarbagePercent = 4
 		};
 		var services = new ServiceCollection().AddFailureSimulation(Configuration(expected)).BuildServiceProvider();
-		Assert.Equal(expected, services.GetRequiredService<FailureSettingsStore>().Current);
+		services.GetRequiredService<FailureSettingsStore>().Current.ShouldBe(expected);
 	}
 
 	[Fact]
 	public void Invalid_configuration_stops_the_service_starting() {
 		var configuration = Configuration(new() { ServerErrorPercent = 150 });
-		var error = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddFailureSimulation(configuration));
-		Assert.Contains(nameof(FailureSettings.ServerErrorPercent), error.Message);
+		var error = Should.Throw<InvalidOperationException>(() => new ServiceCollection().AddFailureSimulation(configuration));
+		error.Message.ShouldContain(nameof(FailureSettings.ServerErrorPercent));
 	}
 
 	[Fact]
 	public void The_store_keeps_its_settings_when_an_update_is_invalid() {
 		var store = new FailureSettingsStore(new() { DelayPercent = 5 });
 		var errors = store.TryUpdate(new() { DelayPercent = 500 });
-		Assert.NotEmpty(errors);
-		Assert.Equal(5, store.Current.DelayPercent);
+		errors.ShouldNotBeEmpty();
+		store.Current.DelayPercent.ShouldBe(5);
 	}
 
-	static IConfiguration Configuration(FailureSettings settings)
+	private static IConfiguration Configuration(FailureSettings settings)
 		=> new ConfigurationBuilder().AddInMemoryCollection(TestService.ToConfiguration(settings)).Build();
 }

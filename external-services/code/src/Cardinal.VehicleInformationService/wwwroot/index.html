@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Vehicle Information Service</title>
+	<style>
+		:root {
+			color-scheme: light dark;
+			--accent: #b3261e;
+			--muted: #6b6b6b;
+			--code: #f3f3f3;
+		}
+
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--muted: #a0a0a0;
+				--code: #2a2a2a;
+			}
+		}
+
+		body {
+			font: 16px/1.5 system-ui, sans-serif;
+			max-width: 52rem;
+			margin: 2rem auto;
+			padding: 0 1rem;
+		}
+
+		h1 { margin-bottom: 0; }
+
+		h1 + p {
+			color: var(--muted);
+			margin-top: .25rem;
+		}
+
+		h2 {
+			border-bottom: 2px solid var(--accent);
+			padding-bottom: .2rem;
+			margin-top: 2.5rem;
+		}
+
+		code, pre {
+			font-family: ui-monospace, Consolas, monospace;
+			background: var(--code);
+			border-radius: 4px;
+		}
+
+		code { padding: 0 .25em; }
+
+		pre {
+			padding: .75rem 1rem;
+			overflow-x: auto;
+		}
+
+		table {
+			border-collapse: collapse;
+			width: 100%;
+		}
+
+		th, td {
+			text-align: left;
+			padding: .35rem .6rem;
+			border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+			vertical-align: top;
+		}
+
+		a { color: var(--accent); }
+
+		nav a { margin-right: 1rem; }
+	</style>
+</head>
+<body>
+<h1>Vehicle Information Service</h1>
+<p>Part of Cardinal: a simulated UK vehicle lookup, in the format of the DVSA MOT history API.</p>
+<nav>
+	<a href="/failures">Failure dashboard</a>
+	<a href="/openapi/v1.json">OpenAPI document</a>
+</nav>
+
+<h2>Calling the API</h2>
+<pre>GET /v1/trade/vehicles/registration/{registration}</pre>
+<p>
+	Returns the vehicle's make, model, fuel, engine size, colours, dates, body type, transmission and MOT history, as
+	JSON. Spaces and case in the registration don't matter: <code>ab12 cde</code> is <code>AB12CDE</code>.
+</p>
+<pre>curl http://localhost:5236/v1/trade/vehicles/registration/AB12CDE</pre>
+
+<table>
+	<tr>
+		<th>Response</th><th>When</th>
+	</tr>
+	<tr>
+		<td>
+			<code>200 OK</code>
+		</td><td>The registration is in a real UK format. A vehicle is always returned: there is no "not found".</td>
+	</tr>
+	<tr>
+		<td>
+			<code>400 Bad Request</code>
+		</td><td>It isn't, or the plate won't be issued until a later date. The problem details body says why.</td>
+	</tr>
+	<tr>
+		<td>Anything else</td><td>A simulated failure: see below.</td>
+	</tr>
+</table>
+
+<h3>Every vehicle is made up</h3>
+<p>
+	The service holds no real vehicles. It generates one from the registration, drawing on statistics from real DVSA
+	data, so the same registration always gives the same vehicle. Try these:
+</p>
+<table>
+	<tr>
+		<th>Registration</th><th>Format</th>
+	</tr>
+	<tr>
+		<td>
+			<a href="/v1/trade/vehicles/registration/AB12CDE">AB12CDE</a>
+		</td><td>Current (2001 on): <code>12</code> is March 2012, <code>62</code> is September 2012</td>
+	</tr>
+	<tr>
+		<td>
+			<a href="/v1/trade/vehicles/registration/M123ABC">M123ABC</a>
+		</td><td>Prefix (1983–2001): the first letter gives the year</td>
+	</tr>
+	<tr>
+		<td>
+			<a href="/v1/trade/vehicles/registration/ABC123T">ABC123T</a>
+		</td><td>Suffix (1963–1983): the last letter gives the year</td>
+	</tr>
+	<tr>
+		<td>
+			<a href="/v1/trade/vehicles/registration/ABC1">ABC1</a>
+		</td><td>Dateless: any year</td>
+	</tr>
+	<tr>
+		<td>
+			<a href="/v1/trade/vehicles/registration/NOT-A-PLATE">NOT-A-PLATE</a>
+		</td><td>Invalid: <code>400 Bad Request</code></td>
+	</tr>
+</table>
+
+<h2>Simulating Failures</h2>
+<p>The lookup endpoint can be made to fail on purpose, so we can see how client applications handle various kinds of failures.</p>
+<p>This page, the dashboard and the OpenAPI document never fail.</p>
+<table>
+	<tr>
+		<th>Failure</th><th>What the client sees</th>
+	</tr>
+	<tr>
+		<td>Delay</td><td>The response arrives late, after a random wait between the shortest and longest delay</td>
+	</tr>
+	<tr>
+		<td>Disconnect</td><td>No response at all: the connection is dropped</td>
+	</tr>
+	<tr>
+		<td>Server error</td><td><code>500 Internal Server Error</code> with a problem details body</td>
+	</tr>
+	<tr>
+		<td>Rate limited</td><td><code>429 Too Many Requests</code> with a <code>Retry-After</code> header</td>
+	</tr>
+	<tr>
+		<td>Garbage</td><td>The right status and content type, but the body is cut off partway through</td>
+	</tr>
+</table>
+
+<h3>On the dashboard</h3>
+<p>
+	Set the chance of each failure on the <a href="/failures">failure dashboard</a>. Changes apply from the next
+	request and last until the service restarts. The failure chances share one roll of the dice, so they add up and
+	can't total more than 100%. The delay has its own roll, so a slow request can fail as well.
+</p>
+
+<h3>From a script</h3>
+<p>
+	The same settings are JSON at
+	<a href="/failures/settings">
+		<code>/failures/settings</code>
+	</a>: <code>GET</code> to read them, <code>PUT</code> to change them.
+</p>
+<pre>curl -X PUT http://localhost:5236/failures/settings -H "Content-Type: application/json" \
+  -d '{ "delayPercent": 20, "serverErrorPercent": 10 }'</pre>
+
+<h3>In configuration</h3>
+<p>
+	The starting settings come from the <code>FailureSimulation</code> section, in <code>appsettings.json</code> or
+	environment variables such as <code>FailureSimulation__ServerErrorPercent=10</code>. Every setting defaults to
+	never failing. Invalid settings stop the service from starting.
+</p>
+<pre>"FailureSimulation": {
+  "DelayPercent": 20,
+  "MinDelayMilliseconds": 500,
+  "MaxDelayMilliseconds": 5000,
+  "DisconnectPercent": 0,
+  "ServerErrorPercent": 5,
+  "RateLimitedPercent": 0,
+  "RetryAfterSeconds": 10,
+  "GarbagePercent": 0
+}</pre>
+
+<h3>For one request</h3>
+<p>
+	To make one request fail a particular way, whatever the settings, send an <code>X-Simulate-Failure</code> header
+	with <code>none</code>, <code>delay</code>, <code>disconnect</code>, <code>server-error</code>,
+	<code>rate-limited</code> or <code>garbage</code>.
+</p>
+<pre>curl -i -H "X-Simulate-Failure: rate-limited" http://localhost:5236/v1/trade/vehicles/registration/AB12CDE</pre>
+</body>
+</html>
