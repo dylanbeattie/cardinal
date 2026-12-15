@@ -71,29 +71,29 @@ All of these external services should be able to simulate various failure condit
 Course materials will be presented as a web-based handbook using Jekyll, with this folder structure:
 
 ```
+- index.md (home page: lists every episode)
 - 01-introduction/
   - index.md (contents page for chapter 1)
-  -  0101-welcome-and-scenario/
-    - index.md (the module handbook with code samples using the example plugin to show snippets inline)
-    -  script.md (the autocue script for the accompanying video)
-    -  code/ (all code files below here)
-  - 0102-a-naive-implementation
-    - index.md (the module handbook with code samples using the example plugin to show snippets inline)
-    -  script.md (the autocue script for the accompanying video)
-    -  code/ (all code files below here)
-- 02-roll-your-own-solution
+  - 0101-welcome-and-scenario/
+    - index.md (the episode handbook, with code samples shown using the example plugin)
+    - script.md (the autocue script for the accompanying video, published as a child page of the episode)
+    - code/ (the complete code as it is at the end of this episode, when the episode has code)
+  - 0102-a-naive-implementation/
+    - index.md, script.md, code/
+- 02-roll-your-own-solution/
   - index.md (contents page for chapter 2)
-  -  0201-title-tbc/
-    - index.md (the module handbook with code samples using the example plugin to show snippets inline)
-    -  script.md (the autocue script for the accompanying video)
-    -  code/ (all code files below here)
-  -  0202-title-tbc/
-    - index.md (the module handbook with code samples using the example plugin to show snippets inline)
-    -  script.md (the autocue script for the accompanying video)
-    -  code/ (all code files below here)
+  - 0201-title-tbc/
+    - index.md, script.md, code/
+- appendix/
+  - index.md (the external services, and how they misbehave)
+  - vehicle-information-service/
+    - index.md (what the service does, its API and its failure modes)
+    - code/
+  - (one folder per external service)
 ```
 
-
+The external services live once, in the appendix, and are shared by every episode. They are never copied into an
+episode's `code/` folder.
 
 ## The Course
 

@@ -1,11 +1,26 @@
-title: Just the Docs Template
-description: A starter template for a Jeykll site using the Just the Docs theme!
+title: Cardinal
+description: >-
+  Distributed systems in .NET, step by step: a motor insurance quote comparison
+  site, built naively, then made resilient by hand, then with NServiceBus,
+  MassTransit and Brighter.
 theme: just-the-docs
 
-url: https://just-the-docs.github.io
+# The code folder in every episode, and in every appendix service. The plugins
+# and the module layout read this; never write the name into them.
+code_folder: code
 
-aux_links:
-  Template Repository: https://github.com/just-the-docs/just-the-docs-template
+# Not part of the published handbook.
+exclude:
+  - PROPOSAL.md
+  - OVERVIEW.md
+  - README.md
+  - LICENSE
+  - archived/
+  # Code is shown with {% example %} and downloaded as ZIPs; the plugins read it
+  # from the source folder, so it never needs copying into the site.
+  - "**/code"
+  - Gemfile
+  - Gemfile.lock
 
 # The just-the-docs theme SCSS uses @import, map-get() and darken()/lighten(),
 # all deprecated in Dart Sass. These are in the theme, not our code, so silence them.

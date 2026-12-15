@@ -72,6 +72,7 @@ GEM
       ffi (~> 1.0)
     rexml (3.4.0)
     rouge (4.5.1)
+    rubyzip (3.7.1)
     safe_yaml (1.0.5)
     sass-embedded (1.104.0-x64-mingw-ucrt)
       google-protobuf (~> 4.31)
@@ -89,6 +90,7 @@ DEPENDENCIES
   jekyll-sass-converter (~> 3.1)
   just-the-docs (= 0.12.0)
   logger
+  rubyzip (~> 3.0)
   wdm (>= 0.1.0)
 
 BUNDLED WITH

@@ -1,7 +1,7 @@
 # Liquid tag for including example source files in a page.
 #
-#   {% example Fandango/src/Fandango.Venues.WebApi/SystemStatus.cs %}
-#   {% example Fandango/src/Fandango.Venues.WebApi/Program.cs mark_lines="1, 5, 6, 7-10" %}
+#   {% example code/src/Cardinal.Web/Program.cs %}
+#   {% example code/src/Cardinal.Web/Program.cs mark_lines="1, 5, 6, 7-10" %}
 #
 # Works like include_relative: the path is resolved relative to the directory
 # of the page using the tag, and may contain Liquid variables.
@@ -15,13 +15,13 @@
 #   stale line numbers get noticed when the example code changes.
 # - exclude_lines leaves lines out without a trace, e.g. code that depends on a
 #   package the walkthrough hasn't installed yet:
-#     {% example Fandango/src/Fandango.Venues.WebApi/Program.cs exclude_lines="6, 33" mark_lines="10, 32" %}
+#     {% example code/src/Cardinal.Web/Program.cs exclude_lines="6, 33" mark_lines="10, 32" %}
 # - lines shows only an excerpt of the file. Wherever lines are skipped, a "..."
 #   comment in the file's language shows that something has been left out:
-#     {% example Fandango/src/Fandango.Venues.WebApi/Program.cs lines="6, 30-34" mark_lines="33" %}
+#     {% example code/src/Cardinal.Web/Program.cs lines="6, 30-34" mark_lines="33" %}
 # - All three options use line numbers from the file itself, not from what's
 #   shown. Marking a line that isn't shown is a build error.
-# - The <figure> gets data-path (the path inside the Fandango folder) and, if any
+# - The <figure> gets data-path (the path inside the code folder, code_folder in _config.yml) and, if any
 #   lines are marked, data-line (the first marked line in the file), and data-lines
 #   (the file line number of each line shown, 0 for a gap). The script in
 #   _includes/footer_custom.html uses them to link to the file in VS Code.
@@ -30,7 +30,7 @@
 require "cgi"
 require "rouge"
 
-module Fandango
+module Handbook
   # Rouge's HTML formatter, with a way to get the HTML for each line separately.
   class LineFormatter < Rouge::Formatters::HTML
     def format_lines(tokens)
@@ -100,7 +100,7 @@ module Fandango
 
       code, marked, first_marked_line, shown_lines = select_lines(source, language, options, relative_path)
 
-      html = %(<figure class="example"#{editor_attributes(relative_path, first_marked_line, shown_lines)}>) +
+      html = %(<figure class="example"#{editor_attributes(site, relative_path, first_marked_line, shown_lines)}>) +
         %(<figcaption><code>#{CGI.escapeHTML(relative_path)}</code></figcaption>) +
         highlight(code, language, marked) +
         %(</figure>)
@@ -159,12 +159,13 @@ module Fandango
     end
 
     # data-path, data-line and data-lines, for the "open in VS Code" links that
-    # _includes/footer_custom.html adds when the FANDANGO_ROOT_PATH cookie is set.
-    def editor_attributes(relative_path, first_marked_line, shown_lines)
+    # _includes/footer_custom.html adds when the reader has linked their local copy of the code.
+    def editor_attributes(site, relative_path, first_marked_line, shown_lines)
       path = relative_path.delete_prefix("./")
-      return "" unless path.start_with?("Fandango/")
+      prefix = "#{site.config.fetch('code_folder')}/"
+      return "" unless path.start_with?(prefix)
 
-      attributes = %( data-path="#{CGI.escapeHTML(path.delete_prefix('Fandango/'))}")
+      attributes = %( data-path="#{CGI.escapeHTML(path.delete_prefix(prefix))}")
       attributes += %( data-line="#{first_marked_line}") if first_marked_line
       attributes + %( data-lines="#{compact_line_list(shown_lines)}")
     end
@@ -235,4 +236,4 @@ module Fandango
   end
 end
 
-Liquid::Template.register_tag("example", Fandango::ExampleTag)
+Liquid::Template.register_tag("example", Handbook::ExampleTag)

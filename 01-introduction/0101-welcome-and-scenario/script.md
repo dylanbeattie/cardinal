@@ -1,3 +1,12 @@
+---
+title: Video Script
+parent: "0101: Welcome and Scenario"
+grand_parent: "Chapter 1: Introduction"
+nav_order: 1
+---
+
+# Video Script
+
 Hello folks. How's everybody doing out there?
 
 I'm Dylan Beattie. You folks probably know me from my YouTube videos about the history of software, or from conference talks I've done about, well, about all kinds of things - DNS, CSS, typography, esoteric programming languages - but alongside all that stuff, I've spent a significant part of my career designing and building distributed systems using C# and .NET, and that's what this video series is all about.

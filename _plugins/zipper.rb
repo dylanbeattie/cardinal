@@ -5,7 +5,7 @@ require "fileutils"
 require "open3"
 require "zip"
 
-module Fandango
+module Handbook
   # A static file whose source is outside the site's source folder.
   class GeneratedFile < Jekyll::StaticFile
     def initialize(site, source_path, dest_dir, name)

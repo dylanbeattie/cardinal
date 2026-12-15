@@ -1,46 +1,83 @@
-# Workshop Handbook
+# Cardinal Handbook
 
-This repository is the online handbook for a hands-on workshop. Attendees build one application, step by step,
-across a series of modules. Each module is a page that walks through the changes, and the repository holds the
-complete code as it is at the end of every module.
+This repository is the handbook, video scripts and code for **Cardinal**, a video series (and NDC London workshop)
+on distributed systems in .NET. Viewers build one application, a motor insurance quote comparison site, step by
+step across a series of episodes, grouped into chapters. Each episode is a page that walks through the changes,
+with its video script as a child page, and the repository holds the complete code as it is at the end of every
+episode. `OVERVIEW.md` describes the scenario and course plan; `PROPOSAL.md` is the funding proposal. Neither is
+published.
 
-The site is Jekyll with the Just the Docs theme. Check `_config.yml` for the site's title, URL and callouts.
+The site is Jekyll with the Just the Docs theme, built from the repository root. Check `_config.yml` for the
+site's title and `exclude` list.
 
-In this file, `<Code>` means the workshop's code folder: the one folder that attendees create in the first module
-and work in for the rest of the workshop. Its name is `code_folder` in `_config.yml`, which the plugins, the
-module layout, the footer script and the offline snapshot script all read. Never write the folder's name into
-any of them. The site's `title` names the offline snapshot (`<title>-handbook-YYYY-MM-DD.zip`).
+In this file, "module" and "episode" mean the same thing. `<Code>` means the code folder, `code/`: in every episode
+and in every appendix service. Its name is `code_folder` in `_config.yml`, which the plugins and the module layout
+read. Never write the folder's name into either of them. Code folders are excluded from the site build: the
+plugins read them from the source folder.
 
 ## Layout
 
-- `NNN-module-name/index.md`: one page per module. The first digit is the part of the workshop (`101`, `102`...
-  then `201`, `202`...).
-- `NNN-module-name/<Code>/`: the complete code **as it is at the end of that module**. Every module holds a full
-  copy; no code is shared between modules.
-- `NNN-module-name/_exercise-stubs/<name>/`: stub files for an exercise's starter ZIP (see Exercises).
-- `_plugins/`: Ruby plugins that do the handbook's real work (see below), all in the `Handbook` Ruby module.
-- `_layouts/module.html`: adds the starting and completed code download links around each module page.
-- `_includes/`: the footer script (VS Code links, copy buttons, iframe sizing), Mermaid config, and
-  `components/aux_nav.html` (the "Link VS Code" button).
-- `.claude/plans/`: implementation plans, one per piece of work. Old plans stay as history.
-- `scripts/handbook-zip.py`: builds the offline snapshot ZIP. `download/` holds published snapshots.
-- `index.md`: the home page, which lists every page that has a `summary`, sorted by `nav_order`.
+```
+index.md                                 home page: lists every page with a `summary`, by nav_order
+01-introduction/                         chapter folder: NN-chapter-name
+  index.md                               chapter page
+  0101-welcome-and-scenario/             episode folder: CCEE-episode-name (chapter, then episode)
+    index.md                             episode page
+    script.md                            the episode's video script, published as a child page
+    code/                                the complete code at the end of this episode (when it has code)
+    _exercise-stubs/<name>/              stub files for an exercise's starter ZIP (see Exercises)
+appendix/
+  index.md                               "Appendix: External Services"
+  <service-name>/index.md, code/         one folder per simulated external service (see Appendix)
+```
 
-## Module pages
+- Each episode's `code/` is the complete code **as it is at the end of that episode**. Every episode holds a full
+  copy; no code is shared between episodes. The external services are the exception: see Appendix.
+- `_plugins/`: Ruby plugins that do the handbook's real work (see below), all in the `Handbook` Ruby module.
+  A page is an episode only if its path is `NN-chapter/CCEE-episode/index.md`.
+- `_layouts/module.html`: adds the starting and completed code download links around each episode page.
+- `.claude/plans/`: implementation plans, one per piece of work. Old plans stay as history.
+- Not built yet (carried over from the workshop handbook this was based on): `_includes/` (footer script for
+  VS Code links and copy buttons, Mermaid config, "Link VS Code" button), the offline snapshot script, and
+  callout styles in `_config.yml`. Don't rely on them until they exist.
+
+## Chapter, Episode and Script Pages
 
 Front matter:
 
 ```yaml
+# 01-introduction/index.md
 ---
-title: "205: Module Title"
+title: "Chapter 1: Introduction"
+nav_order: 1
+has_children: true
+---
+
+# 01-introduction/0102-a-naive-implementation/index.md
+---
+title: "0102: A Naïve Implementation"
 summary: "One sentence, shown on the home page contents list."
-nav_order: 205
-layout: module
+nav_order: 102
+parent: "Chapter 1: Introduction"
+has_children: true
+layout: module            # only once the episode has a code/ folder
+---
+
+# 01-introduction/0102-a-naive-implementation/script.md
+---
+title: Video Script
+parent: "0102: A Naïve Implementation"
+grand_parent: "Chapter 1: Introduction"
+nav_order: 1
 ---
 ```
 
-- `nav_order` is the module number.
-- A module starts from the previous module's code in `nav_order`. Override with `starting_from: <module folder>`.
+- An episode's `nav_order` is its number without the leading zero (`0102` → `102`), so episodes sort across
+  chapters. A chapter's `nav_order` is its chapter number. The appendix is `99`.
+- `parent` and `grand_parent` must match the titles exactly: renaming a chapter or episode means updating them.
+- An episode starts from the previous episode's code in `nav_order`. Override with
+  `starting_from: <chapter folder>/<episode folder>`.
+- Scripts are written by Dylan, by hand. Don't write or rewrite script prose; fix only what he asks for.
 - Headings are Title Case. Common sections: `## Running It`, `## Tests`, `## Shipping It`, `## Exercise: ...`.
 - Callouts are kramdown attributes on their own line, then a blank line, then the text: `{: .note }`,
   `{: .talk }` (discussion point), `{: .warning }`, `{: .important }`, `{: .new }`, `{: .highlight }`.
@@ -62,22 +99,22 @@ page always matches the code:
 - Paths are relative to the page. Line numbers are always the file's own, not the numbers of the lines shown.
 - `lines` shows an excerpt, with a "..." comment wherever lines are skipped. `exclude_lines` leaves lines out
   without a trace, such as code that needs a package the walkthrough hasn't installed yet.
-- `mark_lines` is **only** for changes to an existing file: one from the previous module's snapshot (tracked files
+- `mark_lines` is **only** for changes to an existing file: one from the previous episode's snapshot (tracked files
   only), or one the page says the reader has just generated (`dotnet new`, `ng new` and so on) or copied. A file
-  that's new in this module is shown with no marks. Mark every changed line, including changed imports and
+  that's new in this episode is shown with no marks. Mark every changed line, including changed imports and
   `using` directives.
 - Marking a line past the end of the file, or a line that isn't shown, is a build error. When lines are added to
   or removed from a file, fix the `mark_lines`, `lines` and `exclude_lines` of every `example` that shows it, in
-  every module.
+  every episode.
 - Order the walkthrough so each file exists before anything uses it, and the code builds at every step.
-- Each example's `<figure>` carries `data-path` and line data, which the footer script uses to open the file in
-  VS Code (Ctrl-click a line) when the reader has linked their local copy of the code.
+- Each example's `<figure>` carries `data-path` and line data, for a footer script (not built yet) to open the
+  file in VS Code.
 
 ### Downloads
 
-- `_plugins/module_downloads.rb` zips each module's `<Code>/` folder (git-tracked files only) as
-  `<module>/<module>.zip`. The layout links it as the completed code for that module and the starting code for the
-  next one. Nothing to do per page; the first module starts from an empty folder.
+- `_plugins/module_downloads.rb` zips each episode's `<Code>/` folder (git-tracked files only) as
+  `<chapter>/<episode>/<episode>.zip`. The layout links it as the completed code for that episode and the starting
+  code for the next one. Nothing to do per page; the first episode with code starts from an empty folder.
 - `{% download_zip <folder> %}` (`_plugins/download_zip_tag.rb`) returns the URL of a ZIP of any folder. Options:
   `exclude=` and `include=` (comma-separated globs), `stubs=` (a folder whose files replace or add files at the
   same paths), `name=` (the ZIP's file name) and `remove_lines_containing=` (to show an earlier stage of the code).
@@ -87,19 +124,32 @@ page always matches the code:
 
 ## Changing the code
 
-Because each module has a full copy of the code:
+Because each episode has a full copy of the code:
 
-- A change introduced in module N must be made in module N **and every later module's** `<Code>/`. Grep across all
-  `*/<Code>/` folders to find every copy.
+- A change introduced in episode N must be made in episode N **and every later episode's** `<Code>/`. Grep across
+  all `*/*/<Code>/` folders to find every copy.
 - Then update every page that shows the changed file with `{% example %}`, and any prose that describes it.
-- A change that belongs in a later module must not leak into earlier snapshots.
-- When adding, renaming or renumbering modules, update folder names, titles, `nav_order`, the CI matrices in
-  `.github/workflows/ci.yml`, and every "module NNN" reference in every page.
+- A change that belongs in a later episode must not leak into earlier snapshots.
+- When adding, renaming or renumbering chapters or episodes, update folder names, titles, `nav_order`, every
+  `parent`/`grand_parent` that names them, any `starting_from`, the CI matrices in `.github/workflows/ci.yml`
+  (once they exist), and every "episode CCEE" reference in every page and script.
+
+## Appendix: External Services
+
+Cardinal talks to simulated external services: vehicle information, vehicle valuation, three underwriters and a
+payment provider (see `OVERVIEW.md`). Each one lives **once**, in `appendix/<service-name>/`, with a page
+(`index.md`: what it does, its API, its failure modes) and its code in `code/`.
+
+- Services are shared by every episode and are never copied into an episode's `code/`. A change to a service
+  affects every episode, so keep its API backwards compatible, or check every episode that calls it.
+- Appendix pages are not episodes: they get no download links and aren't part of the starting-code chain.
+- Every service can be made to fail on purpose (delays, 5xx, rate limits, garbage responses), controlled by
+  configuration and a dashboard page.
 
 ### Code style
 
-- Each `<Code>/` folder has its own `.editorconfig` (and, for .NET, `global.json`), which vary from workshop to
-  workshop. Read `.editorconfig` before writing code, and follow all of it, including naming rules, not just
+- Each `<Code>/` folder has its own `.editorconfig` (and, for .NET, `global.json`), which vary from project to
+  project. Read `.editorconfig` before writing code, and follow all of it, including naming rules, not just
   formatting.
 - In C#: when a primary constructor parameter becomes a private field, use the field at call sites. An `if` whose
   body is one statement goes on one line with no braces: `if (thing is null) return NotFound();`. Multi-line
@@ -108,12 +158,12 @@ Because each module has a full copy of the code:
 
 ## Exercises
 
-- Default: an exercise goes at the end of the module, as `## Exercise: ...` with `### Hints` (`#### Hints` when the
-  exercise is a subsection). It builds something that is **not** in the module's completed code, so it stays off
-  the critical path. Attendees start from their own code or from the module's completed download.
+- Default: an exercise goes at the end of the episode, as `## Exercise: ...` with `### Hints` (`#### Hints` when the
+  exercise is a subsection). It builds something that is **not** in the episode's completed code, so it stays off
+  the critical path. Attendees start from their own code or from the episode's completed download.
 - Don't add starter ZIPs, or turn walkthrough steps into exercises, unless asked. When asked, a starter ZIP uses
   `download_zip` with `include=` (the real tests and test data), `stubs=` (a git-tracked folder under
-  `<module>/_exercise-stubs/<name>/`) and `name=`, e.g.:
+  `<episode>/_exercise-stubs/<name>/`) and `name=`, e.g.:
 
   ```liquid
   {% download_zip <Code>/src/WebApp include="src/app/things/*.spec.ts" stubs="_exercise-stubs/things" name="things-exercise.zip" %}
@@ -128,8 +178,8 @@ Because each module has a full copy of the code:
 - British English. Address the reader as "we". Short, plain sentences.
 - Explain why, not only what: the reason for a design choice or a trade-off, often as a `{: .talk }` prompt.
 - The handbook is a teaching walkthrough. Weigh every addition (a new project, package, tool or generator) against
-  how much it distracts from the module's topic, and say what complexity it adds.
-- If sample data or test users are named in the prose, keep them consistent across every module.
+  how much it distracts from the episode's topic, and say what complexity it adds.
+- If sample data or test users are named in the prose, keep them consistent across every episode.
 
 ## Building and checking
 
@@ -137,12 +187,11 @@ Because each module has a full copy of the code:
 bundle install
 bundle exec jekyll serve          # http://localhost:4000
 bundle exec jekyll build          # fails on stale mark_lines, lines or ZIP patterns
-python scripts/handbook-zip.py    # offline snapshot, after jekyll build
 ```
 
-Build and test the code in every module you touched, from that module's `<Code>/` folder, using whatever the
-workshop's stack uses (`dotnet build`, `dotnet test`, `npm ci`, `npm test -- --watch=false` and so on). CI
-(`.github/workflows/ci.yml`) builds the site, and builds and tests every module's code.
+Build and test the code in every episode or appendix service you touched, from its `<Code>/` folder (`dotnet
+build`, `dotnet test` and so on). CI (`.github/workflows/ci.yml`) builds the site; building and testing each
+episode's code in CI is still to do.
 
 Never deploy anything to test it, including to scratch cloud resources. Verify locally, then list what Dylan
 should check after he deploys.
@@ -150,5 +199,5 @@ should check after he deploys.
 ## Working conventions
 
 - Write a plan to `.claude/plans/<descriptive-name>.md` before implementing anything non-trivial.
-- Commit messages: a short summary line, prefixed with the module number when the change is about one module
-  (`205: ...`).
+- Commit messages: a short summary line, prefixed with the episode number when the change is about one episode
+  (`0102: ...`).

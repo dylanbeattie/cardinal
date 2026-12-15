@@ -1,6 +1,6 @@
 # Liquid tag that zips up a folder of example code, and returns the ZIP's URL:
 #
-#   [Download Fandango.Artists.WebApp.zip]({% download_zip Fandango/src/Fandango.Artists.WebApp %})
+#   [Download Cardinal.Web.zip]({% download_zip code/src/Cardinal.Web %})
 #
 # - The path is resolved relative to the directory of the page using the tag,
 #   like {% example %}.
@@ -14,7 +14,7 @@
 #   any of the comma-separated glob patterns.
 # - remove_lines_containing drops every line that contains the given text, so
 #   the ZIP can hold an earlier stage of the code than the folder does:
-#     {% download_zip Fandango/src/Fandango.Artists.WebApp exclude="src/app/show-remote*.ts" remove_lines_containing="ShowRemote" %}
+#     {% download_zip code/src/Cardinal.Web exclude="Services/Retry*.cs" remove_lines_containing="Retry" %}
 # - include keeps only files whose path matches one of the comma-separated glob
 #   patterns.
 # - stubs adds every tracked file in another folder (relative to the page), at
@@ -22,13 +22,13 @@
 #   this makes a starter ZIP for an exercise: the real tests, plus stubs to fill in.
 # - name sets the ZIP's file name, instead of <folder name>.zip. The folder in
 #   the ZIP still has the zipped folder's name.
-#     {% download_zip Fandango/src/Fandango.Artists.WebApp include="src/app/artists/my-artists/*.spec.ts" stubs="_exercise-stubs/my-artists" name="my-artists-exercise.zip" %}
+#     {% download_zip code/tests/Cardinal.Web.Tests include="Valuation/*.cs" stubs="_exercise-stubs/valuation" name="valuation-exercise.zip" %}
 # - A pattern that matches no file, or text that matches no line, is a build
 #   error, so stale options get noticed when the example code changes.
 
 require_relative "zipper"
 
-module Fandango
+module Handbook
   class DownloadZipTag < Liquid::Tag
     OPTION = /(\w+)="([^"]*)"/
 
@@ -115,4 +115,4 @@ module Fandango
   end
 end
 
-Liquid::Template.register_tag("download_zip", Fandango::DownloadZipTag)
+Liquid::Template.register_tag("download_zip", Handbook::DownloadZipTag)
