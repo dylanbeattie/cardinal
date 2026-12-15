@@ -1,8 +1,6 @@
 This is the handbook, course notes, video scripts and code samples for a video series I am preparing in collaboration with Particular Software.
 
-The aim is 15 video episodes, 15-20 minutes each.
-
-Six chapters, with each chapter containing a number of episodes.
+The aim is 16 video episodes, 15-20 minutes each, in seven chapters.
 
 ## The User Journey:
 
@@ -97,33 +95,51 @@ episode's `code/` folder.
 
 ## The Course
 
+Each episode's page (`index.md`) and script outline (`script.md`) lists what it covers in more detail.
+
 ### Chapter 1: Introduction: How To Do It Wrong
 
-1. Introduce the scenario
-2. Demonstrate a naïve implementation that fails in various ways (timeouts, data going missing, quotes being duplicated, etc.).
-   1. This should look good - semantic HTML, CSS, responsive design; it looks really slick (albeit very minimalist) 
-3. It's a monolithic app where everything happens inside the controllers. Everything is synchronous; any time-outs from remote services 
-4. Talk through the various external services, how they work and how they've been implemented for the purpose of this workshop.
+- 0101: Welcome and Scenario
+- 0102: A Naïve Implementation. A slick-looking monolith; everything synchronous, inside the controllers.
+- 0103: How It All Goes Wrong. A tour of the simulated services and failure dashboard; timeouts, lost quotes,
+  duplicate quotes, a customer charged for a policy that's never activated.
 
-### Chapter 2: Roll Your Own Microservices
+### Chapter 2: Roll Your Own
 
-We start introducing some resiliency patterns as we work through the user journey.
+Hand-rolled versions of each pattern, to show what's going on under the hood, and as the baseline for comparing
+the frameworks.
 
-The idea here is to demonstrate a hand-rolled implementation of these patterns, which will show exactly what's going on under the hood, but will also provide a basis for comparison when we show them side-by-side with implementations using NServiceBus, MassTransit and Brighter in the next section.
+- 0201: Background Work and Retries. Vehicle lookup in a `BackgroundService` and `Channel`; retries with
+  exponential backoff (5s, 10s, 20s); responsive UI. Exercise: the same for the valuation service.
+- 0202: Services and Message Queues. Split into services; Aspire; RabbitMQ with the raw .NET client; commands vs
+  events; competing consumers.
+- 0203: Publish/Subscribe and Scatter-Gather. One subscriber per underwriter (Aardvark, Bullfrog, Capybara);
+  message translators; aggregator; live updates with SignalR; quotes by email; Retrieve my Quotes.
+- 0204: Reliable Messaging. Idempotent consumer, transactional outbox, dead-letter queues, circuit breaker.
+- 0205: Sagas and Compensating Actions. The payment workflow; timeouts; refunds when activation fails.
 
-* VehicleInformationService - what if it's slow to reply?
+### Chapter 3: Observability
 
-  * Demonstrate in-process resiliency - move the request/response into a BackgroundWorker, set up a cross-channel queue
-  * Implement a retry pattern - timeouts at 5s, 10s, 20s, with exponential backoff
-  * Front-end - use rich UI patterns (loading spinners?) to create a responsive UI even when the backend service is slow to respond.
+- 0301: OpenTelemetry Across Messages. Trace context through message headers; business vs infrastructure
+  metrics; Aspire dashboard locally, Grafana in production.
 
-* VehicleValuationService - as an attendee exercise; apply the same resiliency patterns that we used above.
+### Chapter 4: NServiceBus
 
-* Retrieving Quotes
+- 0401: Messaging with NServiceBus
+- 0402: NServiceBus Sagas and Operations
 
-  * Publish/subscribe. A new quote request gets published to a bus in a standard format. We create a dedicated subscriber service for each underwriter, which handles translating the request format, communicating with the remote API, and publishes the result to a bus so the main web application can subscribe to it
+### Chapter 5: MassTransit
 
-* 
+- 0501: Messaging with MassTransit
+- 0502: MassTransit State Machines
 
-  
+### Chapter 6: Brighter
 
+- 0601: Brighter's Command Processor
+- 0602: Long-Running Workflows with Brighter. To check with the Brighter maintainers: what Brighter offers for
+  long-running workflows.
+
+### Chapter 7: Wrapping Up
+
+- 0701: Choosing an Approach. The four approaches side by side, and the non-technical considerations: hiring,
+  licence changes, support, business continuity, total cost of ownership.

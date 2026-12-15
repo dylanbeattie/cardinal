@@ -6,9 +6,11 @@ has_children: true
 
 # Appendix: External Services
 
-Cardinal depends on several external services: vehicle information, vehicle valuation, three insurance
-underwriters and a payment provider. We don't control real versions of any of these, so each one here is a small
-.NET application that simulates one. Every episode uses the same services; they aren't part of any episode's code.
+Cardinal depends on several external services. We don't control real versions of any of them, so each one here is a small .NET application that simulates one. Every episode uses the same services; they aren't part of any episode's code.
 
-Each service can be made to misbehave on purpose: slow responses, server errors, rate limiting and garbage
-replies, so we can see how Cardinal copes.
+## In This Appendix
+
+- Failure simulation: making every service misbehave on purpose
+- Vehicle information and vehicle valuation
+- Three underwriters, Aardvark, Bullfrog and Capybara, each with its own message format and authentication
+- A simulated payment provider

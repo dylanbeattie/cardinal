@@ -1,0 +1,20 @@
+---
+title: "0103: How It All Goes Wrong"
+summary: "We turn up the failures on the simulated services, and watch the naïve implementation fall apart."
+nav_order: 103
+parent: "Chapter 1: Introduction"
+has_children: true
+---
+
+# 0103: How It All Goes Wrong
+
+We turn up the failures on the simulated services, and watch the naïve implementation fall apart.
+
+## What We'll Cover
+
+- A tour of the simulated external services, and the failure dashboard
+- A slow vehicle lookup: pages time out, and the customer starts again
+- An underwriter returns an error: quotes go missing without a trace
+- The customer clicks twice: duplicate quote requests and duplicate quotes
+- Payment succeeds, policy activation fails: the customer is charged for nothing
+- Naming the problems we'll fix in the rest of the series
