@@ -32,8 +32,20 @@ dotnet_style_parentheses_in_other_binary_operators = never_if_unnecessary:none
 dotnet_style_parentheses_in_other_operators = never_if_unnecessary
 dotnet_style_parentheses_in_relational_binary_operators = never_if_unnecessary:none
 
+# Naming and modifier conventions (as ReSharper's code cleanup applies them):
+# - Every member and nested type says its accessibility, including private:
+#   private static IResult Page(...), private record Field(...).
+#   Top-level types leave internal implicit.
+# - Constants are ALL_UPPER, whatever their accessibility and including local
+#   constants: public const string SECTION_NAME, private const string CONTENT_TYPE.
+# - Private fields, static or not, readonly or not, are camelCase, with no prefix:
+#   private static readonly Field[] delayFields, private volatile FailureSettings current.
+# - Types, namespaces, methods, properties and events are PascalCase; interfaces start with I.
+# The naming rules themselves are under "Microsoft .NET properties", below.
+
 # Modifier preferences
-dotnet_style_require_accessibility_modifiers = for_non_interface_members:suggestion
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+resharper_default_private_modifier = explicit
 
 # Expression-level preferences
 dotnet_style_coalesce_expression = true
@@ -329,7 +341,7 @@ dotnet_style_qualification_for_property = true:none
 # ReSharper inspection severities
 resharper_arrange_redundant_parentheses_highlighting = hint
 resharper_arrange_this_qualifier_highlighting = hint
-resharper_arrange_type_member_modifiers_highlighting = hint
+resharper_arrange_type_member_modifiers_highlighting = warning
 resharper_arrange_type_modifiers_highlighting = hint
 resharper_built_in_type_reference_style_for_member_access_highlighting = hint
 resharper_built_in_type_reference_style_highlighting = hint
@@ -367,7 +379,7 @@ dotnet_style_qualification_for_event = false:suggestion
 dotnet_style_qualification_for_field = false:suggestion
 dotnet_style_qualification_for_method = false:suggestion
 dotnet_style_qualification_for_property = false:suggestion
-dotnet_style_require_accessibility_modifiers = for_non_interface_members:suggestion
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
 
 # ReSharper properties
 resharper_always_use_end_of_line_brace_style = true
@@ -378,7 +390,7 @@ resharper_use_indent_from_vs = false
 # ReSharper inspection severities
 resharper_arrange_redundant_parentheses_highlighting = hint
 resharper_arrange_this_qualifier_highlighting = hint
-resharper_arrange_type_member_modifiers_highlighting = hint
+resharper_arrange_type_member_modifiers_highlighting = warning
 resharper_arrange_type_modifiers_highlighting = hint
 resharper_built_in_type_reference_style_for_member_access_highlighting = hint
 resharper_built_in_type_reference_style_highlighting = hint
