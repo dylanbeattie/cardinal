@@ -66,6 +66,35 @@ All of these external services should be able to simulate various failure condit
 * Garbage responses
 * The likelihood of various failure modes will be controlled by configuration and can be modified from a dashboard page, so we can go in and mess around with them during the demonstration sections
 
+# The Structure
+
+Course materials will be presented as a web-based handbook using Jekyll, with this folder structure:
+
+```
+- 01-introduction/
+  - index.md (contents page for chapter 1)
+  -  0101-welcome-and-scenario/
+    - index.md (the module handbook with code samples using the example plugin to show snippets inline)
+    -  script.md (the autocue script for the accompanying video)
+    -  code/ (all code files below here)
+  - 0102-a-naive-implementation
+    - index.md (the module handbook with code samples using the example plugin to show snippets inline)
+    -  script.md (the autocue script for the accompanying video)
+    -  code/ (all code files below here)
+- 02-roll-your-own-solution
+  - index.md (contents page for chapter 2)
+  -  0201-title-tbc/
+    - index.md (the module handbook with code samples using the example plugin to show snippets inline)
+    -  script.md (the autocue script for the accompanying video)
+    -  code/ (all code files below here)
+  -  0202-title-tbc/
+    - index.md (the module handbook with code samples using the example plugin to show snippets inline)
+    -  script.md (the autocue script for the accompanying video)
+    -  code/ (all code files below here)
+```
+
+
+
 ## The Course
 
 ### Chapter 1: Introduction: How To Do It Wrong
@@ -93,7 +122,8 @@ The idea here is to demonstrate a hand-rolled implementation of these patterns, 
 * Retrieving Quotes
 
   * Publish/subscribe. A new quote request gets published to a bus in a standard format. We create a dedicated subscriber service for each underwriter, which handles translating the request format, communicating with the remote API, and publishes the result to a bus so the main web application can subscribe to it
-  * 
+
+* 
 
   
 
