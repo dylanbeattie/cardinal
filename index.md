@@ -11,7 +11,7 @@ implementation that goes wrong in every way it can, a hand-rolled set of distrib
 it resilient, and then the same patterns using NServiceBus, MassTransit and Brighter.
 
 Each episode has a page here with the code changes, the video script, and the complete code as it is at the end
-of the episode. The external services Cardinal depends on are described in the [appendix](appendix/).
+of the episode. The external services Cardinal depends on are described in the [External Services](external-services/) section.
 
 ## Contents
 

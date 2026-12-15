@@ -11,7 +11,7 @@ The site is Jekyll with the Just the Docs theme, built from the repository root.
 site's title and `exclude` list.
 
 In this file, "module" and "episode" mean the same thing. `<Code>` means the code folder, `code/`: in every episode
-and in every appendix service. Its name is `code_folder` in `_config.yml`, which the plugins and the module layout
+and in the external services. Its name is `code_folder` in `_config.yml`, which the plugins and the module layout
 read. Never write the folder's name into either of them. Code folders are excluded from the site build: the
 plugins read them from the source folder.
 
@@ -26,13 +26,14 @@ index.md                                 home page: lists every page with a `sum
     script.md                            the episode's video script, published as a child page
     code/                                the complete code at the end of this episode (when it has code)
     _exercise-stubs/<name>/              stub files for an exercise's starter ZIP (see Exercises)
-appendix/
-  index.md                               "Appendix: External Services"
-  <service-name>/index.md, code/         one folder per simulated external service (see Appendix)
+external-services/                       "External Services" (see External Services, below)
+  index.md                               summary page
+  failure-simulator.md                   one page per service: <service-name>.md
+  code/                                  every service, in one solution
 ```
 
 - Each episode's `code/` is the complete code **as it is at the end of that episode**. Every episode holds a full
-  copy; no code is shared between episodes. The external services are the exception: see Appendix.
+  copy; no code is shared between episodes. The external services are the exception: see External Services.
 - `_plugins/`: Ruby plugins that do the handbook's real work (see below), all in the `Handbook` Ruby module.
   A page is an episode only if its path is `NN-chapter/CCEE-episode/index.md`.
 - `_layouts/module.html`: adds the starting and completed code download links around each episode page.
@@ -77,7 +78,7 @@ nav_order: 1
   `default` for everything else. Don't set `layout` in front matter; only the home page does (`layout: home`).
   The module layout shows download links only once the episode has a `code/` folder.
 - An episode's `nav_order` is its number without the leading zero (`0102` → `102`), so episodes sort across
-  chapters. A chapter's `nav_order` is its chapter number. The appendix is `99`.
+  chapters. A chapter's `nav_order` is its chapter number. External Services is `99`, so it comes last.
 - `parent` and `grand_parent` must match the titles exactly: renaming a chapter or episode means updating them.
 - An episode starts from the previous episode's code in `nav_order`. Override with
   `starting_from: <chapter folder>/<episode folder>`.
@@ -138,18 +139,21 @@ Because each episode has a full copy of the code:
   `parent`/`grand_parent` that names them, any `starting_from`, the CI matrices in `.github/workflows/ci.yml`
   (once they exist), and every "episode CCEE" reference in every page and script.
 
-## Appendix: External Services
+## External Services
 
 Cardinal talks to simulated external services: vehicle information, vehicle valuation, three underwriters and a
-payment provider (see `OVERVIEW.md`). Each one lives **once**, in `appendix/<service-name>/`, with a page
-(`index.md`: what it does, its API, its failure modes) and its code in `code/`.
+payment provider (see `OVERVIEW.md`). Each one lives **once**, in `external-services/`: a page
+(`<service-name>.md`: what it does, its API, its failure modes), and a project in
+`external-services/code/src/Cardinal.<Name>/` (insurers are `Cardinal.Insurers.<Name>`). They share one solution,
+`Cardinal.ExternalServices.slnx`, and one test project, `tests/Cardinal.ExternalServices.Tests`.
 
 - Services are shared by every episode and are never copied into an episode's `code/`. A change to a service
   affects every episode, so keep its API backwards compatible, or check every episode that calls it.
-- Appendix pages are not episodes: they get no download links and aren't part of the starting-code chain.
+- External services pages are not episodes: they get no download links and aren't part of the starting-code chain.
 - Every service can be made to fail on purpose (delays, 5xx, rate limits, garbage responses), controlled by
   configuration and a dashboard page. Services do this with the shared library in
-  `appendix/failure-simulation/code/src/FailureSimulation`, referenced by relative project path, never copied.
+  `external-services/code/src/Cardinal.FailureSimulator` (the Cardinal Failure Simulator), referenced by project
+  reference, never copied.
   Each service hosts its own dashboard; there's no central one.
 - The library must work in any host, including AOT: it sends JSON only through its own source-generated
   `FailureJsonContext`, never through `Results.Problem`/`Results.Json` with the host's options. Its tests run
@@ -198,7 +202,7 @@ bundle exec jekyll serve          # http://localhost:4000
 bundle exec jekyll build          # fails on stale mark_lines, lines or ZIP patterns
 ```
 
-Build and test the code in every episode or appendix service you touched, from its `<Code>/` folder (`dotnet
+Build and test the code in every episode you touched, and the external services if you touched them, from the `<Code>/` folder (`dotnet
 build`, `dotnet test` and so on). CI (`.github/workflows/ci.yml`) builds the site; building and testing each
 episode's code in CI is still to do.
 

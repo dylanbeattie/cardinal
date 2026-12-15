@@ -82,15 +82,17 @@ Course materials will be presented as a web-based handbook using Jekyll, with th
   - index.md (contents page for chapter 2)
   - 0201-title-tbc/
     - index.md, script.md, code/
-- appendix/
-  - index.md (the external services, and how they misbehave)
-  - vehicle-information-service/
-    - index.md (what the service does, its API and its failure modes)
-    - code/
-  - (one folder per external service)
+- external-services/
+  - index.md (summary page)
+  - failure-simulator.md (the Cardinal Failure Simulator)
+  - vehicle-information-service.md, <service-name>.md (one page per external service)
+  - code/
+    - Cardinal.ExternalServices.slnx
+    - src/Cardinal.FailureSimulator/, src/Cardinal.VehicleInformationService/, src/Cardinal.Insurers.Aardvark/ ...
+    - tests/Cardinal.ExternalServices.Tests/ (one test project for everything)
 ```
 
-The external services live once, in the appendix, and are shared by every episode. They are never copied into an
+The external services live once, in the External Services section, and are shared by every episode. They are never copied into an
 episode's `code/` folder.
 
 ## The Course

@@ -14,7 +14,7 @@
 #     starting_from: 01-introduction/0102-a-naive-implementation
 #
 # An episode is a page at <NN-chapter>/<NNNN-episode>/index.md whose folder has
-# a code folder in it. Pages elsewhere, such as the appendix, are never
+# a code folder in it. Pages elsewhere, such as the external services, are never
 # episodes. Each ZIP holds the git-tracked files, under the code folder's name.
 
 require_relative "zipper"
