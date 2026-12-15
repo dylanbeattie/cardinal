@@ -1,0 +1,23 @@
+---
+layout: home
+---
+{% comment %}
+A workshop module, with links to download its starting and completed code.
+_plugins/module_downloads.rb builds the ZIPs and sets page.starting_zip,
+page.starting_title and page.completed_zip.
+{% endcomment %}
+<div class="module-download">
+{% if page.starting_zip %}
+  <strong>Starting code:</strong> <a href="{{ page.starting_zip }}" download>{{ page.starting_zip | split: "/" | last }}</a>.
+  This is the <code>Fandango</code> folder as it was at the end of module {{ page.starting_title | split: ":" | first }}, in case you want to start this module from a clean copy.
+{% else %}
+  <strong>Starting code:</strong> none. This module starts from an empty folder.
+{% endif %}
+</div>
+
+{{ content }}
+
+<div class="module-download">
+  <strong>Completed code:</strong> <a href="{{ page.completed_zip }}" download>{{ page.completed_zip | split: "/" | last }}</a>.
+  This is the <code>Fandango</code> folder as it is at the end of this module.
+</div>

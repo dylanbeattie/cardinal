@@ -8,3 +8,4 @@ gem "just-the-docs", "0.12.0" # pinned to the current release
 
 gem "logger" # no longer a default gem from Ruby 3.5; Jekyll needs it
 gem "jekyll-sass-converter", "~> 3.1" # 3.1+ supports sass.silence_deprecations
+gem 'wdm', '>= 0.1.0' if Gem.win_platform?

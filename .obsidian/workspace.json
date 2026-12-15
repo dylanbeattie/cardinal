@@ -1,0 +1,223 @@
+{
+  "main": {
+    "id": "b2d6d0f794964665",
+    "type": "split",
+    "children": [
+      {
+        "id": "6111194eec931ee0",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "3975e023bb306891",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "scripts/02 the naive implementation.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "02 the naive implementation"
+            }
+          },
+          {
+            "id": "da68a84de41c850d",
+            "type": "leaf",
+            "state": {
+              "type": "release-notes",
+              "state": {
+                "currentVersion": "1.15.1"
+              },
+              "icon": "lucide-book-up",
+              "title": "Release Notes 1.15.1"
+            }
+          }
+        ],
+        "currentTab": 1
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "37752330a081017a",
+    "type": "split",
+    "children": [
+      {
+        "id": "8e30fea2ba36b011",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "16fa02e6a87815d4",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "f0b6a0beb3238986",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "48198a427ffaf1fe",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "ae014e8e9fd4ee0c",
+    "type": "split",
+    "children": [
+      {
+        "id": "3f1906651bd27810",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "cdf082ac63712ccc",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "scripts/01 introduction.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "3a6afeb25cb3a441",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "scripts/01 introduction.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "ab3fb7b6fc5045d2",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "4e3db5497ac5940c",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "aebb0c60e88eba64",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "scripts/01 introduction.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "da68a84de41c850d",
+  "lastOpenFiles": [
+    "PROPOSAL.md",
+    "Untitled.md",
+    "OVERVIEW.md",
+    "Untitled Folder 1",
+    "Untitled Folder",
+    "Gemfile",
+    "_config.yml",
+    "Gemfile.lock",
+    "CLAUDE.md",
+    "New folder",
+    "_plugins/zipper.rb",
+    "_plugins/word_count.rb",
+    "_plugins/example_tag.rb",
+    "_plugins/module_downloads.rb",
+    "scripts/01 introduction.md",
+    "scripts/02 the naive implementation.md"
+  ]
+}
