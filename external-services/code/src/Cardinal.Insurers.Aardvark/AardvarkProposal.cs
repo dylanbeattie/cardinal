@@ -1,14 +1,14 @@
-using Cardinal.Insurers.Underwriting;
-
 namespace Cardinal.Insurers.Aardvark;
 
-/// <summary>Turns an Aardvark quote request into a proposal, collecting every problem with it.</summary>
+/// <summary>Turns an Aardvark quote request into a risk to rate, collecting every problem with it.</summary>
 public static class AardvarkProposal {
-	public static Proposal? From(QuoteRequest request, DateOnly today, Dictionary<string, string[]> errors) {
+	public const int MAXIMUM_DAYS_AHEAD = 60;
+
+	public static AardvarkRisk? From(QuoteRequest request, DateOnly today, Dictionary<string, string[]> errors) {
 		void Error(string field, string message) => errors[field] = [message];
 
 		string Text(string? value, string field) {
-			if (string.IsNullOrWhiteSpace(value)) Error(field, "Required.");
+			if (String.IsNullOrWhiteSpace(value)) Error(field, "Required.");
 			return value?.Trim() ?? "";
 		}
 
@@ -17,14 +17,10 @@ public static class AardvarkProposal {
 			return value ?? default;
 		}
 
-		TCode Code<TCode>(string? value, Dictionary<string, TCode> codes, string field) where TCode : struct {
-			if (value is null) {
-				Error(field, "Required.");
-				return default;
-			}
-			if (codes.TryGetValue(value, out var code)) return code;
-			Error(field, $"Must be one of {string.Join(", ", codes.Keys)}.");
-			return default;
+		string Code(string? value, string[] codes, string field) {
+			if (value is null) Error(field, "Required.");
+			else if (!codes.Contains(value)) Error(field, $"Must be one of {String.Join(", ", codes)}.");
+			return value ?? "";
 		}
 
 		var driver = request.Driver;
@@ -43,33 +39,35 @@ public static class AardvarkProposal {
 		var value = Required(vehicle.Value, "vehicle.value");
 		var startDate = Required(cover.StartDate, "cover.startDate");
 
-		var proposal = new Proposal {
-			Title = Text(driver.Title, "driver.title"),
-			FirstName = Text(driver.FirstName, "driver.firstName"),
-			LastName = Text(driver.LastName, "driver.lastName"),
+		var risk = new AardvarkRisk {
 			DateOfBirth = dateOfBirth,
 			LicenceType = Code(driver.LicenceType, AardvarkCodes.LicenceTypes, "driver.licenceType"),
-			LicenceYears = licenceYears,
-			NoClaimsYears = noClaims,
+			LicenceHeldYears = licenceYears,
+			NoClaimsBonusYears = noClaims,
 			Registration = Text(vehicle.Registration, "vehicle.registration").Replace(" ", "").ToUpperInvariant(),
-			Make = Text(vehicle.Make, "vehicle.make"),
-			Model = Text(vehicle.Model, "vehicle.model"),
-			Year = year,
-			EngineCc = (int) Math.Round(litres * 1000),
-			Fuel = Code(vehicle.FuelType, AardvarkCodes.FuelTypes, "vehicle.fuelType"),
-			VehicleValue = value,
-			Cover = Code(cover.Type, AardvarkCodes.CoverTypes, "cover.type"),
+			YearOfManufacture = year,
+			EngineSizeLitres = litres,
+			FuelType = Code(vehicle.FuelType, AardvarkCodes.FuelTypes, "vehicle.fuelType"),
+			Value = value,
+			CoverType = Code(cover.Type, AardvarkCodes.CoverTypes, "cover.type"),
 			StartDate = startDate
 		};
+		Text(driver.Title, "driver.title");
+		Text(driver.FirstName, "driver.firstName");
+		Text(driver.LastName, "driver.lastName");
+		Text(vehicle.Make, "vehicle.make");
+		Text(vehicle.Model, "vehicle.model");
 
-		if (driver.DateOfBirth is not null && ProposalRules.CheckDateOfBirth(dateOfBirth, today) is { } dobProblem) Error("driver.dateOfBirth", dobProblem);
+		if (driver.DateOfBirth is not null && dateOfBirth > today) Error("driver.dateOfBirth", "Can't be in the future.");
+		if (driver.DateOfBirth is not null && dateOfBirth < today.AddYears(-120)) Error("driver.dateOfBirth", "Can't be more than 120 years ago.");
 		if (driver.LicenceHeldYears is < 0) Error("driver.licenceHeldYears", "Can't be negative.");
 		if (driver.NoClaimsBonusYears is < 0) Error("driver.noClaimsBonusYears", "Can't be negative.");
 		if (vehicle.YearOfManufacture is not null && (year < 1900 || year > today.Year + 1)) Error("vehicle.yearOfManufacture", $"Must be from 1900 to {today.Year + 1}.");
 		if (vehicle.EngineSizeLitres is < 0 or > 10) Error("vehicle.engineSizeLitres", "Must be from 0 to 10 litres.");
 		if (vehicle.Value is <= 0) Error("vehicle.value", "Must be more than zero.");
-		if (cover.StartDate is not null && ProposalRules.CheckStartDate(startDate, today) is { } startProblem) Error("cover.startDate", startProblem);
+		if (cover.StartDate is not null && startDate < today) Error("cover.startDate", "Cover can't start in the past.");
+		if (cover.StartDate is not null && startDate > today.AddDays(MAXIMUM_DAYS_AHEAD)) Error("cover.startDate", $"Cover must start within {MAXIMUM_DAYS_AHEAD} days.");
 
-		return errors.Count == 0 ? proposal : null;
+		return errors.Count == 0 ? risk : null;
 	}
 }

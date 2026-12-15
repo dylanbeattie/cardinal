@@ -18,7 +18,7 @@ the integration guide: requesting a quote, polling for the reply and binding a p
 | Security | Bearer token: `bullfrog-demo-token` |
 | Quotes | Asynchronous: `202 Accepted` with a `Location`, then poll until it isn't `PENDING` (3 seconds) |
 | Engine size | cc: `1198` |
-| Money | Pence: `18116` |
+| Money | Pence: `16119` |
 | Dates | `dd/MM/yyyy` |
 | Errors | HTTP `200 OK`, with `Status="ERROR"` and a code (`E100`, `E101` and so on), one at a time |
 | Simulated failures | Real status codes (`500`, `429`), with the same XML: `E500`, `E429` |

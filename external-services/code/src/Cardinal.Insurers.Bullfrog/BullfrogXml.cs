@@ -29,7 +29,6 @@ public static class BullfrogXml {
 
 	public static string Date(DateOnly date) => date.ToString(BullfrogCodes.DATE_FORMAT, CultureInfo.InvariantCulture);
 
-	public static long Pence(decimal pounds) => (long) Math.Round(pounds * 100);
 
 	private sealed class XmlResult(XDocument document, int statusCode, string? location) : IResult {
 		public async Task ExecuteAsync(HttpContext context) {

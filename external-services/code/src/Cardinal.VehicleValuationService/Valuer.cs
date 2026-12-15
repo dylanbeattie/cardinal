@@ -65,12 +65,12 @@ public static class Valuer {
 		_ => 1m
 	};
 
-	private static bool IsElectric(string? fuel) => string.Equals(fuel?.Trim(), "Electric", StringComparison.OrdinalIgnoreCase);
+	private static bool IsElectric(string? fuel) => String.Equals(fuel?.Trim(), "Electric", StringComparison.OrdinalIgnoreCase);
 
 	/// <summary>Up to 15% either way, the same every time for the same make and model.</summary>
 	private static decimal ModelVariation(string make, string model) {
 		var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{make.Trim().ToUpperInvariant()}|{model.Trim().ToUpperInvariant()}"));
-		var fraction = BinaryPrimitives.ReadUInt32LittleEndian(hash) / (decimal) uint.MaxValue;
+		var fraction = BinaryPrimitives.ReadUInt32LittleEndian(hash) / (decimal) UInt32.MaxValue;
 		return 0.85m + fraction * 0.3m;
 	}
 

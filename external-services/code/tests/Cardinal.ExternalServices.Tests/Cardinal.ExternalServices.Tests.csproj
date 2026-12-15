@@ -31,7 +31,6 @@
 		<ProjectReference Include="..\..\src\Cardinal.FailureSimulator\Cardinal.FailureSimulator.csproj" />
 		<ProjectReference Include="..\..\src\Cardinal.VehicleInformationService\Cardinal.VehicleInformationService.csproj" />
 		<ProjectReference Include="..\..\src\Cardinal.VehicleValuationService\Cardinal.VehicleValuationService.csproj" />
-		<ProjectReference Include="..\..\src\Cardinal.Insurers.Underwriting\Cardinal.Insurers.Underwriting.csproj" />
 		<ProjectReference Include="..\..\src\Cardinal.Insurers.Aardvark\Cardinal.Insurers.Aardvark.csproj" />
 		<ProjectReference Include="..\..\src\Cardinal.Insurers.Bullfrog\Cardinal.Insurers.Bullfrog.csproj" />
 		<ProjectReference Include="..\..\src\Cardinal.Insurers.Capybara\Cardinal.Insurers.Capybara.csproj" />

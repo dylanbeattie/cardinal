@@ -1,6 +1,5 @@
 using System.Xml.Linq;
 using Cardinal.FailureSimulator;
-using Cardinal.Insurers.Underwriting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -19,8 +18,8 @@ public static class BullfrogService {
 		services.TryAddSingleton(TimeProvider.System);
 		services.Configure<BullfrogOptions>(builder.Configuration.GetSection(BullfrogOptions.SECTION_NAME));
 		services.AddSingleton<BearerTokenFilter>();
-		services.AddSingleton(provider => new QuoteBook(provider.GetRequiredService<TimeProvider>(), "BF", "BFP") {
-			ValidFor = TimeSpan.FromDays(provider.GetRequiredService<IOptions<BullfrogOptions>>().Value.QuoteValidDays)
+		services.AddSingleton(provider => new BullfrogLedger(provider.GetRequiredService<TimeProvider>()) {
+			QuoteValidDays = provider.GetRequiredService<IOptions<BullfrogOptions>>().Value.QuoteValidDays
 		});
 		return builder;
 	}
@@ -40,23 +39,23 @@ public static class BullfrogService {
 		return app;
 	}
 
-	private static async Task<IResult> RequestQuote(HttpRequest request, QuoteBook book, TimeProvider time) {
+	private static async Task<IResult> RequestQuote(HttpRequest request, BullfrogLedger ledger, TimeProvider time) {
 		var xml = await BullfrogXml.ReadAsync(request);
 		if (xml is null) return BullfrogXml.Error(BullfrogCodes.MALFORMED_XML, "The request body isn't well-formed XML.");
 
-		Proposal proposal;
+		BullfrogRisk risk;
 		try {
-			proposal = BullfrogProposal.From(xml, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime));
+			risk = BullfrogProposal.From(xml, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime));
 		} catch (BullfrogRequestException e) {
 			return BullfrogXml.Error(e.Error.Code, e.Error.Message);
 		}
 
-		var quote = book.Add(proposal, Underwriter.Decide(proposal, BullfrogCodes.Appetite));
-		var location = $"/quotes/{quote.Id}";
+		var entry = ledger.Record(risk, BullfrogRater.Rate(risk));
+		var location = $"/quotes/{entry.Reference}";
 		return BullfrogXml.Xml(
 			new XElement("Response",
 				new XAttribute("Status", "ACCEPTED"),
-				new XElement("Reference", quote.Id),
+				new XElement("Reference", entry.Reference),
 				new XElement("Location", location)
 			),
 			StatusCodes.Status202Accepted,
@@ -64,65 +63,63 @@ public static class BullfrogService {
 		);
 	}
 
-	private static IResult GetQuote(string reference, QuoteBook book, TimeProvider time, IOptions<BullfrogOptions> options) {
-		var quote = book.Find(reference);
-		if (quote is null) return BullfrogXml.Error(BullfrogCodes.UNKNOWN_REFERENCE, $"There's no quote {reference}.");
-		if (!IsReady(quote, time, options.Value)) {
+	private static IResult GetQuote(string reference, BullfrogLedger ledger, TimeProvider time, IOptions<BullfrogOptions> options) {
+		var entry = ledger.Find(reference);
+		if (entry is null) return BullfrogXml.Error(BullfrogCodes.UNKNOWN_REFERENCE, $"There's no quote {reference}.");
+		if (!IsReady(entry, time, options.Value)) {
 			return BullfrogXml.Xml(new XElement("Response",
 				new XAttribute("Status", "PENDING"),
-				new XElement("Reference", quote.Id),
+				new XElement("Reference", entry.Reference),
 				new XElement("RetryAfterSeconds", 1)
 			));
 		}
 
-		var policy = book.PolicyFor(quote.Id);
-		return BullfrogXml.Xml(quote.Decision switch {
-			Quoted quoted => new XElement("Response",
-				new XAttribute("Status", policy is null ? "QUOTED" : "BOUND"),
-				new XElement("Reference", quote.Id),
-				new XElement("PremiumPence", BullfrogXml.Pence(quoted.AnnualPremium)),
-				new XElement("ExcessPence", BullfrogXml.Pence(quoted.Excess)),
-				new XElement("ValidUntil", BullfrogXml.Date(DateOnly.FromDateTime(quote.ExpiresAt.UtcDateTime))),
-				policy is null ? null : new XElement("PolicyNumber", policy.Number)
+		return BullfrogXml.Xml(entry.Terms switch {
+			Offered offered => new XElement("Response",
+				new XAttribute("Status", entry.PolicyNumber is null ? "QUOTED" : "BOUND"),
+				new XElement("Reference", entry.Reference),
+				new XElement("PremiumPence", offered.PremiumPence),
+				new XElement("ExcessPence", offered.ExcessPence),
+				new XElement("ValidUntil", BullfrogXml.Date(entry.ValidUntil)),
+				entry.PolicyNumber is null ? null : new XElement("PolicyNumber", entry.PolicyNumber)
 			),
-			Declined declined => new XElement("Response",
+			Refused refused => new XElement("Response",
 				new XAttribute("Status", "DECLINED"),
-				new XElement("Reference", quote.Id),
-				new XElement("DeclineCode", declined.Code),
-				new XElement("DeclineReason", declined.Reason)
+				new XElement("Reference", entry.Reference),
+				new XElement("DeclineCode", refused.DeclineCode),
+				new XElement("DeclineReason", refused.DeclineReason)
 			),
-			_ => throw new InvalidOperationException($"Unknown decision {quote.Decision}")
+			_ => throw new InvalidOperationException($"Unknown terms {entry.Terms}")
 		});
 	}
 
-	private static async Task<IResult> Bind(string reference, HttpRequest request, QuoteBook book, TimeProvider time, IOptions<BullfrogOptions> options) {
+	private static async Task<IResult> Bind(string reference, HttpRequest request, BullfrogLedger ledger, TimeProvider time, IOptions<BullfrogOptions> options) {
 		var xml = await BullfrogXml.ReadAsync(request);
 		if (xml is null) return BullfrogXml.Error(BullfrogCodes.MALFORMED_XML, "The request body isn't well-formed XML.");
 		var payment = xml.Element("PaymentReference")?.Value.Trim();
-		if (xml.Name != "BindRequest" || string.IsNullOrEmpty(payment)) {
+		if (xml.Name != "BindRequest" || String.IsNullOrEmpty(payment)) {
 			return BullfrogXml.Error(BullfrogCodes.MISSING_FIELD, "Send <BindRequest><PaymentReference>...</PaymentReference></BindRequest>.");
 		}
 
-		var quote = book.Find(reference);
-		if (quote is null) return BullfrogXml.Error(BullfrogCodes.UNKNOWN_REFERENCE, $"There's no quote {reference}.");
-		if (!IsReady(quote, time, options.Value)) return BullfrogXml.Error(BullfrogCodes.QUOTE_NOT_READY, $"Quote {reference} isn't ready yet.");
+		var entry = ledger.Find(reference);
+		if (entry is null) return BullfrogXml.Error(BullfrogCodes.UNKNOWN_REFERENCE, $"There's no quote {reference}.");
+		if (!IsReady(entry, time, options.Value)) return BullfrogXml.Error(BullfrogCodes.QUOTE_NOT_READY, $"Quote {reference} isn't ready yet.");
 
-		return book.Activate(reference, payment) switch {
-			Activated activated => BullfrogXml.Xml(new XElement("Response",
+		return ledger.Bind(entry, payment) switch {
+			null => BullfrogXml.Xml(new XElement("Response",
 				new XAttribute("Status", "BOUND"),
-				new XElement("Reference", activated.Policy.QuoteId),
-				new XElement("PolicyNumber", activated.Policy.Number),
-				new XElement("StartDate", BullfrogXml.Date(activated.Policy.StartDate)),
-				new XElement("EndDate", BullfrogXml.Date(activated.Policy.EndDate))
+				new XElement("Reference", entry.Reference),
+				new XElement("PolicyNumber", entry.PolicyNumber),
+				new XElement("StartDate", BullfrogXml.Date(entry.StartDate!.Value)),
+				new XElement("EndDate", BullfrogXml.Date(entry.EndDate!.Value))
 			)),
-			ActivatedWithAnotherPayment other => BullfrogXml.Error(BullfrogCodes.ALREADY_BOUND,
-				$"Quote {reference} is already bound as policy {other.Policy.Number}, with a different payment reference."),
-			QuoteWasDeclined => BullfrogXml.Error(BullfrogCodes.QUOTE_DECLINED, $"Quote {reference} was declined."),
-			QuoteExpired => BullfrogXml.Error(BullfrogCodes.QUOTE_EXPIRED, $"Quote {reference} has expired."),
-			_ => BullfrogXml.Error(BullfrogCodes.UNKNOWN_REFERENCE, $"There's no quote {reference}.")
+			BullfrogCodes.ALREADY_BOUND => BullfrogXml.Error(BullfrogCodes.ALREADY_BOUND,
+				$"Quote {reference} is already bound as policy {entry.PolicyNumber}, with a different payment reference."),
+			BullfrogCodes.QUOTE_DECLINED => BullfrogXml.Error(BullfrogCodes.QUOTE_DECLINED, $"Quote {reference} was declined."),
+			var code => BullfrogXml.Error(code, $"Quote {reference} has expired.")
 		};
 	}
 
-	private static bool IsReady(Quote quote, TimeProvider time, BullfrogOptions options)
-		=> time.GetUtcNow() >= quote.CreatedAt.AddSeconds(options.QuoteDelaySeconds);
+	private static bool IsReady(LedgerEntry entry, TimeProvider time, BullfrogOptions options)
+		=> time.GetUtcNow() >= entry.ReceivedAt.AddSeconds(options.QuoteDelaySeconds);
 }

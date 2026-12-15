@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Cardinal.FailureSimulator;
-using Cardinal.Insurers.Underwriting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -22,8 +21,8 @@ public static class CapybaraService {
 		services.Configure<CapybaraOptions>(builder.Configuration.GetSection(CapybaraOptions.SECTION_NAME));
 		services.AddSingleton<TokenStore>();
 		services.AddSingleton<OAuthBearerFilter>();
-		services.AddSingleton(provider => new QuoteBook(provider.GetRequiredService<TimeProvider>(), "cq_", "cp_") {
-			ValidFor = TimeSpan.FromDays(provider.GetRequiredService<IOptions<CapybaraOptions>>().Value.QuoteValidDays)
+		services.AddSingleton(provider => new QuotationStore(provider.GetRequiredService<TimeProvider>()) {
+			QuotationLifetime = TimeSpan.FromDays(provider.GetRequiredService<IOptions<CapybaraOptions>>().Value.QuoteValidDays)
 		});
 		services.ConfigureHttpJsonOptions(options => {
 			options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
@@ -73,36 +72,41 @@ public static class CapybaraService {
 		return Results.Ok(new TokenResponse(token, "Bearer", settings.TokenLifetimeSeconds));
 	}
 
-	private static IResult RequestQuotation(QuotationRequest request, QuoteBook book, TimeProvider time) {
+	private static IResult RequestQuotation(QuotationRequest request, QuotationStore store, TimeProvider time) {
 		var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
 		var errors = new List<ApiError>();
-		var proposal = CapybaraProposal.From(request, today, errors);
-		if (proposal is null) return Results.UnprocessableEntity(Envelope.Failure([.. errors]));
+		var risk = CapybaraProposal.From(request, today, errors);
+		if (risk is null) return Results.UnprocessableEntity(Envelope.Failure([.. errors]));
 
-		var quote = book.Add(proposal, Underwriter.Decide(proposal, CapybaraCodes.Appetite));
-		return Results.Created($"/v2/quotations/{quote.Id}", Envelope.Of(ToQuotation(quote, policy: null)));
+		var quotation = store.Add(risk, CapybaraPricing.Price(risk));
+		return Results.Created($"/v2/quotations/{quotation.Id}", Envelope.Of(ToQuotation(quotation, policy: null)));
 	}
 
-	private static IResult GetQuotation(string id, QuoteBook book) {
-		var quote = book.Find(id);
-		if (quote is null) return NotFound(id);
-		return Results.Ok(Envelope.Of(ToQuotation(quote, book.PolicyFor(quote.Id))));
+	private static IResult GetQuotation(string id, QuotationStore store) {
+		var quotation = store.Get(id);
+		if (quotation is null) return NotFound(id);
+		return Results.Ok(Envelope.Of(ToQuotation(quotation, store.PolicyFor(quotation.Id))));
 	}
 
-	private static IResult CreatePolicy(string id, PolicyRequest? request, QuoteBook book) {
-		if (string.IsNullOrWhiteSpace(request?.PaymentReference)) {
+	private static IResult CreatePolicy(string id, PolicyRequest? request, QuotationStore store) {
+		if (String.IsNullOrWhiteSpace(request?.PaymentReference)) {
 			return Results.UnprocessableEntity(Envelope.Failure(new ApiError("required", "This field is required.", "payment_reference")));
 		}
 
-		return book.Activate(id, request.PaymentReference.Trim()) switch {
-			Activated { AlreadyActive: true } activated => Results.Ok(Envelope.Of(ToPolicy(activated.Policy))),
-			Activated activated => Results.Created($"/v2/quotations/{id}", Envelope.Of(ToPolicy(activated.Policy))),
-			ActivatedWithAnotherPayment other => Results.Conflict(Envelope.Failure(new ApiError("already_bound",
-				$"Quotation {id} is already policy {other.Policy.Number}, paid with a different payment reference."))),
-			QuoteWasDeclined => Results.Conflict(Envelope.Failure(new ApiError("quotation_declined", $"Quotation {id} was declined."))),
-			QuoteExpired => Results.Json(Envelope.Failure(new ApiError("quotation_expired", $"Quotation {id} has expired.")), statusCode: StatusCodes.Status410Gone),
-			_ => NotFound(id)
-		};
+		var quotation = store.Get(id);
+		if (quotation is null) return NotFound(id);
+		var paymentReference = request.PaymentReference.Trim();
+		if (store.CreatePolicy(quotation, paymentReference) is var (policy, created)) {
+			if (policy.PaymentReference != paymentReference) {
+				return Results.Conflict(Envelope.Failure(new ApiError("already_bound",
+					$"Quotation {id} is already policy {policy.PolicyId}, paid with a different payment reference.")));
+			}
+			return created
+				? Results.Created($"/v2/quotations/{id}", Envelope.Of(ToPolicy(policy)))
+				: Results.Ok(Envelope.Of(ToPolicy(policy)));
+		}
+		if (quotation.Result is Unpriced) return Results.Conflict(Envelope.Failure(new ApiError("quotation_declined", $"Quotation {id} was declined.")));
+		return Results.Json(Envelope.Failure(new ApiError("quotation_expired", $"Quotation {id} has expired.")), statusCode: StatusCodes.Status410Gone);
 	}
 
 	private static IResult NotFound(string id)
@@ -124,32 +128,32 @@ public static class CapybaraService {
 
 	private static bool Same(string a, string b) => CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b));
 
-	private static Money Pounds(decimal amount) => new((long) Math.Round(amount * 100), "GBP");
+	private static Money Gbp(long amountMinor) => new(amountMinor, "GBP");
 
-	private static Quotation ToQuotation(Quote quote, Policy? policy) => quote.Decision switch {
-		Quoted quoted => new() {
-			Id = quote.Id,
+	private static Quotation ToQuotation(StoredQuotation quotation, StoredPolicy? policy) => quotation.Result switch {
+		Priced priced => new() {
+			Id = quotation.Id,
 			State = policy is null ? "quoted" : "bound",
-			Premium = Pounds(quoted.AnnualPremium),
-			Excess = Pounds(quoted.Excess),
-			ExpiresAt = quote.ExpiresAt,
-			PolicyId = policy?.Number
+			Premium = Gbp(priced.PremiumMinor),
+			Excess = Gbp(priced.ExcessMinor),
+			ExpiresAt = quotation.ExpiresAt,
+			PolicyId = policy?.PolicyId
 		},
-		Declined declined => new() {
-			Id = quote.Id,
+		Unpriced unpriced => new() {
+			Id = quotation.Id,
 			State = "declined",
-			Decline = new(declined.Code, declined.Reason),
-			ExpiresAt = quote.ExpiresAt
+			Decline = new(unpriced.Code, unpriced.Message),
+			ExpiresAt = quotation.ExpiresAt
 		},
-		_ => throw new InvalidOperationException($"Unknown decision {quote.Decision}")
+		_ => throw new InvalidOperationException($"Unknown result {quotation.Result}")
 	};
 
-	private static PolicyDetails ToPolicy(Policy policy) => new(
-		policy.Number,
-		policy.QuoteId,
+	private static PolicyDetails ToPolicy(StoredPolicy policy) => new(
+		policy.PolicyId,
+		policy.QuotationId,
 		"active",
-		new DateTimeOffset(policy.StartDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
-		new DateTimeOffset(policy.EndDate.ToDateTime(new TimeOnly(23, 59, 59)), TimeSpan.Zero),
+		new DateTimeOffset(policy.StartsOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
+		new DateTimeOffset(policy.EndsOn.ToDateTime(new TimeOnly(23, 59, 59)), TimeSpan.Zero),
 		policy.PaymentReference
 	);
 }

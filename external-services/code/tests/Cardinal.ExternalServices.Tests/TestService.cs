@@ -29,7 +29,7 @@ sealed class TestService : IAsyncDisposable {
 		Time = (FakeTimeProvider) app.Services.GetRequiredService<TimeProvider>();
 	}
 
-	public static async Task<TestService> StartAsync(FailureSettings? settings = null, IFailureDice? dice = null, IFailureResponses? responses = null) {
+	public static async Task<TestService> StartAsync(FailureSettings? settings = null, IGenerateRandomNumbers? dice = null, IFailureResponses? responses = null) {
 		var builder = WebApplication.CreateSlimBuilder();
 		builder.WebHost.UseTestServer();
 		builder.Logging.ClearProviders();
@@ -67,12 +67,12 @@ sealed class TestService : IAsyncDisposable {
 }
 
 /// <summary>Dice that roll whatever the test tells them to.</summary>
-sealed class ScriptedDice(params int[] percentiles) : IFailureDice {
+sealed class ScriptedDice(params int[] percentiles) : IGenerateRandomNumbers {
 	private readonly Queue<int> rolls = new(percentiles);
 
 	/// <summary>What Between returns; by default, the maximum.</summary>
 	public Func<int, int, int> Between { get; init; } = (_, max) => max;
 
 	public int Percentile() => rolls.Count > 0 ? rolls.Dequeue() : 99;
-	int IFailureDice.Between(int min, int max) => Between(min, max);
+	int IGenerateRandomNumbers.Between(int min, int max) => Between(min, max);
 }

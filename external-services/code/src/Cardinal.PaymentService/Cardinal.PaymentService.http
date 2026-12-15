@@ -7,7 +7,7 @@ Authorization: Bearer {{ApiKey}}
 Content-Type: application/json
 
 {
-	"amount": 18676,
+	"amount": 20752,
 	"currency": "GBP",
 	"description": "Aardvark Insurance: comprehensive cover for AB12CDE",
 	"reference": "quote-AQ-NVSYKYCW8S",

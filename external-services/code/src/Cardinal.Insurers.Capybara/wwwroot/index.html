@@ -135,13 +135,13 @@
   "data": {
     "id": "cq_N2HN7TASSQ",
     "state": "quoted",
-    "premium": { "amount_minor": 20766, "currency": "GBP" },
+    "premium": { "amount_minor": 21858, "currency": "GBP" },
     "excess": { "amount_minor": 20000, "currency": "GBP" },
     "expires_at": "2027-01-14T19:32:58.3537223+00:00"
   },
   "errors": []
 }</pre>
-<p>A declined quotation has a <code>decline</code> object, with a <code>code</code> and a <code>message</code>, instead of a premium. Capybara doesn't offer third party only cover (<code>cover_not_offered</code>), and declines international licences (<code>international_licence</code>), vehicles more than 20 years old (<code>vehicle_too_old</code>) and drivers under 17 (<code>TOO_YOUNG</code>).</p>
+<p>A declined quotation has a <code>decline</code> object, with a <code>code</code> and a <code>message</code>, instead of a premium. Capybara doesn't offer third party only cover (<code>cover_not_offered</code>), and declines international licences (<code>international_licence</code>), vehicles more than 20 years old (<code>vehicle_too_old</code>) and drivers under 17 (<code>too_young</code>).</p>
 <p>To read a quotation again: <code>GET /v2/quotations/{id}</code>. Once it's a policy, its <code>state</code> is <code>bound</code>, and it has a <code>policy_id</code>.</p>
 
 <h2>Creating a Policy</h2>

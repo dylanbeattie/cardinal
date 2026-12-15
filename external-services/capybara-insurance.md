@@ -17,7 +17,7 @@ the integration guide: getting a token, requesting a quotation and creating a po
 | Security | OAuth 2 client credentials: client `cardinal`, secret `capybara-demo-secret`; tokens last an hour |
 | Quotes | Synchronous |
 | Engine size | cc: `1198` |
-| Money | Minor units, with a currency: `{ "amount_minor": 20766, "currency": "GBP" }` |
+| Money | Minor units, with a currency: `{ "amount_minor": 21858, "currency": "GBP" }` |
 | Dates | ISO 8601 dates and date-times |
 | Licence history | Months, not years |
 | Cover | Numbered levels: `1` comprehensive, `2` TPFT, `3` TPO |

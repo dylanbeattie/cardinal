@@ -15,12 +15,12 @@ public static class FailureSimulationExtensions {
 		var settings = configuration.GetSection(FailureSettings.SECTION_NAME).Get<FailureSettings>() ?? new();
 		var errors = settings.Validate();
 		if (errors.Count > 0) {
-			var problems = errors.Select(error => $"{error.Key}: {string.Join(" ", error.Value)}");
-			throw new InvalidOperationException($"Invalid {FailureSettings.SECTION_NAME} settings. {string.Join(" ", problems)}");
+			var problems = errors.Select(error => $"{error.Key}: {String.Join(" ", error.Value)}");
+			throw new InvalidOperationException($"Invalid {FailureSettings.SECTION_NAME} settings. {String.Join(" ", problems)}");
 		}
 
 		services.AddSingleton(new FailureSettingsStore(settings));
-		services.TryAddSingleton<IFailureDice, RandomFailureDice>();
+		services.TryAddSingleton<IGenerateRandomNumbers, Randomizer>();
 		services.TryAddSingleton<IFailureResponses, ProblemDetailsFailureResponses>();
 		services.TryAddSingleton(TimeProvider.System);
 		return services;

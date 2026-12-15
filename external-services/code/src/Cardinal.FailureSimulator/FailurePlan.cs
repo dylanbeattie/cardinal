@@ -13,7 +13,7 @@ public sealed record FailurePlan(TimeSpan Delay, FailureMode Failure) {
 	public static readonly FailurePlan None = new(TimeSpan.Zero, FailureMode.None);
 
 	/// <summary>Rolls the dice: once for the delay, then once for the failure.</summary>
-	public static FailurePlan Roll(FailureSettings settings, IFailureDice dice) {
+	public static FailurePlan Roll(FailureSettings settings, IGenerateRandomNumbers dice) {
 		var delay = dice.Percentile() < settings.DelayPercent ? RandomDelay(settings, dice) : TimeSpan.Zero;
 		return new(delay, PickFailure(settings, dice.Percentile()));
 	}
@@ -21,7 +21,7 @@ public sealed record FailurePlan(TimeSpan Delay, FailureMode Failure) {
 	/// <summary>
 	/// The plan for an X-Simulate-Failure header value, or null if the value isn't one we know.
 	/// </summary>
-	public static FailurePlan? Force(string value, FailureSettings settings, IFailureDice dice) => value.Trim().ToLowerInvariant() switch {
+	public static FailurePlan? Force(string value, FailureSettings settings, IGenerateRandomNumbers dice) => value.Trim().ToLowerInvariant() switch {
 		"none" => None,
 		"delay" => new(RandomDelay(settings, dice), FailureMode.None),
 		"disconnect" => new(TimeSpan.Zero, FailureMode.Disconnect),
@@ -33,7 +33,7 @@ public sealed record FailurePlan(TimeSpan Delay, FailureMode Failure) {
 
 	public static readonly string[] ForceValues = ["none", "delay", "disconnect", "server-error", "rate-limited", "garbage"];
 
-	private static TimeSpan RandomDelay(FailureSettings settings, IFailureDice dice)
+	private static TimeSpan RandomDelay(FailureSettings settings, IGenerateRandomNumbers dice)
 		=> TimeSpan.FromMilliseconds(dice.Between(settings.MinDelayMilliseconds, settings.MaxDelayMilliseconds));
 
 	// Each failure takes the next slice of the 0-99 range: with 10% disconnects and 20% server

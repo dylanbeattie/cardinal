@@ -17,7 +17,7 @@ the integration guide: requesting a quote, reading the reply and activating a po
 | Security | HTTP Basic: `cardinal` / `aardvark-demo-password` |
 | Quotes | Synchronous |
 | Engine size | Litres: `1.2` |
-| Money | Pounds: `186.76` |
+| Money | Pounds: `207.52` |
 | Dates | `yyyy-MM-dd` |
 | Declines | `422 Unprocessable Entity` |
 | Invalid requests | `400 Bad Request`, with a validation problem naming every field |

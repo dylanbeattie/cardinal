@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Xml.Linq;
-using Cardinal.Insurers.Underwriting;
 
 namespace Cardinal.Insurers.Bullfrog;
 
@@ -8,37 +7,43 @@ namespace Cardinal.Insurers.Bullfrog;
 public sealed record BullfrogError(string Code, string Message);
 
 /// <summary>
-/// Turns a Bullfrog &lt;QuoteRequest&gt; into a proposal. Bullfrog reports only the first problem it
+/// Turns a Bullfrog &lt;QuoteRequest&gt; into a risk to rate. Bullfrog reports only the first problem it
 /// finds, so a client may fix one and then be told about the next.
 /// </summary>
 public static class BullfrogProposal {
-	public static Proposal From(XElement request, DateOnly today) {
+	public const int MAXIMUM_DAYS_AHEAD = 60;
+
+	public static BullfrogRisk From(XElement request, DateOnly today) {
 		if (request.Name != "QuoteRequest") throw Invalid(BullfrogCodes.INVALID_VALUE, $"Expected <QuoteRequest>, not <{request.Name}>.");
 		var proposer = Child(request, "Proposer");
 		var vehicle = Child(request, "Vehicle");
 		var cover = Child(request, "Cover");
 
 		var dateOfBirth = Date(Text(proposer, "DateOfBirth"), "Proposer/DateOfBirth");
-		if (ProposalRules.CheckDateOfBirth(dateOfBirth, today) is { } dobProblem) throw Invalid(BullfrogCodes.INVALID_VALUE, $"Proposer/DateOfBirth: {dobProblem}");
+		if (dateOfBirth > today || dateOfBirth < today.AddYears(-120)) throw Invalid(BullfrogCodes.INVALID_VALUE, "Proposer/DateOfBirth is out of range.");
 		var startDate = Date(Attribute(cover, "StartDate"), "Cover/@StartDate");
-		if (ProposalRules.CheckStartDate(startDate, today) is { } startProblem) throw Invalid(BullfrogCodes.INVALID_VALUE, $"Cover/@StartDate: {startProblem}");
+		if (startDate < today || startDate > today.AddDays(MAXIMUM_DAYS_AHEAD)) throw Invalid(BullfrogCodes.INVALID_VALUE, $"Cover/@StartDate must be from today to {MAXIMUM_DAYS_AHEAD} days ahead.");
 
-		return new Proposal {
-			Title = Text(proposer, "Title"),
-			FirstName = Text(proposer, "Forename"),
-			LastName = Text(proposer, "Surname"),
+		Text(proposer, "Title");
+		Text(proposer, "Forename");
+		Text(proposer, "Surname");
+		var licence = Code(Text(proposer, "LicenceCode"), BullfrogCodes.LicenceCodes, "Proposer/LicenceCode");
+		var licenceYears = Number(Text(proposer, "LicenceYears"), "Proposer/LicenceYears", 0, 100);
+		var ncd = Number(Text(proposer, "NCD"), "Proposer/NCD", 0, 100);
+		var regNo = Text(vehicle, "RegNo").Replace(" ", "").ToUpperInvariant();
+		Text(vehicle, "Make");
+		Text(vehicle, "Model");
+		return new BullfrogRisk {
 			DateOfBirth = dateOfBirth,
-			LicenceType = Code(Text(proposer, "LicenceCode"), BullfrogCodes.LicenceCodes, "Proposer/LicenceCode"),
-			LicenceYears = Number(Text(proposer, "LicenceYears"), "Proposer/LicenceYears", 0, 100),
-			NoClaimsYears = Number(Text(proposer, "NCD"), "Proposer/NCD", 0, 100),
-			Registration = Text(vehicle, "RegNo").Replace(" ", "").ToUpperInvariant(),
-			Make = Text(vehicle, "Make"),
-			Model = Text(vehicle, "Model"),
+			LicenceCode = licence,
+			LicenceYears = licenceYears,
+			Ncd = ncd,
+			RegNo = regNo,
 			Year = Number(Text(vehicle, "Year"), "Vehicle/Year", 1900, today.Year + 1),
-			EngineCc = Number(Text(vehicle, "CC"), "Vehicle/CC", 0, 10_000),
-			Fuel = Code(Text(vehicle, "Fuel"), BullfrogCodes.FuelCodes, "Vehicle/Fuel"),
-			VehicleValue = Number(Text(vehicle, "Value"), "Vehicle/Value", 1, 10_000_000),
-			Cover = Code(Attribute(cover, "Code"), BullfrogCodes.CoverCodes, "Cover/@Code"),
+			Cc = Number(Text(vehicle, "CC"), "Vehicle/CC", 0, 10_000),
+			FuelCode = Code(Text(vehicle, "Fuel"), BullfrogCodes.FuelCodes, "Vehicle/Fuel"),
+			ValuePounds = Number(Text(vehicle, "Value"), "Vehicle/Value", 1, 10_000_000),
+			CoverCode = Code(Attribute(cover, "Code"), BullfrogCodes.CoverCodes, "Cover/@Code"),
 			StartDate = startDate
 		};
 	}
@@ -48,13 +53,13 @@ public static class BullfrogProposal {
 
 	private static string Text(XElement parent, string name) {
 		var value = parent.Element(name)?.Value.Trim();
-		if (string.IsNullOrEmpty(value)) throw Invalid(BullfrogCodes.MISSING_FIELD, $"Missing {parent.Name}/{name}.");
+		if (String.IsNullOrEmpty(value)) throw Invalid(BullfrogCodes.MISSING_FIELD, $"Missing {parent.Name}/{name}.");
 		return value;
 	}
 
 	private static string Attribute(XElement element, string name) {
 		var value = element.Attribute(name)?.Value.Trim();
-		if (string.IsNullOrEmpty(value)) throw Invalid(BullfrogCodes.MISSING_FIELD, $"Missing {element.Name}/@{name}.");
+		if (String.IsNullOrEmpty(value)) throw Invalid(BullfrogCodes.MISSING_FIELD, $"Missing {element.Name}/@{name}.");
 		return value;
 	}
 
@@ -64,13 +69,13 @@ public static class BullfrogProposal {
 	}
 
 	private static int Number(string value, string field, int min, int max) {
-		if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= min && number <= max) return number;
+		if (Int32.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= min && number <= max) return number;
 		throw Invalid(BullfrogCodes.INVALID_VALUE, $"{field} must be a whole number from {min} to {max}.");
 	}
 
-	private static T Code<T>(string value, Dictionary<string, T> codes, string field) {
-		if (codes.TryGetValue(value, out var code)) return code;
-		throw Invalid(BullfrogCodes.INVALID_VALUE, $"{field} must be one of {string.Join(", ", codes.Keys)}.");
+	private static string Code(string value, string[] codes, string field) {
+		if (codes.Contains(value)) return value;
+		throw Invalid(BullfrogCodes.INVALID_VALUE, $"{field} must be one of {String.Join(", ", codes)}.");
 	}
 
 	private static BullfrogRequestException Invalid(string code, string message) => new(new(code, message));

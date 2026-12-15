@@ -7,7 +7,7 @@ namespace Cardinal.FailureSimulator;
 sealed class FailureSimulationMiddleware(
 	RequestDelegate next,
 	FailureSettingsStore store,
-	IFailureDice dice,
+	IGenerateRandomNumbers dice,
 	IFailureResponses responses,
 	TimeProvider time,
 	ILogger<FailureSimulationMiddleware> logger
@@ -27,7 +27,7 @@ sealed class FailureSimulationMiddleware(
 			await responses.Failure(
 				StatusCodes.Status400BadRequest,
 				$"Unknown {HEADER_NAME} value",
-				$"'{forced}' isn't one of: {string.Join(", ", FailurePlan.ForceValues)}."
+				$"'{forced}' isn't one of: {String.Join(", ", FailurePlan.ForceValues)}."
 			).ExecuteAsync(context);
 			return;
 		}
@@ -53,6 +53,7 @@ sealed class FailureSimulationMiddleware(
 			case FailureMode.Garbage:
 				await WriteTruncatedResponse(context);
 				break;
+			case FailureMode.None:
 			default:
 				await next(context);
 				break;

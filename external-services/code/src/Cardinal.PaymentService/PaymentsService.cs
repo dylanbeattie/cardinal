@@ -48,7 +48,7 @@ public static class PaymentsService {
 		else if (request.Amount is < 1 or > 10_000_000) errors["amount"] = ["Must be from 1 to 10000000 (pence)."];
 		var currency = request.Currency?.Trim().ToUpperInvariant() ?? "GBP";
 		if (currency != "GBP") errors["currency"] = ["Only GBP is supported."];
-		if (string.IsNullOrWhiteSpace(request.Description)) errors["description"] = ["Required: the customer sees it."];
+		if (String.IsNullOrWhiteSpace(request.Description)) errors["description"] = ["Required: the customer sees it."];
 		var success = AbsoluteUrl(request.SuccessUrl, "successUrl", errors, required: true);
 		var cancel = AbsoluteUrl(request.CancelUrl, "cancelUrl", errors, required: true);
 		var callback = AbsoluteUrl(request.CallbackUrl, "callbackUrl", errors, required: false);
@@ -110,7 +110,7 @@ public static class PaymentsService {
 	}
 
 	private static Uri? AbsoluteUrl(string? value, string field, Dictionary<string, string[]> errors, bool required) {
-		if (string.IsNullOrWhiteSpace(value)) {
+		if (String.IsNullOrWhiteSpace(value)) {
 			if (required) errors[field] = ["Required."];
 			return null;
 		}

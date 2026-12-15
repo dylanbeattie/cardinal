@@ -24,5 +24,6 @@ Cardinal depends on several external services. We don't control real versions of
 | Capybara Insurance | `Cardinal.Insurers.Capybara` | `http://localhost:5240` |
 | Payments | `Cardinal.PaymentService` | `http://localhost:5241` |
 
-Each service's home page documents its API, and has a failure dashboard at `/failures`. The three insurers share
-how they price a policy, in `Cardinal.Insurers.Underwriting`: what differs is everything a client sees.
+Each service's home page documents its API, and has a failure dashboard at `/failures`. The three insurers
+have nothing in common but the Failure Simulator: each has its own code, its own way of pricing a policy, and its
+own idea of what a quote is, as three companies would.

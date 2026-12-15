@@ -26,8 +26,8 @@ public static class VehicleValuationService {
 	private static IResult Value(ValuationRequest request, TimeProvider time) {
 		var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
 		var errors = new Dictionary<string, string[]>();
-		if (string.IsNullOrWhiteSpace(request.Make)) errors["make"] = ["Required."];
-		if (string.IsNullOrWhiteSpace(request.Model)) errors["model"] = ["Required."];
+		if (String.IsNullOrWhiteSpace(request.Make)) errors["make"] = ["Required."];
+		if (String.IsNullOrWhiteSpace(request.Model)) errors["model"] = ["Required."];
 		if (request.YearOfManufacture is null) errors["yearOfManufacture"] = ["Required."];
 		else if (request.YearOfManufacture < 1900 || request.YearOfManufacture > today.Year + 1) errors["yearOfManufacture"] = [$"Must be from 1900 to {today.Year + 1}."];
 		if (request.EngineSize is < 0 or > 10_000) errors["engineSize"] = ["Must be from 0 to 10000 (cc)."];

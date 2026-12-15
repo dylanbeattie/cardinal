@@ -29,7 +29,7 @@ static class FailureDashboardPage {
 		var errors = new Dictionary<string, string[]>();
 		int Read(string name, int currentValue) {
 			if (!form.TryGetValue(name, out var text)) return currentValue;
-			if (int.TryParse(text.ToString(), out var value)) return value;
+			if (Int32.TryParse(text.ToString(), out var value)) return value;
 			errors[name] = ["Must be a whole number."];
 			return currentValue;
 		}
@@ -54,7 +54,7 @@ static class FailureDashboardPage {
 		string Fields(Field[] fields) {
 			var sb = new StringBuilder();
 			foreach (var field in fields) {
-				var error = errors.TryGetValue(field.Name, out var messages) ? $"""<span class="error">{html.Encode(string.Join(" ", messages))}</span>""" : "";
+				var error = errors.TryGetValue(field.Name, out var messages) ? $"""<span class="error">{html.Encode(String.Join(" ", messages))}</span>""" : "";
 				sb.Append($"""
 					<label for="{field.Name}">{html.Encode(field.Label)}</label>
 					<span><input type="number" id="{field.Name}" name="{field.Name}" value="{field.Read(settings)}" required> {field.Unit}</span>
@@ -69,7 +69,7 @@ static class FailureDashboardPage {
 			? """<p class="error">The settings haven't been changed. Fix the errors below and try again.</p>"""
 			: saved ? """<p class="saved">Saved. The new settings apply from the next request.</p>""" : "";
 		var totalError = errors.TryGetValue(nameof(FailureSettings.TotalFailurePercent), out var totalMessages)
-			? $"""<p class="error">{html.Encode(string.Join(" ", totalMessages))}</p>""" : "";
+			? $"""<p class="error">{html.Encode(String.Join(" ", totalMessages))}</p>""" : "";
 
 		return $$"""
 			<!DOCTYPE html>
@@ -107,7 +107,7 @@ static class FailureDashboardPage {
 			</form>
 			<h2>Forcing a Failure</h2>
 			<p class="note">Send an <code>{{FailureSimulationMiddleware.HEADER_NAME}}</code> header to choose what happens to one request:
-			<code>{{string.Join("</code>, <code>", FailurePlan.ForceValues)}}</code>.</p>
+			<code>{{String.Join("</code>, <code>", FailurePlan.ForceValues)}}</code>.</p>
 			<p class="note">The same settings are available as JSON at <code>settings</code> (GET and PUT).
 			There's no authentication: this is a simulated service, for local demos only.</p>
 			</body>

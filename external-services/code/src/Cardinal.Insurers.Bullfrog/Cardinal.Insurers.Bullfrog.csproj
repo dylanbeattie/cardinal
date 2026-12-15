@@ -13,7 +13,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Cardinal.FailureSimulator\Cardinal.FailureSimulator.csproj" />
-		<ProjectReference Include="..\Cardinal.Insurers.Underwriting\Cardinal.Insurers.Underwriting.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
