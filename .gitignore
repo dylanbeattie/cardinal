@@ -485,3 +485,7 @@ $RECYCLE.BIN/
 
 # Obsidian per-user workspace state
 .obsidian/workspace.json
+
+# NCrunch
+*.ncrunchsolution
+*.ncrunchproject
