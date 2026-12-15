@@ -1,0 +1,56 @@
+@HostAddress = http://localhost:5238
+@Credentials = cardinal aardvark-demo-password
+
+# @name quote
+POST {{HostAddress}}/api/v1/quotes
+Authorization: Basic {{Credentials}}
+Content-Type: application/json
+
+{
+	"driver": {
+		"title": "Ms", "firstName": "Alex", "lastName": "Example", "dateOfBirth": "1985-06-15",
+		"licenceType": "FULL_UK", "licenceHeldYears": 15, "noClaimsBonusYears": 5
+	},
+	"vehicle": {
+		"registration": "AB12CDE", "make": "SEAT", "model": "IBIZA", "yearOfManufacture": 2012,
+		"engineSizeLitres": 1.2, "fuelType": "PETROL", "value": 2125
+	},
+	"cover": { "type": "COMPREHENSIVE", "startDate": "2027-01-01" }
+}
+
+###
+
+GET {{HostAddress}}/api/v1/quotes/{{quote.response.body.$.quoteId}}
+Authorization: Basic {{Credentials}}
+
+###
+
+POST {{HostAddress}}/api/v1/quotes/{{quote.response.body.$.quoteId}}/activate
+Authorization: Basic {{Credentials}}
+Content-Type: application/json
+
+{ "paymentReference": "pay_abc123" }
+
+###
+
+# Declined: a provisional licence.
+POST {{HostAddress}}/api/v1/quotes
+Authorization: Basic {{Credentials}}
+Content-Type: application/json
+
+{
+	"driver": {
+		"title": "Mr", "firstName": "Sam", "lastName": "Learner", "dateOfBirth": "2008-03-01",
+		"licenceType": "PROVISIONAL_UK", "licenceHeldYears": 0, "noClaimsBonusYears": 0
+	},
+	"vehicle": {
+		"registration": "AB12CDE", "make": "SEAT", "model": "IBIZA", "yearOfManufacture": 2012,
+		"engineSizeLitres": 1.2, "fuelType": "PETROL", "value": 2125
+	},
+	"cover": { "type": "COMPREHENSIVE", "startDate": "2027-01-01" }
+}
+
+###
+
+# No credentials: 401.
+GET {{HostAddress}}/api/v1/quotes/AQ-NOPE

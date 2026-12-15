@@ -1,0 +1,44 @@
+@HostAddress = http://localhost:5240
+
+# @name token
+POST {{HostAddress}}/oauth/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=cardinal&client_secret=capybara-demo-secret
+
+###
+
+# @name quotation
+POST {{HostAddress}}/v2/quotations
+Authorization: Bearer {{token.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+	"policyholder": {
+		"title": "Ms", "given_name": "Alex", "family_name": "Example", "birth_date": "1985-06-15",
+		"licence_kind": "uk_full", "licence_held_months": 180, "no_claims_years": 5
+	},
+	"vehicle": {
+		"registration_mark": "AB12CDE", "make": "SEAT", "model": "IBIZA", "year_of_manufacture": 2012,
+		"engine_capacity_cc": 1198, "fuel": "petrol", "value_minor": 212500
+	},
+	"cover": { "level": 1, "starts_at": "2027-01-01T00:00:00Z" }
+}
+
+###
+
+GET {{HostAddress}}/v2/quotations/{{quotation.response.body.$.data.id}}
+Authorization: Bearer {{token.response.body.$.access_token}}
+
+###
+
+POST {{HostAddress}}/v2/quotations/{{quotation.response.body.$.data.id}}/policy
+Authorization: Bearer {{token.response.body.$.access_token}}
+Content-Type: application/json
+
+{ "payment_reference": "pay_abc123" }
+
+###
+
+# No token: 401.
+GET {{HostAddress}}/v2/quotations/cq_NOPE

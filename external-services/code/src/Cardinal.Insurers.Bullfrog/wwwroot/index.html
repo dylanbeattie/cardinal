@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Bullfrog Insurance</title>
+	<style>
+		:root {
+			color-scheme: light dark;
+			--accent: #b3261e;
+			--muted: #6b6b6b;
+			--code: #f3f3f3;
+		}
+
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--muted: #a0a0a0;
+				--code: #2a2a2a;
+			}
+		}
+
+		body {
+			font: 16px/1.5 system-ui, sans-serif;
+			max-width: 52rem;
+			margin: 2rem auto;
+			padding: 0 1rem;
+		}
+
+		h1 { margin-bottom: 0; }
+
+		h1 + p {
+			color: var(--muted);
+			margin-top: .25rem;
+		}
+
+		h2 {
+			border-bottom: 2px solid var(--accent);
+			padding-bottom: .2rem;
+			margin-top: 2.5rem;
+		}
+
+		code, pre {
+			font-family: ui-monospace, Consolas, monospace;
+			background: var(--code);
+			border-radius: 4px;
+		}
+
+		code { padding: 0 .25em; }
+
+		pre {
+			padding: .75rem 1rem;
+			overflow-x: auto;
+		}
+
+		table {
+			border-collapse: collapse;
+			width: 100%;
+		}
+
+		th, td {
+			text-align: left;
+			padding: .35rem .6rem;
+			border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+			vertical-align: top;
+		}
+
+		a { color: var(--accent); }
+
+		nav a { margin-right: 1rem; }
+	</style>
+</head>
+<body>
+<h1>Bullfrog Insurance</h1>
+<p>Part of Cardinal: a simulated motor insurer. Integration guide for brokers and aggregators.</p>
+<nav>
+	<a href="/failures">Failure dashboard</a>
+	<a href="/openapi/v1.json">OpenAPI document</a>
+</nav>
+
+<h2>Overview</h2>
+<table>
+	<tr><td>Format</td><td>XML</td></tr>
+	<tr><td>Security</td><td>A bearer token</td></tr>
+	<tr><td>Quotes</td><td>Asynchronous: send a request, then poll until the quote is ready (about 3 seconds)</td></tr>
+	<tr><td>Engine size</td><td>cc, as a whole number: <code>1598</code></td></tr>
+	<tr><td>Money</td><td>Pence, as a whole number: <code>61234</code></td></tr>
+	<tr><td>Dates</td><td><code>dd/MM/yyyy</code></td></tr>
+	<tr><td>Errors</td><td>HTTP <code>200 OK</code>, with <code>Status="ERROR"</code> and an error code in the body</td></tr>
+	<tr><td>Quotes last</td><td>14 days</td></tr>
+</table>
+
+<h2>Authentication</h2>
+<p>Send your API token on every request: <code>Authorization: Bearer bullfrog-demo-token</code>. It's set in <code>appsettings.json</code>. Without it, you get <code>401 Unauthorized</code> and error <code>E401</code>.</p>
+
+<h2>Requesting a Quote</h2>
+<pre>POST /quotes</pre>
+<pre>curl http://localhost:5239/quotes -H "Authorization: Bearer bullfrog-demo-token" \
+  -H "Content-Type: application/xml" -d '
+&lt;QuoteRequest&gt;
+  &lt;Proposer&gt;
+    &lt;Title&gt;Ms&lt;/Title&gt;&lt;Forename&gt;Alex&lt;/Forename&gt;&lt;Surname&gt;Example&lt;/Surname&gt;
+    &lt;DateOfBirth&gt;15/06/1985&lt;/DateOfBirth&gt;
+    &lt;LicenceCode&gt;F&lt;/LicenceCode&gt;&lt;LicenceYears&gt;15&lt;/LicenceYears&gt;&lt;NCD&gt;5&lt;/NCD&gt;
+  &lt;/Proposer&gt;
+  &lt;Vehicle&gt;
+    &lt;RegNo&gt;AB12CDE&lt;/RegNo&gt;&lt;Make&gt;SEAT&lt;/Make&gt;&lt;Model&gt;IBIZA&lt;/Model&gt;&lt;Year&gt;2012&lt;/Year&gt;
+    &lt;CC&gt;1198&lt;/CC&gt;&lt;Fuel&gt;P&lt;/Fuel&gt;&lt;Value&gt;2125&lt;/Value&gt;
+  &lt;/Vehicle&gt;
+  &lt;Cover Code="C" StartDate="01/01/2027" /&gt;
+&lt;/QuoteRequest&gt;'</pre>
+<table>
+	<tr><th>Field</th><th>Values</th></tr>
+	<tr><td><code>LicenceCode</code></td><td><code>F</code> full UK, <code>A</code> full UK automatic, <code>P</code> provisional, <code>E</code> full EU, <code>X</code> full European, <code>I</code> international</td></tr>
+	<tr><td><code>NCD</code></td><td>Years of no-claims discount</td></tr>
+	<tr><td><code>CC</code></td><td>Engine size in cc. Electric cars send 0.</td></tr>
+	<tr><td><code>Fuel</code></td><td><code>P</code> petrol, <code>D</code> diesel, <code>H</code> hybrid, <code>E</code> electric, <code>O</code> other</td></tr>
+	<tr><td><code>Value</code></td><td>Whole pounds</td></tr>
+	<tr><td><code>Cover/@Code</code></td><td><code>C</code> comprehensive, <code>TPFT</code> third party, fire and theft, <code>TPO</code> third party only</td></tr>
+	<tr><td><code>Cover/@StartDate</code></td><td>From today to 60 days ahead</td></tr>
+</table>
+<p>The reply is <code>202 Accepted</code>, with the quote's reference, and its URL in the <code>Location</code> header:</p>
+<pre>&lt;Response Status="ACCEPTED"&gt;
+  &lt;Reference&gt;BFGWRGDSTZ4N&lt;/Reference&gt;
+  &lt;Location&gt;/quotes/BFGWRGDSTZ4N&lt;/Location&gt;
+&lt;/Response&gt;</pre>
+
+<h2>Getting the Reply</h2>
+<pre>GET /quotes/{reference}</pre>
+<p>Poll until the status isn't <code>PENDING</code>. Wait at least the <code>RetryAfterSeconds</code> it gives between polls.</p>
+<table>
+	<tr><th>Status</th><th>Means</th></tr>
+	<tr><td><code>PENDING</code></td><td>Still working it out</td></tr>
+	<tr><td><code>QUOTED</code></td><td>A quote: <code>PremiumPence</code>, <code>ExcessPence</code> and <code>ValidUntil</code></td></tr>
+	<tr><td><code>DECLINED</code></td><td>Bullfrog won't insure this: <code>DeclineCode</code> and <code>DeclineReason</code></td></tr>
+	<tr><td><code>BOUND</code></td><td>The quote has become a policy: <code>PolicyNumber</code></td></tr>
+</table>
+<pre>&lt;Response Status="QUOTED"&gt;
+  &lt;Reference&gt;BFGWRGDSTZ4N&lt;/Reference&gt;
+  &lt;PremiumPence&gt;18116&lt;/PremiumPence&gt;
+  &lt;ExcessPence&gt;30000&lt;/ExcessPence&gt;
+  &lt;ValidUntil&gt;29/12/2026&lt;/ValidUntil&gt;
+&lt;/Response&gt;</pre>
+<p>Bullfrog declines drivers under 21 (<code>D01</code>), engines of 3,000cc or more (<code>D02</code>) and drivers under 17 (<code>TOO_YOUNG</code>).</p>
+
+<h2>Binding a Policy</h2>
+<p>When the customer has paid, bind the quote with the payment's reference:</p>
+<pre>POST /quotes/{reference}/bind</pre>
+<pre>&lt;BindRequest&gt;&lt;PaymentReference&gt;pay_26n7xgf8sz8wrtzp&lt;/PaymentReference&gt;&lt;/BindRequest&gt;</pre>
+<pre>&lt;Response Status="BOUND"&gt;
+  &lt;Reference&gt;BFGWRGDSTZ4N&lt;/Reference&gt;
+  &lt;PolicyNumber&gt;BFPVN8AKVGJQP&lt;/PolicyNumber&gt;
+  &lt;StartDate&gt;01/01/2027&lt;/StartDate&gt;
+  &lt;EndDate&gt;31/12/2027&lt;/EndDate&gt;
+&lt;/Response&gt;</pre>
+<p>Binding again with the same payment reference gives the same policy, so it's safe to retry.</p>
+
+<h2>Errors</h2>
+<p>Bullfrog reports errors in requests with HTTP <code>200 OK</code>, so check the <code>Status</code> attribute of every response. It reports one error at a time. Authentication failures and simulated failures keep their real status codes, with the same XML body.</p>
+<pre>&lt;Response Status="ERROR"&gt;
+  &lt;Error Code="E102"&gt;Proposer/DateOfBirth must be a date in the format dd/MM/yyyy.&lt;/Error&gt;
+&lt;/Response&gt;</pre>
+<table>
+	<tr><th>Code</th><th>Means</th></tr>
+	<tr><td><code>E100</code></td><td>The body isn't well-formed XML</td></tr>
+	<tr><td><code>E101</code></td><td>A required element or attribute is missing</td></tr>
+	<tr><td><code>E102</code></td><td>A value is invalid</td></tr>
+	<tr><td><code>E201</code></td><td>Unknown reference</td></tr>
+	<tr><td><code>E202</code></td><td>The quote has expired</td></tr>
+	<tr><td><code>E203</code></td><td>The quote was declined, so it can't be bound</td></tr>
+	<tr><td><code>E204</code></td><td>The quote is already bound, with a different payment</td></tr>
+	<tr><td><code>E205</code></td><td>The quote isn't ready yet</td></tr>
+	<tr><td><code>E401</code></td><td>Missing or wrong token (HTTP <code>401</code>)</td></tr>
+	<tr><td><code>E429</code></td><td>Too many requests (HTTP <code>429</code>, with <code>Retry-After</code>): a simulated failure</td></tr>
+	<tr><td><code>E500</code></td><td>Server error (HTTP <code>500</code>): a simulated failure</td></tr>
+	<tr><td><code>E400</code></td><td>An unknown <code>X-Simulate-Failure</code> value (HTTP <code>400</code>)</td></tr>
+</table>
+
+<h2>Simulating Failures</h2>
+<p>Every <code>/quotes</code> endpoint can be made to fail on purpose, so we can see how client applications handle various kinds of failures.</p>
+<p>This page, the dashboard and the OpenAPI document never fail.</p>
+<table>
+	<tr>
+		<th>Failure</th><th>What the client sees</th>
+	</tr>
+	<tr>
+		<td>Delay</td><td>The response arrives late, after a random wait between the shortest and longest delay</td>
+	</tr>
+	<tr>
+		<td>Disconnect</td><td>No response at all: the connection is dropped</td>
+	</tr>
+	<tr>
+		<td>Server error</td><td><code>500 Internal Server Error</code>, with Bullfrog's XML error <code>E500</code></td>
+	</tr>
+	<tr>
+		<td>Rate limited</td><td><code>429 Too Many Requests</code> with a <code>Retry-After</code> header</td>
+	</tr>
+	<tr>
+		<td>Garbage</td><td>The right status and content type, but the body is cut off partway through</td>
+	</tr>
+</table>
+
+<h3>On the dashboard</h3>
+<p>
+	Set the chance of each failure on the <a href="/failures">failure dashboard</a>. Changes apply from the next
+	request and last until the service restarts. The failure chances share one roll of the dice, so they add up and
+	can't total more than 100%. The delay has its own roll, so a slow request can fail as well.
+</p>
+
+<h3>From a script</h3>
+<p>
+	The same settings are JSON at
+	<a href="/failures/settings">
+		<code>/failures/settings</code>
+	</a>: <code>GET</code> to read them, <code>PUT</code> to change them.
+</p>
+<pre>curl -X PUT http://localhost:5239/failures/settings -H "Content-Type: application/json" \
+  -d '{ "delayPercent": 20, "serverErrorPercent": 10 }'</pre>
+
+<h3>In configuration</h3>
+<p>
+	The starting settings come from the <code>FailureSimulation</code> section, in <code>appsettings.json</code> or
+	environment variables such as <code>FailureSimulation__ServerErrorPercent=10</code>. Every setting defaults to
+	never failing. Invalid settings stop the service from starting.
+</p>
+<pre>"FailureSimulation": {
+  "DelayPercent": 20,
+  "MinDelayMilliseconds": 500,
+  "MaxDelayMilliseconds": 5000,
+  "DisconnectPercent": 0,
+  "ServerErrorPercent": 5,
+  "RateLimitedPercent": 0,
+  "RetryAfterSeconds": 10,
+  "GarbagePercent": 0
+}</pre>
+
+<h3>For one request</h3>
+<p>
+	To make one request fail a particular way, whatever the settings, send an <code>X-Simulate-Failure</code> header
+	with <code>none</code>, <code>delay</code>, <code>disconnect</code>, <code>server-error</code>,
+	<code>rate-limited</code> or <code>garbage</code>.
+</p>
+<pre>curl -i -H "X-Simulate-Failure: rate-limited" -H "Authorization: Bearer bullfrog-demo-token" http://localhost:5239/quotes/BFGWRGDSTZ4N</pre>
+</body>
+</html>

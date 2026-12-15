@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Aardvark Insurance</title>
+	<style>
+		:root {
+			color-scheme: light dark;
+			--accent: #b3261e;
+			--muted: #6b6b6b;
+			--code: #f3f3f3;
+		}
+
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--muted: #a0a0a0;
+				--code: #2a2a2a;
+			}
+		}
+
+		body {
+			font: 16px/1.5 system-ui, sans-serif;
+			max-width: 52rem;
+			margin: 2rem auto;
+			padding: 0 1rem;
+		}
+
+		h1 { margin-bottom: 0; }
+
+		h1 + p {
+			color: var(--muted);
+			margin-top: .25rem;
+		}
+
+		h2 {
+			border-bottom: 2px solid var(--accent);
+			padding-bottom: .2rem;
+			margin-top: 2.5rem;
+		}
+
+		code, pre {
+			font-family: ui-monospace, Consolas, monospace;
+			background: var(--code);
+			border-radius: 4px;
+		}
+
+		code { padding: 0 .25em; }
+
+		pre {
+			padding: .75rem 1rem;
+			overflow-x: auto;
+		}
+
+		table {
+			border-collapse: collapse;
+			width: 100%;
+		}
+
+		th, td {
+			text-align: left;
+			padding: .35rem .6rem;
+			border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+			vertical-align: top;
+		}
+
+		a { color: var(--accent); }
+
+		nav a { margin-right: 1rem; }
+	</style>
+</head>
+<body>
+<h1>Aardvark Insurance</h1>
+<p>Part of Cardinal: a simulated motor insurer. Integration guide for price comparison partners.</p>
+<nav>
+	<a href="/failures">Failure dashboard</a>
+	<a href="/openapi/v1.json">OpenAPI document</a>
+</nav>
+
+<h2>Overview</h2>
+<table>
+	<tr><td>Format</td><td>JSON, with camelCase names and <code>UPPER_CASE</code> codes</td></tr>
+	<tr><td>Security</td><td>HTTP Basic authentication</td></tr>
+	<tr><td>Quotes</td><td>Synchronous: the response to a quote request is the quote</td></tr>
+	<tr><td>Engine size</td><td>Litres, as a decimal: <code>1.6</code></td></tr>
+	<tr><td>Money</td><td>Pounds, as a decimal: <code>612.34</code></td></tr>
+	<tr><td>Dates</td><td><code>yyyy-MM-dd</code></td></tr>
+	<tr><td>Quotes last</td><td>30 days</td></tr>
+</table>
+
+<h2>Authentication</h2>
+<p>
+	Send your username and password with HTTP Basic authentication on every request. Without them, or with the wrong
+	ones, you get <code>401 Unauthorized</code>. In this simulator they're set in <code>appsettings.json</code>:
+</p>
+<table>
+	<tr><td>Username</td><td><code>cardinal</code></td></tr>
+	<tr><td>Password</td><td><code>aardvark-demo-password</code></td></tr>
+</table>
+
+<h2>Requesting a Quote</h2>
+<pre>POST /api/v1/quotes</pre>
+<pre>curl -u cardinal:aardvark-demo-password http://localhost:5238/api/v1/quotes \
+  -H "Content-Type: application/json" -d '{
+  "driver": {
+    "title": "Ms", "firstName": "Alex", "lastName": "Example", "dateOfBirth": "1985-06-15",
+    "licenceType": "FULL_UK", "licenceHeldYears": 15, "noClaimsBonusYears": 5
+  },
+  "vehicle": {
+    "registration": "AB12CDE", "make": "SEAT", "model": "IBIZA", "yearOfManufacture": 2012,
+    "engineSizeLitres": 1.2, "fuelType": "PETROL", "value": 2125
+  },
+  "cover": { "type": "COMPREHENSIVE", "startDate": "2027-01-01" }
+}'</pre>
+<table>
+	<tr><th>Field</th><th>Values</th></tr>
+	<tr><td><code>driver.licenceType</code></td><td><code>FULL_UK</code>, <code>FULL_UK_AUTOMATIC</code>, <code>PROVISIONAL_UK</code>, <code>FULL_EU</code>, <code>FULL_EUROPEAN</code>, <code>FULL_INTERNATIONAL</code></td></tr>
+	<tr><td><code>vehicle.fuelType</code></td><td><code>PETROL</code>, <code>DIESEL</code>, <code>HYBRID</code>, <code>ELECTRIC</code>, <code>OTHER</code></td></tr>
+	<tr><td><code>vehicle.engineSizeLitres</code></td><td>Litres, from 0 to 10. Electric cars send 0.</td></tr>
+	<tr><td><code>vehicle.value</code></td><td>Pounds.</td></tr>
+	<tr><td><code>cover.type</code></td><td><code>COMPREHENSIVE</code>, <code>THIRD_PARTY_FIRE_AND_THEFT</code>, <code>THIRD_PARTY_ONLY</code></td></tr>
+	<tr><td><code>cover.startDate</code></td><td>From today to 60 days ahead.</td></tr>
+</table>
+<p>Every field is required.</p>
+
+<h3>The Reply</h3>
+<table>
+	<tr><th>Response</th><th>When</th></tr>
+	<tr><td><code>200 OK</code></td><td>A quote: <code>"status": "QUOTED"</code></td></tr>
+	<tr><td><code>422 Unprocessable Entity</code></td><td>Aardvark won't insure this: <code>"status": "DECLINED"</code>, with a code and a reason</td></tr>
+	<tr><td><code>400 Bad Request</code></td><td>The request is invalid. The validation problem body names every field that's wrong.</td></tr>
+	<tr><td><code>401 Unauthorized</code></td><td>Missing or wrong credentials</td></tr>
+</table>
+<pre>{
+  "quoteId": "AQ-NVSYKYCW8S",
+  "status": "QUOTED",
+  "annualPremium": 186.76,
+  "compulsoryExcess": 250,
+  "currency": "GBP",
+  "validUntil": "2027-01-14T19:32:48.8960376+00:00"
+}</pre>
+<p>Aardvark declines drivers with a provisional licence (<code>PROVISIONAL_LICENCE</code>), vehicles worth more than £75,000 (<code>VEHICLE_VALUE</code>) and drivers under 17 (<code>TOO_YOUNG</code>).</p>
+<p>To read a quote again: <code>GET /api/v1/quotes/{quoteId}</code>. Once it's activated, it has a <code>policyNumber</code>.</p>
+
+<h2>Activating a Policy</h2>
+<p>When the customer has paid, activate the quote with the payment's reference:</p>
+<pre>POST /api/v1/quotes/{quoteId}/activate</pre>
+<pre>curl -u cardinal:aardvark-demo-password http://localhost:5238/api/v1/quotes/AQ-NVSYKYCW8S/activate \
+  -H "Content-Type: application/json" -d '{ "paymentReference": "pay_26n7xgf8sz8wrtzp" }'</pre>
+<pre>{
+  "policyNumber": "AP-JD3FLAPF4Y",
+  "quoteId": "AQ-NVSYKYCW8S",
+  "status": "ACTIVE",
+  "startDate": "2027-01-01",
+  "endDate": "2027-12-31",
+  "paymentReference": "pay_26n7xgf8sz8wrtzp"
+}</pre>
+<table>
+	<tr><th>Response</th><th>When</th></tr>
+	<tr><td><code>201 Created</code></td><td>The policy is active: the body has its <code>policyNumber</code>, <code>startDate</code> and <code>endDate</code></td></tr>
+	<tr><td><code>200 OK</code></td><td>It was already activated with this payment reference: the same policy. It's safe to retry.</td></tr>
+	<tr><td><code>409 Conflict</code></td><td>It was already activated with a different payment, or the quote was declined</td></tr>
+	<tr><td><code>410 Gone</code></td><td>The quote has expired</td></tr>
+	<tr><td><code>404 Not Found</code></td><td>There's no such quote</td></tr>
+</table>
+<p>A policy lasts a year from the quote's start date, or from today if that date has passed.</p>
+
+<h2>Simulating Failures</h2>
+<p>Every <code>/api/v1</code> endpoint can be made to fail on purpose, so we can see how client applications handle various kinds of failures.</p>
+<p>This page, the dashboard and the OpenAPI document never fail.</p>
+<table>
+	<tr>
+		<th>Failure</th><th>What the client sees</th>
+	</tr>
+	<tr>
+		<td>Delay</td><td>The response arrives late, after a random wait between the shortest and longest delay</td>
+	</tr>
+	<tr>
+		<td>Disconnect</td><td>No response at all: the connection is dropped</td>
+	</tr>
+	<tr>
+		<td>Server error</td><td><code>500 Internal Server Error</code> with a problem details body</td>
+	</tr>
+	<tr>
+		<td>Rate limited</td><td><code>429 Too Many Requests</code> with a <code>Retry-After</code> header</td>
+	</tr>
+	<tr>
+		<td>Garbage</td><td>The right status and content type, but the body is cut off partway through</td>
+	</tr>
+</table>
+
+<h3>On the dashboard</h3>
+<p>
+	Set the chance of each failure on the <a href="/failures">failure dashboard</a>. Changes apply from the next
+	request and last until the service restarts. The failure chances share one roll of the dice, so they add up and
+	can't total more than 100%. The delay has its own roll, so a slow request can fail as well.
+</p>
+
+<h3>From a script</h3>
+<p>
+	The same settings are JSON at
+	<a href="/failures/settings">
+		<code>/failures/settings</code>
+	</a>: <code>GET</code> to read them, <code>PUT</code> to change them.
+</p>
+<pre>curl -X PUT http://localhost:5238/failures/settings -H "Content-Type: application/json" \
+  -d '{ "delayPercent": 20, "serverErrorPercent": 10 }'</pre>
+
+<h3>In configuration</h3>
+<p>
+	The starting settings come from the <code>FailureSimulation</code> section, in <code>appsettings.json</code> or
+	environment variables such as <code>FailureSimulation__ServerErrorPercent=10</code>. Every setting defaults to
+	never failing. Invalid settings stop the service from starting.
+</p>
+<pre>"FailureSimulation": {
+  "DelayPercent": 20,
+  "MinDelayMilliseconds": 500,
+  "MaxDelayMilliseconds": 5000,
+  "DisconnectPercent": 0,
+  "ServerErrorPercent": 5,
+  "RateLimitedPercent": 0,
+  "RetryAfterSeconds": 10,
+  "GarbagePercent": 0
+}</pre>
+
+<h3>For one request</h3>
+<p>
+	To make one request fail a particular way, whatever the settings, send an <code>X-Simulate-Failure</code> header
+	with <code>none</code>, <code>delay</code>, <code>disconnect</code>, <code>server-error</code>,
+	<code>rate-limited</code> or <code>garbage</code>.
+</p>
+<pre>curl -i -H "X-Simulate-Failure: rate-limited" -u cardinal:aardvark-demo-password http://localhost:5238/api/v1/quotes/AQ-NVSYKYCW8S</pre>
+</body>
+</html>

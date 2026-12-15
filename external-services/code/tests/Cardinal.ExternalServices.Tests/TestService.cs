@@ -29,7 +29,7 @@ sealed class TestService : IAsyncDisposable {
 		Time = (FakeTimeProvider) app.Services.GetRequiredService<TimeProvider>();
 	}
 
-	public static async Task<TestService> StartAsync(FailureSettings? settings = null, IFailureDice? dice = null) {
+	public static async Task<TestService> StartAsync(FailureSettings? settings = null, IFailureDice? dice = null, IFailureResponses? responses = null) {
 		var builder = WebApplication.CreateSlimBuilder();
 		builder.WebHost.UseTestServer();
 		builder.Logging.ClearProviders();
@@ -40,6 +40,7 @@ sealed class TestService : IAsyncDisposable {
 		if (dice is not null) builder.Services.AddSingleton(dice);
 		builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
 		builder.Services.AddFailureSimulation(builder.Configuration);
+		if (responses is not null) builder.Services.AddSingleton(responses);
 
 		var app = builder.Build();
 		app.UseFailureSimulation();

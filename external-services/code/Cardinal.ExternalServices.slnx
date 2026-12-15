@@ -1,7 +1,13 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Cardinal.FailureSimulator/Cardinal.FailureSimulator.csproj" />
+    <Project Path="src/Cardinal.Insurers.Aardvark/Cardinal.Insurers.Aardvark.csproj" />
+    <Project Path="src/Cardinal.Insurers.Bullfrog/Cardinal.Insurers.Bullfrog.csproj" />
+    <Project Path="src/Cardinal.Insurers.Capybara/Cardinal.Insurers.Capybara.csproj" />
+    <Project Path="src/Cardinal.Insurers.Underwriting/Cardinal.Insurers.Underwriting.csproj" />
+    <Project Path="src/Cardinal.PaymentService/Cardinal.PaymentService.csproj" />
     <Project Path="src/Cardinal.VehicleInformationService/Cardinal.VehicleInformationService.csproj" />
+    <Project Path="src/Cardinal.VehicleValuationService/Cardinal.VehicleValuationService.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Cardinal.ExternalServices.Tests/Cardinal.ExternalServices.Tests.csproj" />

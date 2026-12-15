@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Cardinal Payments</title>
+	<style>
+		:root {
+			color-scheme: light dark;
+			--accent: #b3261e;
+			--muted: #6b6b6b;
+			--code: #f3f3f3;
+		}
+
+		@media (prefers-color-scheme: dark) {
+			:root {
+				--muted: #a0a0a0;
+				--code: #2a2a2a;
+			}
+		}
+
+		body {
+			font: 16px/1.5 system-ui, sans-serif;
+			max-width: 52rem;
+			margin: 2rem auto;
+			padding: 0 1rem;
+		}
+
+		h1 { margin-bottom: 0; }
+
+		h1 + p {
+			color: var(--muted);
+			margin-top: .25rem;
+		}
+
+		h2 {
+			border-bottom: 2px solid var(--accent);
+			padding-bottom: .2rem;
+			margin-top: 2.5rem;
+		}
+
+		code, pre {
+			font-family: ui-monospace, Consolas, monospace;
+			background: var(--code);
+			border-radius: 4px;
+		}
+
+		code { padding: 0 .25em; }
+
+		pre {
+			padding: .75rem 1rem;
+			overflow-x: auto;
+		}
+
+		table {
+			border-collapse: collapse;
+			width: 100%;
+		}
+
+		th, td {
+			text-align: left;
+			padding: .35rem .6rem;
+			border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+			vertical-align: top;
+		}
+
+		a { color: var(--accent); }
+
+		nav a { margin-right: 1rem; }
+	</style>
+</head>
+<body>
+<h1>Cardinal Payments</h1>
+<p>Part of Cardinal: a simulated payment provider, with the same flow as a hosted checkout. No real money, and no card details, ever.</p>
+<nav>
+	<a href="/failures">Failure dashboard</a>
+	<a href="/openapi/v1.json">OpenAPI document</a>
+</nav>
+
+<h2>How It Works</h2>
+<ol>
+	<li>Your server creates a payment session, for an amount, with the URLs to send the customer back to.</li>
+	<li>You send the customer to the session's <code>paymentUrl</code>. The page says "You are paying £X", with Confirm and Cancel buttons. It's very obviously a simulation, and it never asks for card details.</li>
+	<li>The customer comes back to your <code>successUrl</code> or <code>cancelUrl</code>, with <code>?session_id=</code> added.</li>
+	<li>Your server checks the session's status. Don't trust the redirect alone: anyone can visit your success URL.</li>
+	<li>If you gave a <code>callbackUrl</code>, it's told too, when the session is paid.</li>
+</ol>
+
+<h2>Authentication</h2>
+<p>Send your API key as a bearer token on every API request: <code>Authorization: Bearer cardinal-payments-demo-key</code>. It's set in <code>appsettings.json</code>. The payment page needs no key: it's for customers.</p>
+
+<h2>Creating a Session</h2>
+<pre>POST /v1/sessions</pre>
+<pre>curl http://localhost:5241/v1/sessions -H "Authorization: Bearer cardinal-payments-demo-key" \
+  -H "Content-Type: application/json" -d '{
+  "amount": 18676,
+  "currency": "GBP",
+  "description": "Aardvark Insurance: comprehensive cover for AB12CDE",
+  "reference": "quote-AQ-NVSYKYCW8S",
+  "successUrl": "https://localhost:5001/payments/done",
+  "cancelUrl": "https://localhost:5001/payments/cancelled",
+  "callbackUrl": "https://localhost:5001/payments/callback"
+}'</pre>
+<table>
+	<tr><th>Field</th><th></th></tr>
+	<tr><td><code>amount</code></td><td>Required: in pence</td></tr>
+	<tr><td><code>currency</code></td><td>Optional: only <code>GBP</code></td></tr>
+	<tr><td><code>description</code></td><td>Required: the customer sees it</td></tr>
+	<tr><td><code>reference</code></td><td>Optional: your own reference, returned with the session</td></tr>
+	<tr><td><code>successUrl</code>, <code>cancelUrl</code></td><td>Required: absolute URLs</td></tr>
+	<tr><td><code>callbackUrl</code></td><td>Optional: told when the session is paid</td></tr>
+</table>
+<p>The reply is <code>201 Created</code>, with the session:</p>
+<pre>{
+  "id": "ps_m5iyins6qufj667n",
+  "status": "open",
+  "amount": 18676,
+  "currency": "GBP",
+  "description": "Aardvark Insurance: comprehensive cover for AB12CDE",
+  "reference": "quote-AQ-NVSYKYCW8S",
+  "paymentUrl": "http://localhost:5241/pay/ps_m5iyins6qufj667n",
+  "paymentReference": null,
+  "createdAt": "2026-12-15T19:32:05.6164697+00:00",
+  "expiresAt": "2026-12-15T20:02:05.6164697+00:00",
+  "paidAt": null,
+  "refundedAt": null
+}</pre>
+
+<h2>Checking a Session</h2>
+<pre>GET /v1/sessions/{id}</pre>
+<table>
+	<tr><th>Status</th><th>Means</th></tr>
+	<tr><td><code>open</code></td><td>Waiting for the customer</td></tr>
+	<tr><td><code>paid</code></td><td>Paid: <code>paymentReference</code> and <code>paidAt</code> are set. Give the payment reference to the insurer when you activate the policy.</td></tr>
+	<tr><td><code>cancelled</code></td><td>The customer cancelled</td></tr>
+	<tr><td><code>expired</code></td><td>Nobody paid within 30 minutes</td></tr>
+	<tr><td><code>refunded</code></td><td>Paid, then refunded</td></tr>
+</table>
+
+<h2>The Callback</h2>
+<p>When a session is paid, its <code>callbackUrl</code> gets a <code>POST</code>, once, with no retries. Check the session's status as well: don't rely on the callback alone.</p>
+<pre>{ "type": "session.paid", "session": { "id": "ps_m5iyins6qufj667n", "status": "paid", ... } }</pre>
+
+<h2>Refunds</h2>
+<pre>POST /v1/sessions/{id}/refund</pre>
+<p>Refunds a paid session in full: <code>200 OK</code>, with the session, now <code>refunded</code>. A session that isn't paid gets <code>409 Conflict</code>.</p>
+
+<h2>Simulating Failures</h2>
+<p>Every <code>/v1/sessions</code> endpoint can be made to fail on purpose, so we can see how client applications handle various kinds of failures.</p>
+<p>This page, the customer's payment page, the dashboard and the OpenAPI document never fail.</p>
+<table>
+	<tr>
+		<th>Failure</th><th>What the client sees</th>
+	</tr>
+	<tr>
+		<td>Delay</td><td>The response arrives late, after a random wait between the shortest and longest delay</td>
+	</tr>
+	<tr>
+		<td>Disconnect</td><td>No response at all: the connection is dropped</td>
+	</tr>
+	<tr>
+		<td>Server error</td><td><code>500 Internal Server Error</code> with a problem details body</td>
+	</tr>
+	<tr>
+		<td>Rate limited</td><td><code>429 Too Many Requests</code> with a <code>Retry-After</code> header</td>
+	</tr>
+	<tr>
+		<td>Garbage</td><td>The right status and content type, but the body is cut off partway through</td>
+	</tr>
+</table>
+
+<h3>On the dashboard</h3>
+<p>
+	Set the chance of each failure on the <a href="/failures">failure dashboard</a>. Changes apply from the next
+	request and last until the service restarts. The failure chances share one roll of the dice, so they add up and
+	can't total more than 100%. The delay has its own roll, so a slow request can fail as well.
+</p>
+
+<h3>From a script</h3>
+<p>
+	The same settings are JSON at
+	<a href="/failures/settings">
+		<code>/failures/settings</code>
+	</a>: <code>GET</code> to read them, <code>PUT</code> to change them.
+</p>
+<pre>curl -X PUT http://localhost:5241/failures/settings -H "Content-Type: application/json" \
+  -d '{ "delayPercent": 20, "serverErrorPercent": 10 }'</pre>
+
+<h3>In configuration</h3>
+<p>
+	The starting settings come from the <code>FailureSimulation</code> section, in <code>appsettings.json</code> or
+	environment variables such as <code>FailureSimulation__ServerErrorPercent=10</code>. Every setting defaults to
+	never failing. Invalid settings stop the service from starting.
+</p>
+<pre>"FailureSimulation": {
+  "DelayPercent": 20,
+  "MinDelayMilliseconds": 500,
+  "MaxDelayMilliseconds": 5000,
+  "DisconnectPercent": 0,
+  "ServerErrorPercent": 5,
+  "RateLimitedPercent": 0,
+  "RetryAfterSeconds": 10,
+  "GarbagePercent": 0
+}</pre>
+
+<h3>For one request</h3>
+<p>
+	To make one request fail a particular way, whatever the settings, send an <code>X-Simulate-Failure</code> header
+	with <code>none</code>, <code>delay</code>, <code>disconnect</code>, <code>server-error</code>,
+	<code>rate-limited</code> or <code>garbage</code>.
+</p>
+<pre>curl -i -H "X-Simulate-Failure: rate-limited" -H "Authorization: Bearer cardinal-payments-demo-key" http://localhost:5241/v1/sessions/ps_m5iyins6qufj667n</pre>
+</body>
+</html>

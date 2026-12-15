@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Cardinal.FailureSimulator;
+using Microsoft.AspNetCore.Http;
 
 namespace Cardinal.ExternalServices.Tests;
 
@@ -106,6 +107,19 @@ public class FailureSimulationMiddlewareTests {
 		}
 		var response = await request;
 		response.StatusCode.ShouldBe(HttpStatusCode.OK);
+	}
+
+	[Fact]
+	public async Task A_service_can_write_failures_in_its_own_format() {
+		await using var service = await TestService.StartAsync(responses: new PlainTextFailures());
+		var response = await service.Client.SendAsync(Forced("server-error"), Cancel);
+		response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+		(await response.Content.ReadAsStringAsync(Cancel)).ShouldBe("500 Internal Server Error: This failure was simulated.");
+	}
+
+	private sealed class PlainTextFailures : IFailureResponses {
+		public IResult Failure(int statusCode, string title, string detail)
+			=> Results.Text($"{statusCode} {title}: {detail}", statusCode: statusCode);
 	}
 
 	private static HttpRequestMessage Forced(string value) {

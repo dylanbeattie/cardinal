@@ -21,6 +21,7 @@ public static class FailureSimulationExtensions {
 
 		services.AddSingleton(new FailureSettingsStore(settings));
 		services.TryAddSingleton<IFailureDice, RandomFailureDice>();
+		services.TryAddSingleton<IFailureResponses, ProblemDetailsFailureResponses>();
 		services.TryAddSingleton(TimeProvider.System);
 		return services;
 	}

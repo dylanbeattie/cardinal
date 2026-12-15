@@ -1,0 +1,27 @@
+@HostAddress = http://localhost:5241
+@ApiKey = cardinal-payments-demo-key
+
+# @name session
+POST {{HostAddress}}/v1/sessions
+Authorization: Bearer {{ApiKey}}
+Content-Type: application/json
+
+{
+	"amount": 18676,
+	"currency": "GBP",
+	"description": "Aardvark Insurance: comprehensive cover for AB12CDE",
+	"reference": "quote-AQ-NVSYKYCW8S",
+	"successUrl": "https://localhost:5001/payments/done",
+	"cancelUrl": "https://localhost:5001/payments/cancelled"
+}
+
+###
+
+# Open the paymentUrl from the response in a browser, confirm, then check the status.
+GET {{HostAddress}}/v1/sessions/{{session.response.body.$.id}}
+Authorization: Bearer {{ApiKey}}
+
+###
+
+POST {{HostAddress}}/v1/sessions/{{session.response.body.$.id}}/refund
+Authorization: Bearer {{ApiKey}}

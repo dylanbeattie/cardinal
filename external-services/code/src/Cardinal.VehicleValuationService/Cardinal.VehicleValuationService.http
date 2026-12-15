@@ -1,0 +1,29 @@
+@HostAddress = http://localhost:5237
+
+POST {{HostAddress}}/v1/valuations
+Content-Type: application/json
+
+{
+	"registration": "AB12CDE",
+	"make": "SEAT",
+	"model": "IBIZA",
+	"yearOfManufacture": 2012,
+	"fuelType": "Petrol",
+	"engineSize": 1198,
+	"mileage": 85000
+}
+
+###
+
+# Without a mileage: assumes 7,500 miles a year.
+POST {{HostAddress}}/v1/valuations
+Content-Type: application/json
+
+{ "make": "SEAT", "model": "IBIZA", "yearOfManufacture": 2012 }
+
+###
+
+POST {{HostAddress}}/v1/valuations
+Content-Type: application/json
+
+{ "make": "FORD", "yearOfManufacture": 1850 }

@@ -14,3 +14,15 @@ Cardinal depends on several external services. We don't control real versions of
 - Vehicle information and vehicle valuation
 - Three underwriters, Aardvark, Bullfrog and Capybara, each with its own message format and authentication
 - A simulated payment provider
+
+| Service | Project | Address |
+|---|---|---|
+| Vehicle Information | `Cardinal.VehicleInformationService` | `http://localhost:5236` |
+| Vehicle Valuation | `Cardinal.VehicleValuationService` | `http://localhost:5237` |
+| Aardvark Insurance | `Cardinal.Insurers.Aardvark` | `http://localhost:5238` |
+| Bullfrog Insurance | `Cardinal.Insurers.Bullfrog` | `http://localhost:5239` |
+| Capybara Insurance | `Cardinal.Insurers.Capybara` | `http://localhost:5240` |
+| Payments | `Cardinal.PaymentService` | `http://localhost:5241` |
+
+Each service's home page documents its API, and has a failure dashboard at `/failures`. The three insurers share
+how they price a policy, in `Cardinal.Insurers.Underwriting`: what differs is everything a client sees.

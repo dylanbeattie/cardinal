@@ -42,6 +42,15 @@ app.MapFailureSimulationDashboard();                                         // 
 
 MVC controllers and actions use the `[SimulateFailures]` attribute instead of `.WithFailureSimulation()`.
 
+A simulated 500 or 429 has a problem details JSON body. A service with its own error format registers its own
+`IFailureResponses`, after `AddFailureSimulation`, so its failures look like its other errors. Bullfrog Insurance does
+this, to send its failures as XML:
+
+```csharp
+builder.Services.AddFailureSimulation(builder.Configuration);
+builder.Services.AddSingleton<IFailureResponses, BullfrogFailureResponses>();
+```
+
 The starting settings come from configuration. Invalid settings stop the service from starting:
 
 ```json

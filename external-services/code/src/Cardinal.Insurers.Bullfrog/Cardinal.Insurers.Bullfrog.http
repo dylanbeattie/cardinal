@@ -1,0 +1,52 @@
+@HostAddress = http://localhost:5239
+@Token = bullfrog-demo-token
+
+# @name quote
+POST {{HostAddress}}/quotes
+Authorization: Bearer {{Token}}
+Content-Type: application/xml
+
+<QuoteRequest>
+	<Proposer>
+		<Title>Ms</Title><Forename>Alex</Forename><Surname>Example</Surname>
+		<DateOfBirth>15/06/1985</DateOfBirth><LicenceCode>F</LicenceCode><LicenceYears>15</LicenceYears><NCD>5</NCD>
+	</Proposer>
+	<Vehicle>
+		<RegNo>AB12CDE</RegNo><Make>SEAT</Make><Model>IBIZA</Model><Year>2012</Year>
+		<CC>1198</CC><Fuel>P</Fuel><Value>2125</Value>
+	</Vehicle>
+	<Cover Code="C" StartDate="01/01/2027" />
+</QuoteRequest>
+
+###
+
+# PENDING for about 3 seconds, then QUOTED.
+GET {{HostAddress}}{{quote.response.headers.Location}}
+Authorization: Bearer {{Token}}
+
+###
+
+POST {{HostAddress}}{{quote.response.headers.Location}}/bind
+Authorization: Bearer {{Token}}
+Content-Type: application/xml
+
+<BindRequest><PaymentReference>pay_abc123</PaymentReference></BindRequest>
+
+###
+
+# An error is still HTTP 200: E102, the date of birth isn't dd/MM/yyyy.
+POST {{HostAddress}}/quotes
+Authorization: Bearer {{Token}}
+Content-Type: application/xml
+
+<QuoteRequest>
+	<Proposer>
+		<Title>Ms</Title><Forename>Alex</Forename><Surname>Example</Surname>
+		<DateOfBirth>1985-06-15</DateOfBirth><LicenceCode>F</LicenceCode><LicenceYears>15</LicenceYears><NCD>5</NCD>
+	</Proposer>
+	<Vehicle>
+		<RegNo>AB12CDE</RegNo><Make>SEAT</Make><Model>IBIZA</Model><Year>2012</Year>
+		<CC>1198</CC><Fuel>P</Fuel><Value>2125</Value>
+	</Vehicle>
+	<Cover Code="C" StartDate="01/01/2027" />
+</QuoteRequest>

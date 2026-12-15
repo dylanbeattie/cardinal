@@ -8,6 +8,7 @@ sealed class FailureSimulationMiddleware(
 	RequestDelegate next,
 	FailureSettingsStore store,
 	IFailureDice dice,
+	IFailureResponses responses,
 	TimeProvider time,
 	ILogger<FailureSimulationMiddleware> logger
 ) {
@@ -23,10 +24,10 @@ sealed class FailureSimulationMiddleware(
 		var forced = context.Request.Headers[HEADER_NAME].ToString();
 		var plan = forced == "" ? FailurePlan.Roll(settings, dice) : FailurePlan.Force(forced, settings, dice);
 		if (plan is null) {
-			await Problems.Problem(
+			await responses.Failure(
 				StatusCodes.Status400BadRequest,
-				$"'{forced}' isn't one of: {string.Join(", ", FailurePlan.ForceValues)}.",
-				$"Unknown {HEADER_NAME} value"
+				$"Unknown {HEADER_NAME} value",
+				$"'{forced}' isn't one of: {string.Join(", ", FailurePlan.ForceValues)}."
 			).ExecuteAsync(context);
 			return;
 		}
@@ -43,11 +44,11 @@ sealed class FailureSimulationMiddleware(
 				context.Abort();
 				break;
 			case FailureMode.ServerError:
-				await Problems.Problem(StatusCodes.Status500InternalServerError, "This failure was simulated.").ExecuteAsync(context);
+				await responses.Failure(StatusCodes.Status500InternalServerError, "Internal Server Error", "This failure was simulated.").ExecuteAsync(context);
 				break;
 			case FailureMode.RateLimited:
 				context.Response.Headers.RetryAfter = settings.RetryAfterSeconds.ToString();
-				await Problems.Problem(StatusCodes.Status429TooManyRequests, "This failure was simulated.").ExecuteAsync(context);
+				await responses.Failure(StatusCodes.Status429TooManyRequests, "Too Many Requests", "This failure was simulated.").ExecuteAsync(context);
 				break;
 			case FailureMode.Garbage:
 				await WriteTruncatedResponse(context);
