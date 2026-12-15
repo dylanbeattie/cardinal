@@ -148,7 +148,12 @@ payment provider (see `OVERVIEW.md`). Each one lives **once**, in `appendix/<ser
   affects every episode, so keep its API backwards compatible, or check every episode that calls it.
 - Appendix pages are not episodes: they get no download links and aren't part of the starting-code chain.
 - Every service can be made to fail on purpose (delays, 5xx, rate limits, garbage responses), controlled by
-  configuration and a dashboard page.
+  configuration and a dashboard page. Services do this with the shared library in
+  `appendix/failure-simulation/code/src/FailureSimulation`, referenced by relative project path, never copied.
+  Each service hosts its own dashboard; there's no central one.
+- The library must work in any host, including AOT: it sends JSON only through its own source-generated
+  `FailureJsonContext`, never through `Results.Problem`/`Results.Json` with the host's options. Its tests run
+  with the host's JSON metadata removed to check this.
 
 ### Code style
 
