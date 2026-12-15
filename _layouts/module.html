@@ -1,11 +1,13 @@
 ---
-layout: home
+layout: default
 ---
 {% comment %}
 An episode, with links to download its starting and completed code.
 _plugins/module_downloads.rb builds the ZIPs and sets page.starting_zip,
-page.starting_title and page.completed_zip.
+page.starting_title and page.completed_zip. An episode with no code folder
+yet has no completed_zip, and gets no links.
 {% endcomment %}
+{% if page.completed_zip %}
 <div class="module-download">
 {% if page.starting_zip %}
   <strong>Starting code:</strong> <a href="{{ page.starting_zip }}" download>{{ page.starting_zip | split: "/" | last }}</a>.
@@ -14,10 +16,13 @@ page.starting_title and page.completed_zip.
   <strong>Starting code:</strong> none. This episode starts from an empty folder.
 {% endif %}
 </div>
+{% endif %}
 
 {{ content }}
 
+{% if page.completed_zip %}
 <div class="module-download">
   <strong>Completed code:</strong> <a href="{{ page.completed_zip }}" download>{{ page.completed_zip | split: "/" | last }}</a>.
   This is the <code>{{ site.code_folder }}</code> folder as it is at the end of this episode.
 </div>
+{% endif %}

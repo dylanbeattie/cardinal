@@ -9,6 +9,22 @@ theme: just-the-docs
 # and the module layout read this; never write the name into them.
 code_folder: code
 
+# Every page uses the theme's default layout unless its front matter says
+# otherwise: the home page uses home, and episodes with code use module.
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+
+# Every page uses the theme's default layout unless its front matter says
+# otherwise: the home page uses home, and episode pages use module.
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+
 # Not part of the published handbook.
 exclude:
   - PROPOSAL.md
