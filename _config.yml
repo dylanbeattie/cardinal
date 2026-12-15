@@ -17,13 +17,18 @@ defaults:
     values:
       layout: default
 
-# Every page uses the theme's default layout unless its front matter says
-# otherwise: the home page uses home, and episode pages use module.
+# Every page uses the theme's default layout, except episode pages
+# (<NN-chapter>/<CCEE-episode>/index.md), which use module. The home page sets
+# layout: home in its front matter.
 defaults:
   - scope:
       path: ""
     values:
       layout: default
+  - scope:
+      path: "[0-9][0-9]-*/[0-9][0-9][0-9][0-9]-*/index.md"
+    values:
+      layout: module
 
 # Not part of the published handbook.
 exclude:

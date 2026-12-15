@@ -60,7 +60,6 @@ summary: "One sentence, shown on the home page contents list."
 nav_order: 102
 parent: "Chapter 1: Introduction"
 has_children: true
-layout: module
 ---
 
 # 01-introduction/0102-a-naive-implementation/script.md
@@ -74,9 +73,9 @@ nav_order: 1
 
 - Don't set `layout` unless a page needs something other than the theme's `default` layout, which `_config.yml`
   applies to every page. Only `index.md` (`home`) and episodes with code (`module`) set one.
-- `_config.yml` gives every page the theme's `default` layout. Episode pages set `layout: module` in their front
-  matter, whether or not they have code yet; the layout shows download links only once there's a `code/` folder.
-  The home page sets `layout: home`. No other page sets a layout.
+- Layouts come from `defaults` in `_config.yml`: `module` for episode pages (`NN-chapter/CCEE-episode/index.md`),
+  `default` for everything else. Don't set `layout` in front matter; only the home page does (`layout: home`).
+  The module layout shows download links only once the episode has a `code/` folder.
 - An episode's `nav_order` is its number without the leading zero (`0102` → `102`), so episodes sort across
   chapters. A chapter's `nav_order` is its chapter number. The appendix is `99`.
 - `parent` and `grand_parent` must match the titles exactly: renaming a chapter or episode means updating them.
