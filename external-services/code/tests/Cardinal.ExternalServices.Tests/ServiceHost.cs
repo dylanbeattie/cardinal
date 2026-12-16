@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -45,6 +46,14 @@ sealed class ServiceHost : IAsyncDisposable {
 		var time = new FakeTimeProvider(Start);
 		builder.Services.AddSingleton<TimeProvider>(time);
 		add(builder);
+		// Like the AOT build, the service gets no reflection-based JSON: every message it reads or
+		// writes must be in its own source-generated context.
+		builder.Services.ConfigureHttpJsonOptions(options => {
+			var chain = options.SerializerOptions.TypeInfoResolverChain;
+			for (var i = chain.Count - 1; i >= 0; i--) {
+				if (chain[i] is DefaultJsonTypeInfoResolver) chain.RemoveAt(i);
+			}
+		});
 		services?.Invoke(builder.Services);
 
 		var app = builder.Build();

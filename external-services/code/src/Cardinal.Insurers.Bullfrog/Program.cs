@@ -1,6 +1,6 @@
 using Cardinal.Insurers.Bullfrog;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateSlimBuilder(args);
 builder.AddBullfrog();
 
 var app = builder.Build();

@@ -19,6 +19,7 @@ public static class PaymentsService {
 		services.Configure<PaymentOptions>(builder.Configuration.GetSection(PaymentOptions.SECTION_NAME));
 		services.AddSingleton<ApiKeyFilter>();
 		services.AddSingleton<SessionStore>();
+		services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, PaymentJsonContext.Default));
 		services.AddHttpClient<CallbackSender>(client => client.Timeout = TimeSpan.FromSeconds(10));
 		return builder;
 	}

@@ -1,0 +1,43 @@
+# Every external service, on the same ports as `dotnet run`, so episodes' code works unchanged.
+#   docker compose up --build
+x-service: &service
+  build: &build
+    context: .
+  restart: unless-stopped
+
+services:
+  vehicle-information:
+    <<: *service
+    image: cardinal-vehicle-information
+    build: { <<: *build, args: { PROJECT: Cardinal.VehicleInformationService } }
+    ports: ["5236:8080"]
+
+  vehicle-valuation:
+    <<: *service
+    image: cardinal-vehicle-valuation
+    build: { <<: *build, args: { PROJECT: Cardinal.VehicleValuationService } }
+    ports: ["5237:8080"]
+
+  aardvark:
+    <<: *service
+    image: cardinal-aardvark
+    build: { <<: *build, args: { PROJECT: Cardinal.Insurers.Aardvark } }
+    ports: ["5238:8080"]
+
+  bullfrog:
+    <<: *service
+    image: cardinal-bullfrog
+    build: { <<: *build, args: { PROJECT: Cardinal.Insurers.Bullfrog } }
+    ports: ["5239:8080"]
+
+  capybara:
+    <<: *service
+    image: cardinal-capybara
+    build: { <<: *build, args: { PROJECT: Cardinal.Insurers.Capybara } }
+    ports: ["5240:8080"]
+
+  payments:
+    <<: *service
+    image: cardinal-payments
+    build: { <<: *build, args: { PROJECT: Cardinal.PaymentService } }
+    ports: ["5241:8080"]

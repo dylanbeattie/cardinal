@@ -27,3 +27,32 @@ Cardinal depends on several external services. We don't control real versions of
 Each service's home page documents its API, and has a failure dashboard at `/failures`. The three insurers
 have nothing in common but the Failure Simulator: each has its own code, its own way of pricing a policy, and its
 own idea of what a quote is, as three companies would.
+
+## Running Them in Docker
+
+`code/compose.yaml` builds every service into its own Docker image and runs them all, on the same addresses as the
+table above:
+
+```powershell
+cd external-services/code
+docker compose up --build
+```
+
+To build one image on its own, pass the project's name to the one `Dockerfile`:
+
+```powershell
+docker build --build-arg PROJECT=Cardinal.Insurers.Aardvark -t cardinal-aardvark .
+```
+
+Each image holds one native executable, compiled ahead of time with Native AOT, on Microsoft's chiseled
+`runtime-deps` image: no .NET runtime, no shell, no package manager, and a non-root user. Each one is about 30 MB,
+a 13–16 MB download, starts in a fraction of a second and uses around 20 MB of memory: cheap to host, and quick to
+pull onto a laptop at the start of a workshop.
+
+{: .talk }
+
+Native AOT has a cost. Builds are slower, the build has to run on Linux (so it runs inside Docker), and nothing can
+rely on reflection at runtime. Every message a service reads or writes as JSON has to be listed in a
+source-generated `JsonSerializerContext`, such as `AardvarkJsonContext`; the tests run without reflection-based
+JSON, so a missing type fails a test, not a container. Is that worth it for a service you'll deploy once? For
+something that scales out, or starts on demand, it often is.

@@ -1,6 +1,6 @@
 using Cardinal.Insurers.Capybara;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateSlimBuilder(args);
 builder.AddCapybara();
 
 var app = builder.Build();

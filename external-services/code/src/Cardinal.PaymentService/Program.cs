@@ -1,6 +1,6 @@
 using Cardinal.PaymentService;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateSlimBuilder(args);
 builder.AddPayments();
 
 var app = builder.Build();

@@ -18,7 +18,10 @@ public static class AardvarkService {
 		services.AddSingleton(provider => new AardvarkQuoteStore(provider.GetRequiredService<TimeProvider>()) {
 			QuotesValidFor = TimeSpan.FromDays(provider.GetRequiredService<IOptions<AardvarkOptions>>().Value.QuoteValidDays)
 		});
-		services.ConfigureHttpJsonOptions(options => options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
+		services.ConfigureHttpJsonOptions(options => {
+			options.SerializerOptions.TypeInfoResolverChain.Insert(0, AardvarkJsonContext.Default);
+			options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+		});
 		return builder;
 	}
 

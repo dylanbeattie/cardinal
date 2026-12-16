@@ -25,6 +25,7 @@ public static class CapybaraService {
 			QuotationLifetime = TimeSpan.FromDays(provider.GetRequiredService<IOptions<CapybaraOptions>>().Value.QuoteValidDays)
 		});
 		services.ConfigureHttpJsonOptions(options => {
+			options.SerializerOptions.TypeInfoResolverChain.Insert(0, CapybaraJsonContext.Default);
 			options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
 			options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 		});
@@ -106,14 +107,14 @@ public static class CapybaraService {
 				: Results.Ok(Envelope.Of(ToPolicy(policy)));
 		}
 		if (quotation.Result is Unpriced) return Results.Conflict(Envelope.Failure(new ApiError("quotation_declined", $"Quotation {id} was declined.")));
-		return Results.Json(Envelope.Failure(new ApiError("quotation_expired", $"Quotation {id} has expired.")), statusCode: StatusCodes.Status410Gone);
+		return Results.Json(Envelope.Failure(new ApiError("quotation_expired", $"Quotation {id} has expired.")), CapybaraJsonContext.Default.EnvelopeObject, statusCode: StatusCodes.Status410Gone);
 	}
 
 	private static IResult NotFound(string id)
 		=> Results.NotFound(Envelope.Failure(new ApiError("not_found", $"There's no quotation {id}.")));
 
 	private static IResult OAuthFailure(string error, string description, int statusCode)
-		=> Results.Json(new OAuthError(error, description), statusCode: statusCode);
+		=> Results.Json(new OAuthError(error, description), CapybaraJsonContext.Default.OAuthError, statusCode: statusCode);
 
 	private static (string, string)? BasicCredentials(HttpRequest request) {
 		if (!AuthenticationHeaderValue.TryParse(request.Headers.Authorization, out var header)) return null;

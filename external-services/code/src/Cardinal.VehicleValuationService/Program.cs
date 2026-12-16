@@ -1,6 +1,6 @@
 using Cardinal.VehicleValuationService;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateSlimBuilder(args);
 builder.AddVehicleValuation();
 
 var app = builder.Build();

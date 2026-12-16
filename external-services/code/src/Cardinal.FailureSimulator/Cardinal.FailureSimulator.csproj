@@ -4,6 +4,10 @@
 		<TargetFramework>net11.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
+		<IsAotCompatible>true</IsAotCompatible>
+		<!-- Source generators for minimal API endpoints and configuration binding, as an AOT web project gets by default. -->
+		<EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
+		<EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
 	</PropertyGroup>
 
 	<ItemGroup>

@@ -1,14 +1,16 @@
 using Cardinal.FailureSimulator;
+using Cardinal.VehicleInformationService;
 using Cardinal.VehicleInformationService.Generation;
 using Cardinal.VehicleInformationService.Registrations;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateSlimBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddFailureSimulation(builder.Configuration);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(_ => VehicleWeights.LoadEmbedded());
 builder.Services.AddSingleton<VehicleGenerator>();
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, VehicleJsonContext.Default));
 
 var app = builder.Build();
 app.UseDefaultFiles();

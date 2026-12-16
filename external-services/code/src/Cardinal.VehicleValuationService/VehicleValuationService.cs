@@ -10,6 +10,7 @@ public static class VehicleValuationService {
 		builder.Services.AddProblemDetails();
 		builder.Services.AddFailureSimulation(builder.Configuration);
 		builder.Services.TryAddSingleton(TimeProvider.System);
+		builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, ValuationJsonContext.Default));
 		return builder;
 	}
 
