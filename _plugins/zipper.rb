@@ -23,13 +23,14 @@ module Handbook
 
     # The files in folder that git tracks, relative to folder, sorted. Only
     # tracked files go in a ZIP, so node_modules, dist, bin, obj and so on stay
-    # out without an exclude list.
-    def tracked_files(folder)
+    # out without an exclude list. With required: false, a folder with no
+    # tracked files gives an empty list instead of an error.
+    def tracked_files(folder, required: true)
       output, status = Open3.capture2("git", "-C", folder, "ls-files", "-z")
       raise IOError, "could not list the files in #{folder}: is it in a git repository?" unless status.success?
 
       files = output.split("\0").select { |file| File.file?(File.join(folder, file)) }.sort
-      raise IOError, "found no tracked files in #{folder}" if files.empty?
+      raise IOError, "found no tracked files in #{folder}" if required && files.empty?
 
       files
     end

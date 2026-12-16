@@ -16,6 +16,8 @@
 # An episode is a page at <NN-chapter>/<NNNN-episode>/index.md whose folder has
 # a code folder in it. Pages elsewhere, such as the external services, are never
 # episodes. Each ZIP holds the git-tracked files, under the code folder's name.
+# A code folder with no tracked files yet (new code that hasn't been git added)
+# gets a warning and no ZIP, as if it weren't there, so work in progress builds.
 
 require_relative "zipper"
 
@@ -29,6 +31,7 @@ module Handbook
     def generate(site)
       modules = site.pages
         .select { |page| page.relative_path.match?(EPISODE_PAGE) && File.directory?(code_folder(site, page)) }
+        .select { |page| tracked?(site, page) }
         .sort_by { |page| page.data["nav_order"].to_i }
 
       urls = modules.to_h { |page| [page, publish(site, page)] }
@@ -52,6 +55,14 @@ module Handbook
 
     def code_folder(site, page)
       site.in_source_dir(module_folder(page), site.config.fetch("code_folder"))
+    end
+
+    def tracked?(site, page)
+      code = code_folder(site, page)
+      return true if Zipper.tracked_files(code, required: false).any?
+
+      Jekyll.logger.warn "Downloads:", "no git-tracked files in #{code}, so no ZIP for #{module_folder(page)}. git add them to publish one."
+      false
     end
 
     def starting_module(page, index, modules)
