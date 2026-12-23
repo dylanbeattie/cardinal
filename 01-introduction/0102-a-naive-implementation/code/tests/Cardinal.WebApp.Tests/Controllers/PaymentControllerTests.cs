@@ -53,6 +53,42 @@ public sealed class PaymentControllerTests : IDisposable {
 		app.CreateController<PaymentController>().Complete(id).ShouldBeOfType<RedirectToActionResult>().ActionName.ShouldBe("Quotes");
 
 		app.External.Requests.ShouldHaveSingleItem().Url.ShouldBe(FakeExternalServices.PAYMENT_CHECK);
+		app.Mail.Sent.ShouldBeEmpty();
+	}
+
+	[Fact]
+	public void Buying_a_policy_sends_a_confirmation_email() {
+		var id = app.SaveQuote("Aardvark", "AQ-1", quote => quote.PaymentSessionId = "ps_1");
+
+		app.CreateController<PaymentController>().Complete(id);
+
+		var email = app.Mail.Sent.ShouldHaveSingleItem();
+		email.To.ShouldBe("alex@example.com");
+		email.Subject.ShouldBe("Your car insurance policy");
+		email.Body.ShouldContain("SEAT IBIZA, AB12CDE, is insured with Aardvark");
+		email.Body.ShouldContain("Policy number: AP-1");
+		email.Body.ShouldContain("You paid: £207.52");
+		email.Body.ShouldContain("Payment reference: pay_1");
+	}
+
+	[Fact]
+	public void Refreshing_the_confirmation_page_sends_the_email_again() {
+		var id = app.SaveQuote("Aardvark", "AQ-1", quote => quote.PaymentSessionId = "ps_1");
+
+		app.CreateController<PaymentController>().Complete(id);
+		app.CreateController<PaymentController>().Complete(id);
+
+		app.Mail.Sent.Count.ShouldBe(2);
+	}
+
+	[Fact]
+	public void If_the_mail_server_is_down_we_still_save_the_policy() {
+		app.Mail.IsDown = true;
+		var id = app.SaveQuote("Aardvark", "AQ-1", quote => quote.PaymentSessionId = "ps_1");
+
+		Should.Throw<IOException>(() => app.CreateController<PaymentController>().Complete(id));
+
+		app.Query(db => db.Quotes.Single()).PolicyNumber.ShouldBe("AP-1");
 	}
 
 	[Fact]
@@ -65,6 +101,7 @@ public sealed class PaymentControllerTests : IDisposable {
 		var quote = app.Query(db => db.Quotes.Single());
 		quote.PaymentReference.ShouldBeNull();
 		quote.PolicyNumber.ShouldBeNull();
+		app.Mail.Sent.ShouldBeEmpty();
 	}
 
 	public void Dispose() => app.Dispose();

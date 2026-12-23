@@ -36,6 +36,7 @@ It's an ASP.NET MVC web application (.NET 11)
       1. The simulated payment provider will NOT replicate a real payment journey. It will very explicitly be a simulation that says "YOU ARE PAYING X AMOUNT", with a button to "Confirm payment", which will initiate the redirect flow + callback.
       2. The simulated payment provider WILL replicate the payment flow between dependent systems (Cardinal > provider: create a payment session with a specific payment amount; returns a session ID and payment URL. Cardinal: "pay now" > sends user to the payment URL; redirects back to Cardinal on success. Cardinal: uses the session ID to confirm payment status.)
    2. Cardinal then uses the provider API to notify them that the policy has been purchased
+   3. The user receives a confirmation of their policy by email
 
 Separate Scenarios:
 
@@ -112,7 +113,7 @@ Each episode's page (`index.md`) and script outline (`script.md`) lists what it 
 
 - 0101: Welcome and Scenario
 - 0102: A Naïve Implementation. A slick-looking monolith; everything synchronous, inside the controllers, including
-  sending the quotes by email.
+  sending the quotes and the policy confirmation by email.
 - 0103: How It All Goes Wrong. A tour of the simulated services and failure dashboard; timeouts, lost quotes,
   duplicate quotes, a customer charged for a policy that's never activated.
 

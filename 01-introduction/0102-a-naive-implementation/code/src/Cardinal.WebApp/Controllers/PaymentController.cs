@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 using Cardinal.WebApp.Data;
+using Cardinal.WebApp.Email;
 using Cardinal.WebApp.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ namespace Cardinal.WebApp.Controllers;
 
 /// <summary>Buying a policy. The ID in these URLs is the quote's, not the quote request's.</summary>
 [Route("payment/{id:guid}/[action]")]
-public class PaymentController(CardinalDbContext db, IHttpClientFactory http, IConfiguration configuration) : Controller {
+public class PaymentController(CardinalDbContext db, IHttpClientFactory http, IConfiguration configuration, IMailSender mail) : Controller {
 	private static readonly JsonSerializerOptions snakeCase = new(JsonSerializerDefaults.Web) {
 		PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
 	};
@@ -63,6 +64,20 @@ public class PaymentController(CardinalDbContext db, IHttpClientFactory http, IC
 			_ => throw new InvalidOperationException($"Unknown insurer: {quote.Insurer}")
 		};
 		db.SaveChanges();
+
+		var request = quote.QuoteRequest!;
+		var body = new StringBuilder();
+		body.AppendLine($"Dear {request.Title} {request.LastName},");
+		body.AppendLine();
+		body.AppendLine($"Your {request.Make} {request.Model}, {request.Registration}, is insured with {quote.Insurer} from {request.StartDate:d MMMM yyyy}.");
+		body.AppendLine();
+		body.AppendLine($"* Policy number: {quote.PolicyNumber}");
+		body.AppendLine($"* You paid: £{quote.AnnualPremium:N2}");
+		body.AppendLine($"* Payment reference: {quote.PaymentReference}");
+		body.AppendLine();
+		body.AppendLine("Thank you for using Cardinal.");
+		mail.Send(request.EmailAddress!, "Your car insurance policy", body.ToString());
+
 		return View(quote);
 	}
 

@@ -10,7 +10,7 @@ has_children: true
 
 A synchronous monolith that works beautifully, right up until it doesn't.
 
-This episode is a tour of the first version of Cardinal. It's one ASP.NET MVC web application, and it does everything the customer asks for while the customer waits: it calls every external service, saves to the database and sends the email, all inside controller methods. We'll build on this code for the rest of the series, so it's worth knowing your way around it.
+This episode is a tour of the first version of Cardinal. It's one ASP.NET MVC web application, and it does everything the customer asks for while the customer waits: it calls every external service, saves to the database and sends the emails, all inside controller methods. We'll build on this code for the rest of the series, so it's worth knowing your way around it.
 
 {: .warning }
 
@@ -65,7 +65,7 @@ We need eight programs running before we can test one. What happens to a new dev
 | `/quote/{id}/driver` | Save the driver's details |
 | `/quote/{id}/cover` | Save the cover, get a quote from every insurer, save the quotes and send the email |
 | `/quote/{id}/quotes` | Create a payment session, and send the customer away to pay |
-| `/payment/{id}/complete` | Check the payment, activate the policy and show the policy number |
+| `/payment/{id}/complete` | Nothing to click: when the customer comes back from paying, check the payment, activate the policy, email a confirmation and show the policy number |
 
 Try it with the registration number `AB12CDE`. To see an insurer say no, choose a provisional licence or a car worth more than £75,000.
 
@@ -131,7 +131,7 @@ We're turning the same facts into three different formats. If a fourth insurer j
 
 ## Sending the Email
 
-The controller writes the email, and `MailKitMailSender` delivers it. That's one more server the customer has to wait for:
+The controller writes each email, and `MailKitMailSender` delivers it. That's one more server the customer has to wait for:
 
 {% example code/src/Cardinal.WebApp/Email/MailKitMailSender.cs %}
 
@@ -143,13 +143,15 @@ The quotes are already saved when we send the email. If the mail server is down,
 
 Customers don't give Cardinal their card details. We create a session with the payment service, send the customer there to pay, and the payment service sends them back:
 
-{% example code/src/Cardinal.WebApp/Controllers/PaymentController.cs lines="18-67" %}
+{% example code/src/Cardinal.WebApp/Controllers/PaymentController.cs lines="19-82" %}
 
-`Complete` does the work that matters. It checks that the customer has really paid, tells the insurer to activate the policy, and saves the policy number.
+`Complete` does the work that matters. It checks that the customer has really paid, tells the insurer to activate the policy, saves the policy number, and emails the customer a confirmation.
+
+The email comes last, so if the mail server is down, the customer sees an error page, but their policy is active and we have a record of it.
 
 {: .talk }
 
-Read `Complete` again, and think about the order things happen in. The customer has already paid when it starts. What if the insurer's service is down? What if the customer closes the tab before the payment service sends them back?
+Read `Complete` again, and think about the order things happen in. The customer has already paid when it starts. What if the insurer's service is down? What if the customer closes the tab before the payment service sends them back? And what if they refresh the "You're insured" page?
 
 ## What Happens While We Wait
 
