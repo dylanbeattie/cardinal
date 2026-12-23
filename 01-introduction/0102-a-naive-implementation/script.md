@@ -77,7 +77,7 @@ Aardvark is a nice straightforward JSON API, with a username and password, and i
 
 And if you're looking at that and thinking "oh, come on, that's ridiculous, nobody would design it like that"... well, no. Nobody did. That's three different companies, with three different teams, who've never met each other. If you've ever done any kind of integration work, this is just what Tuesday looks like.
 
-[DYLAN: if you've got a story about a genuinely terrible third-party API, it'd go nicely here]
+[TODO: plug in a story here about a genuinely terrible third-party API, it'd go nicely here. Maybe that one about paying for firewood at the Norwegian ski chalet]
 
 Number six is the payment provider. If you've ever used something like Stripe, it's the same idea. We don't want to go anywhere near anybody's credit card number, so we say "hey, we need this customer to pay you this much money", they give us back a URL, we send the customer over there, they pay, and they get sent back to us.
 
