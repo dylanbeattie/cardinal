@@ -19,4 +19,6 @@ The scenario, the plan for the series, and what we need to follow along.
 - Sponsorship and disclosure: Particular Software funds the series, but has no editorial control
 - What we need: the .NET SDK, an editor, and Docker
 
+### Walkthrough
+
 We don't write any code in this episode. The completed code is the first version of Cardinal, which we'll look at in the next one.
