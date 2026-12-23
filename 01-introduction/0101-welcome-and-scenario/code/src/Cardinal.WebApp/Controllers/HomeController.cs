@@ -17,6 +17,7 @@ public class HomeController(CardinalDbContext db, IHttpClientFactory http, IConf
 		if (!ModelState.IsValid) return View(form);
 
 		using var client = http.CreateClient();
+		client.Timeout = TimeSpan.FromSeconds(5);
 		var url = $"{configuration["VehicleInformation:Url"]}/v1/trade/vehicles/registration/{Uri.EscapeDataString(form.Registration!)}";
 		using var response = client.Send(new HttpRequestMessage(HttpMethod.Get, url));
 		if (response.StatusCode == HttpStatusCode.BadRequest) {
