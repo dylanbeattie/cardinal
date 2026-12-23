@@ -1,0 +1,41 @@
+@model QuoteRequest
+@{
+	ViewData["Title"] = "Your quotes";
+}
+
+<h1>Your quotes</h1>
+<p>For your @Model.YearOfManufacture @Model.Make @Model.Model, @Model.Registration. We've emailed these to @Model.EmailAddress too.</p>
+
+<table class="quotes">
+	<thead>
+		<tr>
+			<th scope="col">Insurer</th>
+			<th scope="col">Price for a year</th>
+			<th scope="col">Excess</th>
+			<th></th>
+		</tr>
+	</thead>
+	<tbody>
+		@foreach (var quote in Model.Quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue)) {
+			<tr>
+				<th scope="row">@quote.Insurer</th>
+				@if (quote.AnnualPremium is null) {
+					<td colspan="3">No quote. @quote.DeclineReason</td>
+				} else {
+					<td><strong>£@($"{quote.AnnualPremium:N2}")</strong></td>
+					<td>£@($"{quote.Excess:N2}")</td>
+					<td>
+						@if (quote.PolicyNumber is null) {
+							<form method="post" asp-controller="Payment" asp-action="Start" asp-route-id="@quote.Id">
+								<button type="submit">Buy This Policy</button>
+							</form>
+						} else {
+							<text>Policy @quote.PolicyNumber</text>
+						}
+					</td>
+				}
+			</tr>
+		}
+	</tbody>
+</table>
+<p><a asp-controller="Quote" asp-action="Cover" asp-route-id="@Model.Id">Change your cover</a></p>

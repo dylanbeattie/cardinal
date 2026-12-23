@@ -1,0 +1,11 @@
+@model QuoteRequest
+@{
+	ViewData["Title"] = "We can't find your car at the moment";
+}
+
+<h1>We can't find your car at the moment</h1>
+<p>The service we use to look up cars isn't answering. We've saved your registration number, <strong>@Model.Registration</strong>, so you don't need to start again.</p>
+
+<form method="post" asp-action="Lookup">
+	<button type="submit">Try Again</button>
+</form>

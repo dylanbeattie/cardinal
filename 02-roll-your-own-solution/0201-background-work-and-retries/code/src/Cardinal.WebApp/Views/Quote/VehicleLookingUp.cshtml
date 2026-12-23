@@ -1,0 +1,15 @@
+@model QuoteRequest
+@{
+	ViewData["Title"] = "Finding your car";
+}
+
+<h1>Finding your car</h1>
+<p>We're looking up <strong>@Model.Registration</strong>. This usually takes a moment, but it can take up to a minute. You don't need to do anything.</p>
+<progress id="vehicle-lookup" data-status-url="@Url.Action("Status")" aria-label="Finding your car"></progress>
+<noscript>
+	<p><a asp-action="Vehicle">Check again</a></p>
+</noscript>
+
+@section Scripts {
+	<script src="~/js/vehicle-lookup.js" asp-append-version="true"></script>
+}
