@@ -38,6 +38,10 @@ cd external-services/code
 docker compose up --build
 ```
 
+It also runs [Mailpit](https://mailpit.axllent.org/), which catches the emails Cardinal sends. Cardinal sends them to port
+1025, and we can read them at `http://localhost:8025`. Mailpit is a real mail testing tool, not one of our simulated
+services, so it has no failure dashboard.
+
 To build one image on its own, pass the project's name to the one `Dockerfile`:
 
 ```powershell

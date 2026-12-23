@@ -18,7 +18,7 @@ This is how not to do it. The business logic is in the controllers, every call b
 
 ## Running It
 
-Cardinal needs all six external services. The quickest way to start them is with Docker, from the `external-services/code` folder in the repository:
+Cardinal needs all six external services, and a mail server. The quickest way to start them all is with Docker, from the `external-services/code` folder in the repository:
 
 ```powershell
 docker compose up --build
@@ -30,11 +30,7 @@ On Rancher Desktop, set **Preferences → Container Engine** to `dockerd (moby)`
 
 See [External Services]({{ '/external-services/' | relative_url }}) for what each one does, and how to run them without Docker.
 
-Cardinal also sends email. We'll catch it with [Mailpit](https://mailpit.axllent.org/), which accepts every message and shows it on a web page instead of delivering it. Install it, then run it in a console window of its own:
-
-```powershell
-mailpit
-```
+The mail server is [Mailpit](https://mailpit.axllent.org/), which accepts every message and shows it on a web page instead of delivering it. If you're not using Docker, install Mailpit and run `mailpit` in a console window of its own.
 
 Now start Cardinal, from this episode's `code` folder:
 

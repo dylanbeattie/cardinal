@@ -125,7 +125,8 @@ the frameworks.
 - 0201: Background Work and Retries. Vehicle lookup in a `BackgroundService` and `Channel`; retries with
   exponential backoff (5s, 10s, 20s); responsive UI. Exercise: the same for the valuation service.
 - 0202: Services and Message Queues. Split into services; Aspire; RabbitMQ with the raw .NET client; commands vs
-  events; competing consumers. Note: move Mailpit, which 0102 runs from the console, into the Aspire/container setup.
+  events; competing consumers. Note: move Mailpit, which 0102 runs from the external services'
+  `compose.yaml`, into Aspire.
 - 0203: Publish/Subscribe and Scatter-Gather. One subscriber per underwriter (Aardvark, Bullfrog, Capybara);
   message translators; aggregator; live updates with SignalR; Retrieve my Quotes.
 - 0204: Reliable Messaging. Idempotent consumer, transactional outbox, dead-letter queues, circuit breaker.

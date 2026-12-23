@@ -1,4 +1,5 @@
 # Every external service, on the same ports as `dotnet run`, so episodes' code works unchanged.
+# Also runs Mailpit, which catches the emails Cardinal sends.
 #   docker compose up --build
 x-service: &service
   build: &build
@@ -41,3 +42,9 @@ services:
     image: cardinal-payments
     build: { <<: *build, args: { PROJECT: Cardinal.PaymentService } }
     ports: ["5241:8080"]
+
+  # Not one of ours: catches the emails Cardinal sends, and shows them at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports: ["1025:1025", "8025:8025"]
