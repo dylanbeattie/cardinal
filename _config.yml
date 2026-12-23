@@ -37,6 +37,7 @@ exclude:
   - README.md
   - LICENSE
   - archived/
+  - designs/
   # Code is shown with {% example %} and downloaded as ZIPs; the plugins read it
   # from the source folder, so it never needs copying into the site.
   - "**/code"
