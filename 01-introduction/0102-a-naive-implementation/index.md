@@ -10,11 +10,181 @@ has_children: true
 
 A synchronous monolith that works beautifully, right up until it doesn't.
 
-## What We'll Cover
+This episode is a tour of the first version of Cardinal. It's one ASP.NET MVC web application, and it does everything the customer asks for while the customer waits: it calls every external service, saves to the database and sends the email, all inside controller methods. We'll build on this code for the rest of the series, so it's worth knowing your way around it.
 
-- A tour of the Cardinal web app: ASP.NET MVC, semantic HTML, responsive CSS
-- The user journey: vehicle lookup, valuation, driver details, cover, quotes, payment
-- Every external call happens synchronously, inside a controller action
-- The happy path: with every service online, it all works
-- Where the state lives, and what happens to a request while it waits
+{: .warning }
 
+This is how not to do it. The business logic is in the controllers, every call blocks a thread, and nothing handles errors. We've done that on purpose.
+
+## Running It
+
+Cardinal needs all six external services. The quickest way to start them is with Docker, from the `external-services/code` folder in the repository:
+
+```powershell
+docker compose up --build
+```
+
+{: .note }
+
+On Rancher Desktop, set **Preferences → Container Engine** to `dockerd (moby)`. If `docker compose` can't find `dockerDesktopLinuxEngine`, it's still using Docker Desktop's context: switch back with `docker context use default`.
+
+See [External Services]({{ '/external-services/' | relative_url }}) for what each one does, and how to run them without Docker.
+
+Cardinal also sends email. We'll catch it with [Mailpit](https://mailpit.axllent.org/), which accepts every message and shows it on a web page instead of delivering it. Install it, then run it in a console window of its own:
+
+```powershell
+mailpit
+```
+
+Now start Cardinal, from this episode's `code` folder:
+
+```powershell
+dotnet run --project src/Cardinal.WebApp
+```
+
+| What | Where |
+|---|---|
+| Cardinal | `http://localhost:5042` |
+| The emails it sends | `http://localhost:8025` |
+
+Every address and password is in `appsettings.json`. These are made-up credentials for simulated services; real ones never belong in a file like this.
+
+{% example code/src/Cardinal.WebApp/appsettings.json lines="9-41" %}
+
+{: .talk }
+
+We need eight programs running before we can test one. What happens to a new developer on their first day? We'll come back to this when we add Aspire.
+
+## The Journey
+
+| Page | What happens when the customer clicks the button |
+|---|---|
+| `/` | Look up the car with the Vehicle Information Service, and save it |
+| `/quote/{id}/vehicle` | Save the customer's email address, and value the car with the Vehicle Valuation Service |
+| `/quote/{id}/value` | Save the car's value, which the customer can correct |
+| `/quote/{id}/driver` | Save the driver's details |
+| `/quote/{id}/cover` | Save the cover, get a quote from every insurer, save the quotes and send the email |
+| `/quote/{id}/quotes` | Create a payment session, and send the customer away to pay |
+| `/payment/{id}/complete` | Check the payment, activate the policy and show the policy number |
+
+Try it with the registration number `AB12CDE`. To see an insurer say no, choose a provisional licence or a car worth more than £75,000.
+
+## Where the State Lives
+
+One row in the database holds everything the customer has told us. Each page fills in a few more columns, so most of them can be null:
+
+{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs %}
+
+The row's ID is in the URL of every page. There's no session and no cookie to keep track of, and the link in the customer's email works in any browser.
+
+Each insurer's answer is a `Quote`:
+
+{% example code/src/Cardinal.WebApp/Data/Quote.cs %}
+
+Every string has a maximum length. SQLite ignores these, but most databases don't, so the forms enforce the same limits: a customer whose name is too long gets a message, not an error page.
+
+The database is SQLite, held in memory. There's nothing to install and every run starts clean, but when the application stops, everything is gone. `Program.cs` holds one connection open, because the database disappears when its last connection closes:
+
+{% example code/src/Cardinal.WebApp/Program.cs %}
+
+{: .talk }
+
+Anybody who has the URL can see the quotes. The IDs are random GUIDs, so nobody can guess one, but customers forward emails and share screenshots. Is that good enough for an insurance quote?
+
+## Looking Up a Car
+
+The home page is the simplest example of a pattern we'll see on every page: call a service, wait for it, save the result and redirect.
+
+{% example code/src/Cardinal.WebApp/Controllers/HomeController.cs %}
+
+`HttpClient.Send` is the blocking version of `SendAsync`. The thread that's handling the request stops here, and does nothing until the service replies.
+
+If the service says the registration number is invalid, that's an answer, and we show it on the form. Anything else, such as a `500` or a timeout, is an exception, and nobody catches it.
+
+When that happens, the customer gets a page that says "Sorry, something went wrong", and not much else. We can see more: a small grey link at the bottom, "Show error details", opens the full exception and its stack trace.
+
+{: .warning }
+
+The link is there because this is a workshop. A stack trace tells an attacker which libraries we use and how our code fits together, so a real site writes it to a log and never shows it to a customer.
+
+## Getting the Quotes
+
+This is the most important method in the application, and the one that causes the most trouble later. When the customer clicks Get My Quotes, it asks three insurers for a price, one after another, saves the answers and sends an email:
+
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="123-163" %}
+
+Each insurer has a method of its own, because no two of them agree about anything. Aardvark wants JSON, a username and password, and the engine size in litres:
+
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="172-232" %}
+
+Bullfrog wants XML, a bearer token and British dates. It doesn't reply with a price, either: it replies with a reference, and we have to keep asking until the price is ready:
+
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="234-309" %}
+
+Capybara wants us to get an OAuth token first, then send money in pence and licence history in months:
+
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="311-378" %}
+
+{: .talk }
+
+We're turning the same facts into three different formats. If a fourth insurer joins, how much of this file changes? And how would we test one insurer's format without calling the other two?
+
+## Sending the Email
+
+The controller writes the email, and `MailKitMailSender` delivers it. That's one more server the customer has to wait for:
+
+{% example code/src/Cardinal.WebApp/Email/MailKitMailSender.cs %}
+
+{: .talk }
+
+The quotes are already saved when we send the email. If the mail server is down, what does the customer see? What will they do next, and what happens when they do?
+
+## Buying a Policy
+
+Customers don't give Cardinal their card details. We create a session with the payment service, send the customer there to pay, and the payment service sends them back:
+
+{% example code/src/Cardinal.WebApp/Controllers/PaymentController.cs lines="18-67" %}
+
+`Complete` does the work that matters. It checks that the customer has really paid, tells the insurer to activate the policy, and saves the policy number.
+
+{: .talk }
+
+Read `Complete` again, and think about the order things happen in. The customer has already paid when it starts. What if the insurer's service is down? What if the customer closes the tab before the payment service sends them back?
+
+## What Happens While We Wait
+
+Bullfrog takes about three seconds to work out a price, so Get My Quotes takes at least that long when everything is working. For all of that time:
+
+- the customer is looking at a page that isn't doing anything
+- one of the server's threads is asleep, or waiting for a network connection
+- nothing has been saved except the customer's answers.
+
+Threads aren't free, and the thread pool adds new ones slowly. With enough customers waiting for quotes, there are no threads left for anybody else, and even the home page stops responding. The processor has almost nothing to do while this happens.
+
+{: .talk }
+
+Would `async` and `await` fix this? They'd give the threads back while we wait, so the home page would keep working. But the customer would still wait just as long, and one failure would still lose everything. `async` makes better use of the server; it doesn't change the design.
+
+## Tests
+
+```powershell
+dotnet test
+```
+
+The tests don't need the external services or Mailpit. They run the real application in memory, with a database for each test, and replace two things: `IMailSender`, and every HTTP request. [JustEat.HttpClientInterception](https://github.com/justeattakeaway/httpclient-interception) catches each request before it reaches the network, and sends back the reply we've set up for it. A request we haven't set up is an exception, so a test can never call a real service by accident.
+
+{% example code/tests/Cardinal.WebApp.Tests/CardinalApp.cs lines="16-34" %}
+
+There are two kinds of test. **Controller tests** call one action method directly, and check what it saved and what it sent. **HTTP tests** send real requests through routing, validation, controllers and views, and one of them makes the whole journey from a registration number to a policy.
+
+These three tests describe behaviour we don't want. They pass:
+
+{% example code/tests/Cardinal.WebApp.Tests/Http/JourneyTests.cs lines="82-117" %}
+
+{: .talk }
+
+Is it a good idea to write tests for the wrong behaviour? These tell us exactly what the application does today, and they'll fail when we fix it.
+
+## Next
+
+With every service online, it all works. In the next episode, we'll start breaking things.

@@ -25,6 +25,7 @@ It's an ASP.NET MVC web application (.NET 11)
 6. What type of cover?
    1. Comprehensive, TPFT, TPO
    2. No-claims bonus
+   3. Start date (from today to 60 days ahead; tomorrow by default)
 7. Get My Quotes
    1. Details are shared with external insurers (underwriters)
    2. Each underwriter uses a different message format, different request/response syntax - this demonstrates creating adapters for different message formats per-provider, and normalising responses
@@ -77,7 +78,15 @@ Course materials will be presented as a web-based handbook using Jekyll, with th
     - script.md (the autocue script for the accompanying video, published as a child page of the episode)
     - code/ (the complete code as it is at the end of this episode, when the episode has code)
   - 0102-a-naive-implementation/
-    - index.md, script.md, code/
+    - index.md, script.md, 
+    - code/
+      - Cardinal.slnx
+      - src/
+        - Cardinal.WebApp/
+          - Cardinal.WebApp.csproj
+      - tests/
+        - Cardinal.WebApp.Tests/
+          - Cardinal.WebApp.Tests.csproj      
 - 02-roll-your-own-solution/
   - index.md (contents page for chapter 2)
   - 0201-title-tbc/
@@ -102,7 +111,8 @@ Each episode's page (`index.md`) and script outline (`script.md`) lists what it 
 ### Chapter 1: Introduction: How To Do It Wrong
 
 - 0101: Welcome and Scenario
-- 0102: A Naïve Implementation. A slick-looking monolith; everything synchronous, inside the controllers.
+- 0102: A Naïve Implementation. A slick-looking monolith; everything synchronous, inside the controllers, including
+  sending the quotes by email.
 - 0103: How It All Goes Wrong. A tour of the simulated services and failure dashboard; timeouts, lost quotes,
   duplicate quotes, a customer charged for a policy that's never activated.
 
@@ -114,9 +124,9 @@ the frameworks.
 - 0201: Background Work and Retries. Vehicle lookup in a `BackgroundService` and `Channel`; retries with
   exponential backoff (5s, 10s, 20s); responsive UI. Exercise: the same for the valuation service.
 - 0202: Services and Message Queues. Split into services; Aspire; RabbitMQ with the raw .NET client; commands vs
-  events; competing consumers.
+  events; competing consumers. Note: move Mailpit, which 0102 runs from the console, into the Aspire/container setup.
 - 0203: Publish/Subscribe and Scatter-Gather. One subscriber per underwriter (Aardvark, Bullfrog, Capybara);
-  message translators; aggregator; live updates with SignalR; quotes by email; Retrieve my Quotes.
+  message translators; aggregator; live updates with SignalR; Retrieve my Quotes.
 - 0204: Reliable Messaging. Idempotent consumer, transactional outbox, dead-letter queues, circuit breaker.
 - 0205: Sagas and Compensating Actions. The payment workflow; timeouts; refunds when activation fails.
 

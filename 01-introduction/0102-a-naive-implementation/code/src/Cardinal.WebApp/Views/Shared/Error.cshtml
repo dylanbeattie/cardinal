@@ -1,0 +1,23 @@
+@model ErrorViewModel
+@{
+	var notFound = Model.StatusCode == StatusCodes.Status404NotFound;
+	ViewData["Title"] = notFound ? "Page not found" : "Sorry, something went wrong";
+}
+<article class="error-details">
+	<img class="sad-face" src="~/images/cardinal-sad-face.svg" alt="" width="160" height="160"/>
+	<h1>@ViewData["Title"]</h1>
+	@if (notFound) {
+		<p>Sorry, we couldn't find that page. Try starting again from the <a asp-controller="Home" asp-action="Index">home page</a>.</p>
+	} else {
+		<p>We're having a few problems at the moment. Please try again later.</p>
+	}
+
+	@* For the workshop only. A real site must never show this to its customers. *@
+	@if (Model.Exception is not null) {
+		<details class="error-details">
+			<summary>Show error details</summary>
+			<p>Request ID: <code>@Model.RequestId</code></p>
+			<pre>@Model.Exception</pre>
+		</details>
+	}
+</article>

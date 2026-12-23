@@ -14,7 +14,7 @@ We turn up the failures on the simulated services, and watch the naïve implemen
 
 - A tour of the simulated external services, and the failure dashboard
 - A slow vehicle lookup: pages time out, and the customer starts again
-- An underwriter returns an error: quotes go missing without a trace
+- An underwriter returns an error: the customer loses every quote, including the good ones
 - The customer clicks twice: duplicate quote requests and duplicate quotes
 - Payment succeeds, policy activation fails: the customer is charged for nothing
 - Naming the problems we'll fix in the rest of the series

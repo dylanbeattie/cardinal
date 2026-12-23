@@ -1,0 +1,18 @@
+@model Quote
+@{
+	ViewData["Title"] = "You're insured";
+	var request = Model.QuoteRequest!;
+}
+
+<h1>You're insured!</h1>
+<p>Thank you, @request.FirstName. Your @request.Make @request.Model is insured with @Model.Insurer from @($"{request.StartDate:d MMMM yyyy}").</p>
+<dl>
+	<dt>Policy number</dt>
+	<dd>@Model.PolicyNumber</dd>
+	<dt>Registration</dt>
+	<dd>@request.Registration</dd>
+	<dt>You paid</dt>
+	<dd>£@($"{Model.AnnualPremium:N2}")</dd>
+	<dt>Payment reference</dt>
+	<dd>@Model.PaymentReference</dd>
+</dl>
