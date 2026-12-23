@@ -59,7 +59,9 @@ module Handbook
       ".js" => "javascript",
       ".mjs" => "javascript",
       ".html" => "html",
+      ".cshtml" => "html", # Rouge has no Razor lexer
       ".css" => "css",
+      ".scss" => "scss",
     }.freeze
 
     OPTIONS = %w[mark_lines exclude_lines lines].freeze
@@ -70,6 +72,7 @@ module Handbook
       "bicep" => "// ...",
       "typescript" => "// ...",
       "javascript" => "// ...",
+      "scss" => "// ...",
       "yaml" => "# ...",
       "xml" => "<!-- ... -->",
       "html" => "<!-- ... -->",
