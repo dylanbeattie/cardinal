@@ -1,0 +1,35 @@
+@model CoverForm
+@{
+	ViewData["Title"] = "Your cover";
+	var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<h1>What cover would you like?</h1>
+
+<form method="post">
+	<label asp-for="CoverType"></label>
+	<select asp-for="CoverType" asp-items="Html.GetEnumSelectList<CoverType>()"></select>
+	<span asp-validation-for="CoverType"></span>
+
+	<label asp-for="NoClaimsYears"></label>
+	<select asp-for="NoClaimsYears">
+		<option value="">Choose…</option>
+		<option value="0">None</option>
+		<option value="1">1 year</option>
+		@for (var years = 2; years < 9; years++) {
+			<option value="@years">@years years</option>
+		}
+		<option value="9">9 years or more</option>
+	</select>
+	<span asp-validation-for="NoClaimsYears"></span>
+
+	<label asp-for="StartDate"></label>
+	<input asp-for="StartDate" min="@today.ToString("yyyy-MM-dd")" max="@today.AddDays(60).ToString("yyyy-MM-dd")" />
+	<span asp-validation-for="StartDate"></span>
+
+	<button type="submit">Get My Quotes</button>
+</form>
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}
