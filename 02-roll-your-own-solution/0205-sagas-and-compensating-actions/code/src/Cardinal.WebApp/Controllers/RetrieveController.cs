@@ -1,0 +1,46 @@
+using System.Text;
+using Cardinal.Messages;
+using Cardinal.Plumbing;
+using Cardinal.WebApp.Data;
+using Cardinal.WebApp.Models;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Cardinal.WebApp.Controllers;
+
+/// <summary>For customers who've lost the link to their quotes.</summary>
+[Route("retrieve")]
+public class RetrieveController(CardinalDbContext db, IConfiguration configuration, IMessageBus bus) : Controller {
+	private const int MAXIMUM_LINKS = 10;
+
+	[HttpGet]
+	public IActionResult Index() => View(new RetrieveForm());
+
+	[HttpPost]
+	public async Task<IActionResult> Index(RetrieveForm form) {
+		if (!ModelState.IsValid) return View(form);
+
+		var email = form.EmailAddress!.ToLowerInvariant();
+		var rounds = db.QuoteRounds
+			.Where(round => round.QuoteRequest!.EmailAddress!.ToLower() == email)
+			.OrderByDescending(round => round.StartedAt)
+			.Select(round => new { round.QuoteRequestId, round.StartedAt, Car = $"{round.QuoteRequest!.Make} {round.QuoteRequest.Model}, {round.QuoteRequest.Registration}" })
+			.AsEnumerable()
+			.DistinctBy(round => round.QuoteRequestId)
+			.Take(MAXIMUM_LINKS)
+			.ToList();
+
+		if (rounds.Count > 0) {
+			var body = new StringBuilder();
+			body.AppendLine("Here are your car insurance quotes:");
+			body.AppendLine();
+			foreach (var round in rounds) {
+				body.AppendLine($"* {round.Car}, {round.StartedAt:d MMMM yyyy}: {configuration["PublicUrl"]}/quote/{round.QuoteRequestId}/quotes");
+			}
+			await bus.SendAsync(new SendEmail(form.EmailAddress, "Your car insurance quotes", body.ToString()));
+			await db.SaveChangesAsync();
+		}
+
+		// Say the same thing whether or not we found any, so nobody can use this page to find out who our customers are.
+		return View("Sent", form);
+	}
+}
