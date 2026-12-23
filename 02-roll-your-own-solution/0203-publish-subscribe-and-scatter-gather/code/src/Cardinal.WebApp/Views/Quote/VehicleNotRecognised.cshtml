@@ -1,0 +1,7 @@
+@model QuoteRequest
+@{
+	ViewData["Title"] = "We don't recognise that number";
+}
+
+<h1>We don't recognise that number</h1>
+<p><strong>@Model.Registration</strong> doesn't look like a UK registration number. Check it, and <a asp-controller="Home" asp-action="Index">try again</a>.</p>
