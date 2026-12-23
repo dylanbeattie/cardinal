@@ -5,8 +5,12 @@ description: >-
   MassTransit and Brighter.
 theme: just-the-docs
 
+# Our colours: _sass/color_schemes/midnight.scss.
+color_scheme: midnight
+
 # Render ```mermaid code blocks as diagrams. The theme loads Mermaid from
-# jsDelivr. Clicking a diagram expands it: see _includes/footer_custom.html.
+# jsDelivr. _includes/mermaid_config.js holds its colours. Clicking a
+# diagram expands it: see _includes/footer_custom.html.
 mermaid:
   version: "12.4.0"
 
@@ -14,6 +18,25 @@ mermaid:
 # set, so leave it as an empty hash rather than removing it: the "Link VS Code"
 # button is added there by _includes/components/aux_nav.html.
 aux_links: {}
+
+callouts:
+  highlight:
+    color: yellow
+  important:
+    title: Important
+    color: blue
+  new:
+    title: New
+    color: green
+  note:
+    title: Note
+    color: yellow
+  warning:
+    title: Warning
+    color: red
+  talk:
+    title: Discussion Point
+    color: yellow
 
 # The code folder in every episode, and in the external services. The plugins
 # and the module layout read this; never write the name into them.

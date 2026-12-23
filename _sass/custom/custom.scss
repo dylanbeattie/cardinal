@@ -4,6 +4,34 @@ code {
   tab-size: 2;
 }
 
+// Code blocks are black, like the page, with changed lines in grey. The colours of
+// the code itself are in _sass/color_schemes/pygments/monokai.scss.
+div.highlighter-rouge div.highlight,
+figure.highlight {
+  &,
+  pre {
+    background-color: #000;
+  }
+
+  // Each line is as tall as its background, so marked lines join up.
+  pre code {
+    display: block;
+    line-height: 1.0rem;
+  }
+
+  // inline-block, not block: the copy button copies innerText, which adds an
+  // extra line break around block elements.
+  span.hll {
+    display: inline-block;
+    width: 100%;
+    background: #333;
+  }
+}
+
+figure.example figcaption {
+  color: #ccc;
+}
+
 // Line numbers on {% example %} excerpts. They're drawn from an attribute, so
 // they aren't copied with the code. They sit in the padding, taking up no space
 // in the line itself, so tab stops still line up.

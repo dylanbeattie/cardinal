@@ -41,9 +41,8 @@ external-services/                       "External Services" (see External Servi
 - `_includes/`: `footer_custom.html` has the script for VS Code links and click-to-expand diagrams, and
   `components/aux_nav.html` adds the "Link VS Code" button. Use only block comments in the script: the theme puts
   each page on one line.
-- Not built yet (carried over from the workshop handbook this was based on): Mermaid colours
-  (`mermaid_config.js`), the offline snapshot script, and callout styles in `_config.yml`. Don't rely on them until
-  they exist.
+- Not built yet (carried over from the workshop handbook this was based on): the offline
+  snapshot script. Don't rely on it until it exists.
 
 ## Chapter, Episode and Script Pages
 
