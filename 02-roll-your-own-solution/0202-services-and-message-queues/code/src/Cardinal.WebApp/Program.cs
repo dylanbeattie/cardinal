@@ -1,0 +1,40 @@
+using Cardinal.Messages;
+using Cardinal.Plumbing;
+using Cardinal.WebApp.Data;
+using Cardinal.WebApp.Email;
+using Cardinal.WebApp.Handlers;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllersWithViews(options => options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>());
+builder.Services.AddRouting(options => options.LowercaseUrls = true);
+builder.Services.AddHttpClient();
+builder.Services.AddMessaging();
+builder.Services.AddMessageHandler<VehicleFound, VehicleHandler>();
+builder.Services.AddMessageHandler<VehicleNotRecognised, VehicleHandler>();
+builder.Services.AddMessageHandler<VehicleLookupFailed, VehicleHandler>();
+builder.Services.AddMessageHandler<VehicleValued, ValuationHandler>();
+builder.Services.AddMessageHandler<VehicleValuationFailed, ValuationHandler>();
+builder.Services.AddScoped<IMailSender, MailKitMailSender>();
+builder.Services.AddDbContext<CardinalDbContext>((services, options)
+	=> options.UseSqlite(services.GetRequiredService<IConfiguration>().GetConnectionString("Cardinal")));
+#if DEBUG
+if (builder.Environment.IsDevelopment()) builder.Services.AddSassCompiler();
+#endif
+
+var app = builder.Build();
+
+using (var scope = app.Services.CreateScope()) {
+	scope.ServiceProvider.GetRequiredService<CardinalDbContext>().Database.EnsureCreated();
+}
+
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+
+app.UseExceptionHandler("/Home/Error");
+app.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
+app.UseHttpsRedirection();
+app.MapStaticAssets();
+app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
+
+app.Run();

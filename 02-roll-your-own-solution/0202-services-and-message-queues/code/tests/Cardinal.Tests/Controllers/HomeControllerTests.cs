@@ -1,0 +1,25 @@
+using Cardinal.Messages;
+using Cardinal.WebApp.Controllers;
+using Cardinal.WebApp.Data;
+using Cardinal.WebApp.Models;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Cardinal.Tests.Controllers;
+
+public sealed class HomeControllerTests : IDisposable {
+	private readonly CardinalApp app = new();
+
+	[Fact]
+	public async Task A_registration_number_is_saved_and_somebody_is_asked_to_look_it_up() {
+		var result = await app.CreateController<HomeController>().Index(new RegistrationForm { Registration = "AB12CDE" });
+
+		var redirect = result.ShouldBeOfType<RedirectToActionResult>();
+		redirect.ActionName.ShouldBe("Vehicle");
+		var request = app.Query(db => db.QuoteRequests.Single());
+		redirect.RouteValues!["id"].ShouldBe(request.Id);
+		request.VehicleStatus.ShouldBe(VehicleStatus.LookingUp);
+		app.Bus.Messages.ShouldHaveSingleItem().ShouldBe(new LookUpVehicle(request.Id, "AB12CDE"));
+	}
+
+	public void Dispose() => app.Dispose();
+}

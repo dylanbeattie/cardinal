@@ -1,0 +1,23 @@
+@model ValueForm
+@{
+	ViewData["Title"] = "Your car's value";
+	var vehicle = Model.Vehicle!;
+}
+
+<h1>What's your car worth?</h1>
+@if (vehicle.EstimatedValue is null) {
+	<p>We can't estimate what your @vehicle.YearOfManufacture @vehicle.Make @vehicle.Model is worth at the moment. What do you think?</p>
+} else {
+	<p>We think your @vehicle.YearOfManufacture @vehicle.Make @vehicle.Model is worth about <strong>£@($"{vehicle.EstimatedValue:N0}")</strong>. If that's not right, change it.</p>
+}
+
+<form method="post">
+	<label asp-for="Value"></label>
+	<input asp-for="Value" min="1" max="1000000" />
+	<span asp-validation-for="Value"></span>
+	<button type="submit">Continue</button>
+</form>
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}

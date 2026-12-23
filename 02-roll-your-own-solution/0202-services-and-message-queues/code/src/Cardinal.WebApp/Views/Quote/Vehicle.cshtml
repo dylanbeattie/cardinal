@@ -1,0 +1,34 @@
+@model VehicleForm
+@{
+	ViewData["Title"] = "Your car";
+	var vehicle = Model.Vehicle!;
+}
+
+<h1>We've got your details</h1>
+<dl>
+	<dt>Registration</dt>
+	<dd>@vehicle.Registration</dd>
+	<dt>Car</dt>
+	<dd>@vehicle.YearOfManufacture @vehicle.Make @vehicle.Model</dd>
+	<dt>Colour</dt>
+	<dd>@vehicle.Colour</dd>
+	<dt>Engine</dt>
+	<dd>@(vehicle.EngineSize is null ? vehicle.FuelType : $"{vehicle.EngineSize}cc {vehicle.FuelType}")</dd>
+	<dt>Body type</dt>
+	<dd>@vehicle.BodyType</dd>
+	<dt>Transmission</dt>
+	<dd>@vehicle.Transmission</dd>
+</dl>
+<p>Not your car? <a asp-controller="Home" asp-action="Index">Try another registration number</a>.</p>
+
+<form method="post">
+	<label asp-for="EmailAddress"></label>
+	<input asp-for="EmailAddress" autocomplete="email" />
+	<small>We'll send your quotes here.</small>
+	<span asp-validation-for="EmailAddress"></span>
+	<button type="submit">Continue</button>
+</form>
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}

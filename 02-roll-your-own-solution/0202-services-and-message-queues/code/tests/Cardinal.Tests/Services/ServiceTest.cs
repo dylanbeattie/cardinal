@@ -1,0 +1,40 @@
+using Cardinal.Plumbing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Cardinal.Tests.Services;
+
+/// <summary>Runs a service's message handler, with fake external services and a fake message bus.</summary>
+public abstract class ServiceTest : IAsyncDisposable {
+	private readonly ServiceProvider services;
+
+	internal FakeExternalServices External { get; } = new();
+	internal FakeMessageBus Bus { get; } = new();
+
+	protected ServiceTest(params (string Key, string Value)[] settings) {
+		var configuration = new ConfigurationBuilder().AddInMemoryCollection([
+			new("Retry:TimeoutSeconds", "1"),
+			new("Retry:WaitSeconds", "0.01"),
+			.. settings.Select(setting => KeyValuePair.Create(setting.Key, (string?) setting.Value))
+		]).Build();
+		services = new ServiceCollection()
+			.AddLogging()
+			.AddHttpClient()
+			.ConfigureHttpClientDefaults(http => http.AddHttpMessageHandler(External.Http.CreateHttpMessageHandler))
+			.AddSingleton<IConfiguration>(configuration)
+			.AddSingleton<IMessageBus>(Bus)
+			.AddSingleton<Retry>()
+			.BuildServiceProvider();
+	}
+
+	/// <summary>Gives a message to a handler, and returns the one message it sends in reply.</summary>
+	internal async Task<object> Handle<THandler, TMessage>(TMessage message) where THandler : IMessageHandler<TMessage> {
+		await ActivatorUtilities.CreateInstance<THandler>(services).HandleAsync(message, TestContext.Current.CancellationToken);
+		return Bus.Messages.ShouldHaveSingleItem();
+	}
+
+	public ValueTask DisposeAsync() {
+		GC.SuppressFinalize(this);
+		return services.DisposeAsync();
+	}
+}
