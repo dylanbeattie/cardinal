@@ -101,7 +101,7 @@ The home page is the simplest example of a pattern we'll see on every page: call
 
 If the service says the registration number is invalid, that's an answer, and we show it on the form. Anything else, such as a `500` or a timeout, is an exception, and nobody catches it.
 
-When that happens, the customer gets a page that says "Sorry, something went wrong", and not much else. We can see more: a small grey link at the bottom, "Show error details", opens the full exception and its stack trace.
+When that happens, the customer gets a page that says "Sorry, something went wrong", and not much else. We can see more: a small grey link at the bottom, "Show error details", opens the full exception and its stack trace, with the lines from our own code in bold.
 
 {: .warning }
 

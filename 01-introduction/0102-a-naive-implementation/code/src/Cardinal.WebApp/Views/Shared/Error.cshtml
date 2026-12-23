@@ -17,7 +17,12 @@
 		<details class="error-details">
 			<summary>Show error details</summary>
 			<p>Request ID: <code>@Model.RequestId</code></p>
-			<pre>@Model.Exception</pre>
+			<pre>
+				@foreach (var line in Model.Exception.ToString().Split(Environment.NewLine)) {
+					var isOurs = line.TrimStart().StartsWith("at Cardinal.");
+					<span class="@(isOurs ? "our-code" : null)">@line</span>
+				}
+			</pre>
 		</details>
 	}
 </article>

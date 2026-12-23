@@ -148,7 +148,7 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		var details = html[html.IndexOf("<details", StringComparison.Ordinal)..];
 		details.ShouldContain("Show error details");
 		details.ShouldContain("System.Net.Http.HttpRequestException");
-		details.ShouldContain("GetAardvarkQuote");
+		details.ShouldMatch("<span class=\"our-code\">[^<]*GetAardvarkQuote[^<]*QuoteController.cs:line \\d+</span>");
 	}
 
 	[Fact]

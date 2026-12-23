@@ -253,8 +253,19 @@ main table.quotes {
 
 	pre {
 		padding: 1rem;
-		overflow-x: auto;
 		border: 1px solid $rule;
 		border-radius: $radius;
+		white-space: normal;
+	}
+
+	// One line of the stack trace. Long ones wrap, so we can always see the file and line number.
+	pre span {
+		display: block;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	.our-code {
+		font-weight: bold;
 	}
 }
