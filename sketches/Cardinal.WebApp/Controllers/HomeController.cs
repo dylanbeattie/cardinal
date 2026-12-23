@@ -1,24 +1,15 @@
 using System.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
 using Cardinal.WebApp.Models;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Cardinal.WebApp.Controllers;
 
-public class HomeController : Controller
-{
-    public IActionResult Index()
-    {
-        return View();
-    }
+public class HomeController : Controller {
+	public IActionResult Index() => View();
 
-    public IActionResult Privacy()
-    {
-        return View();
-    }
+	public IActionResult Privacy() => View();
 
-    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
-    {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-    }
+	[ResponseCache(NoStore = true)]
+	public IActionResult Error(int statusCode = 500)
+		=> View(new ErrorViewModel(statusCode, Activity.Current?.Id ?? HttpContext.TraceIdentifier));
 }

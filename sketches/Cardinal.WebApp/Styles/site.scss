@@ -1,88 +1,109 @@
 @use "variables" as *;
 
+@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&display=swap');
+
+html {
+	font-family: "IBM Plex Sans", sans-serif;
+	font-optical-sizing: auto;
+}
+
 body {
-  box-sizing: content-box;
-  max-width: $content-width;
-  min-height: 100dvh;
-  margin: 0 auto;
-  padding: 0 $gutter;
-  display: flex;
-  flex-direction: column;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+	box-sizing: content-box;
+	max-width: $content-width;
+	min-height: 100dvh;
+	margin: 0 auto;
+	padding: 0 $gutter;
+	display: flex;
+	flex-direction: column;
+	
+	line-height: 1.5;
 }
 
 a {
-  color: $link-color;
+	color: $link-color;
 }
 
 body > header {
-  border-bottom: $border;
+	border-bottom: $border;
 
-  nav {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    min-height: $header-height;
-  }
+	nav {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 1.5rem;
+		min-height: $header-height;
 
-  // The menu is a popover, which browsers hide until it's opened.
-  // On wide layouts we always show it, as an ordinary row of links.
-  ul {
-    display: flex;
-    gap: 1rem;
-    position: static;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    list-style: none;
-  }
+		a {
+			text-decoration: none;
 
-  button {
-    display: none;
-  }
+			&:hover {
+				text-decoration: underline;
+			}
+		}
 
-  @media (width < $nav-breakpoint) {
-    nav {
-      justify-content: space-between;
-    }
+		a:has(img) {
+			margin-right: auto;
+		}
+	}
+	// The menu is a popover, which browsers hide until it's opened.
+	// On wide layouts we always show it, as an ordinary row of links.
+	ul {
+		display: flex;
+		gap: 1rem;
+		position: static;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		list-style: none;
+	}
 
-    button {
-      display: block;
-      padding: 0.25rem 0.75rem;
-      font-size: 1.25rem;
-    }
+	button {
+		display: none;
+	}
 
-    ul {
-      position: absolute;
-      inset: $header-height $gutter auto auto;
-      min-width: 12rem;
-      border: $border;
-      background: white;
-      box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 15%);
+	@media (width < $nav-breakpoint) {
+		nav {
+			justify-content: space-between;
+		}
 
-      &:popover-open {
-        flex-direction: column;
-        gap: 0;
-      }
+		button {
+			display: block;
+			padding: 0.25rem 0.75rem;
+			font-size: 1.25rem;
+		}
 
-      &:not(:popover-open) {
-        display: none;
-      }
+		ul {
+			position: absolute;
+			inset: $header-height $gutter auto auto;
+			min-width: 12rem;
+			border: $border;
+			background: white;
+			box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 15%);
 
-      a {
-        display: block;
-        padding: 0.75rem 1rem;
-      }
-    }
-  }
+			&:popover-open {
+				flex-direction: column;
+				gap: 0;
+			}
+
+			&:not(:popover-open) {
+				display: none;
+			}
+
+			a {
+				display: block;
+				padding: 0.75rem 1rem;
+			}
+		}
+	}
 }
 
 body > main {
-  flex: 1;
+	flex: 1;
 }
 
 body > footer {
-  padding: 1rem 0;
-  border-top: $border;
+	padding: 1rem 0;
+	border-top: $border;
+	font-size: 0.8rem;
 }

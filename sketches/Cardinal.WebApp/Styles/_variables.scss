@@ -3,5 +3,6 @@ $nav-breakpoint: 480px;
 $header-height: 3.5rem;
 $gutter: 1rem;
 
-$link-color: #1b6ec2;
-$border: 1px solid #ccc;
+$cardinal-red: #cc0000;
+$link-color: $cardinal-red;
+$border: 2px solid $cardinal-red;

@@ -17,3 +17,4 @@ A synchronous monolith that works beautifully, right up until it doesn't.
 - Every external call happens synchronously, inside a controller action
 - The happy path: with every service online, it all works
 - Where the state lives, and what happens to a request while it waits
+

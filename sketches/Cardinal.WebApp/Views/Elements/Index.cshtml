@@ -1,399 +1,399 @@
 @{
-    ViewData["Title"] = "HTML Elements";
+	ViewData["Title"] = "HTML Elements";
 
-    // Inline images, so the page doesn't need any sample files.
-    const string image = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='300'%20height='150'%3E%3Crect%20width='150'%20height='150'%20fill='%231b6ec2'/%3E%3Crect%20x='150'%20width='150'%20height='150'%20fill='%23c41e3a'/%3E%3C/svg%3E";
+	// Inline images, so the page doesn't need any sample files.
+	const string IMAGE = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='300'%20height='150'%3E%3Crect%20width='150'%20height='150'%20fill='%231b6ec2'/%3E%3Crect%20x='150'%20width='150'%20height='150'%20fill='%23c41e3a'/%3E%3C/svg%3E";
 }
 
 <h1>HTML Elements</h1>
 <p>Every element in the HTML standard, for checking styles. The ones with nothing to see are listed under <a href="#document">Document and Metadata</a>.</p>
 
 <nav aria-label="On this page">
-    <ul>
-        <li><a href="#sections">Headings and Sections</a></li>
-        <li><a href="#text">Text</a></li>
-        <li><a href="#blocks">Blocks</a></li>
-        <li><a href="#lists">Lists</a></li>
-        <li><a href="#tables">Tables</a></li>
-        <li><a href="#forms">Forms</a></li>
-        <li><a href="#interactive">Interactive</a></li>
-        <li><a href="#media">Images, Media and Embeds</a></li>
-        <li><a href="#document">Document and Metadata</a></li>
-    </ul>
+	<ul>
+		<li><a href="#sections">Headings and Sections</a></li>
+		<li><a href="#text">Text</a></li>
+		<li><a href="#blocks">Blocks</a></li>
+		<li><a href="#lists">Lists</a></li>
+		<li><a href="#tables">Tables</a></li>
+		<li><a href="#forms">Forms</a></li>
+		<li><a href="#interactive">Interactive</a></li>
+		<li><a href="#media">Images, Media and Embeds</a></li>
+		<li><a href="#document">Document and Metadata</a></li>
+	</ul>
 </nav>
 
 <section id="sections">
-    <h2>Headings and Sections</h2>
+	<h2>Headings and Sections</h2>
 
-    <h1>Heading 1</h1>
-    <h2>Heading 2</h2>
-    <h3>Heading 3</h3>
-    <h4>Heading 4</h4>
-    <h5>Heading 5</h5>
-    <h6>Heading 6</h6>
+	<h1>Heading 1</h1>
+	<h2>Heading 2</h2>
+	<h3>Heading 3</h3>
+	<h4>Heading 4</h4>
+	<h5>Heading 5</h5>
+	<h6>Heading 6</h6>
 
-    <hgroup>
-        <h3>A Heading Group</h3>
-        <p>With a tagline in the same <code>hgroup</code></p>
-    </hgroup>
+	<hgroup>
+		<h3>A Heading Group</h3>
+		<p>With a tagline in the same <code>hgroup</code></p>
+	</hgroup>
 
-    <article>
-        <header>
-            <h3>An Article</h3>
-            <p>This is the article's own <code>header</code>.</p>
-        </header>
-        <p>Articles are self-contained: a blog post, a comment, a news story.</p>
-        <footer>
-            <p>This is the article's own <code>footer</code>.</p>
-        </footer>
-    </article>
+	<article>
+		<header>
+			<h3>An Article</h3>
+			<p>This is the article's own <code>header</code>.</p>
+		</header>
+		<p>Articles are self-contained: a blog post, a comment, a news story.</p>
+		<footer>
+			<p>This is the article's own <code>footer</code>.</p>
+		</footer>
+	</article>
 
-    <aside>
-        <p>An <code>aside</code> holds content loosely related to what's around it.</p>
-    </aside>
+	<aside>
+		<p>An <code>aside</code> holds content loosely related to what's around it.</p>
+	</aside>
 
-    <address>
-        Cardinal Insurance<br />
-        1 Example Street<br />
-        London
-    </address>
+	<address>
+		Cardinal Insurance<br />
+		1 Example Street<br />
+		London
+	</address>
 </section>
 
 <section id="text">
-    <h2>Text</h2>
+	<h2>Text</h2>
 
-    <p>A paragraph with a <a href="#text">link</a>, <strong>strong importance</strong>, <em>stress emphasis</em>, <b>bold</b>, <i>italic</i>, <u>underlined</u>, <s>no longer accurate</s>, <mark>highlighted</mark> and <small>small print</small>.</p>
-    <p>Edits: <del>deleted text</del> and <ins>inserted text</ins>.</p>
-    <p>Subscript and superscript: H<sub>2</sub>O and E = mc<sup>2</sup>.</p>
-    <p>Quotations: <q>an inline quote</q>, from <cite>The Title of a Work</cite>.</p>
-    <p>Definitions: a <dfn>premium</dfn> is what you pay for insurance. <abbr title="No Claims Bonus">NCB</abbr> is an abbreviation.</p>
-    <p>Code: <code>var x = 1;</code>, a variable <var>n</var>, keyboard input <kbd>Ctrl</kbd> + <kbd>C</kbd> and sample output <samp>File not found</samp>.</p>
-    <p>Machine-readable: <time datetime="2026-12-22">22 December 2026</time> and <data value="42">forty-two</data>.</p>
-    <p>A <span>span</span> has no style of its own. This line is broken<br />by a <code>br</code>.</p>
-    <p>A long word with <code>wbr</code> break points: Llanfair<wbr />pwllgwyngyll<wbr />gogery<wbr />chwyrn<wbr />drobwll<wbr />llan<wbr />tysilio<wbr />gogo<wbr />goch.</p>
-    <p>Text direction: <bdi>إيان</bdi> is isolated with <code>bdi</code>, and <bdo dir="rtl">this is reversed</bdo> with <code>bdo</code>.</p>
-    <p>Ruby annotation: <ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp>字<rp>(</rp><rt>ji</rt><rp>)</rp></ruby></p>
+	<p>A paragraph with a <a href="#text">link</a>, <strong>strong importance</strong>, <em>stress emphasis</em>, <b>bold</b>, <i>italic</i>, <u>underlined</u>, <s>no longer accurate</s>, <mark>highlighted</mark> and <small>small print</small>.</p>
+	<p>Edits: <del>deleted text</del> and <ins>inserted text</ins>.</p>
+	<p>Subscript and superscript: H<sub>2</sub>O and E = mc<sup>2</sup>.</p>
+	<p>Quotations: <q>an inline quote</q>, from <cite>The Title of a Work</cite>.</p>
+	<p>Definitions: a <dfn>premium</dfn> is what you pay for insurance. <abbr title="No Claims Bonus">NCB</abbr> is an abbreviation.</p>
+	<p>Code: <code>var x = 1;</code>, a variable <var>n</var>, keyboard input <kbd>Ctrl</kbd> + <kbd>C</kbd> and sample output <samp>File not found</samp>.</p>
+	<p>Machine-readable: <time datetime="2026-12-22">22 December 2026</time> and <data value="42">forty-two</data>.</p>
+	<p>A <span>span</span> has no style of its own. This line is broken<br />by a <code>br</code>.</p>
+	<p>A long word with <code>wbr</code> break points: Llanfair<wbr />pwllgwyngyll<wbr />gogery<wbr />chwyrn<wbr />drobwll<wbr />llan<wbr />tysilio<wbr />gogo<wbr />goch.</p>
+	<p>Text direction: <bdi>إيان</bdi> is isolated with <code>bdi</code>, and <bdo dir="rtl">this is reversed</bdo> with <code>bdo</code>.</p>
+	<p>Ruby annotation: <ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp>字<rp>(</rp><rt>ji</rt><rp>)</rp></ruby></p>
 </section>
 
 <section id="blocks">
-    <h2>Blocks</h2>
+	<h2>Blocks</h2>
 
-    <div>A <code>div</code> has no meaning or style of its own.</div>
+	<div>A <code>div</code> has no meaning or style of its own.</div>
 
-    <blockquote cite="https://en.wikipedia.org/wiki/Leslie_Lamport">
-        <p>A distributed system is one in which the failure of a computer you didn't even know existed can render your own computer unusable.</p>
-        <p>— Leslie Lamport</p>
-    </blockquote>
+	<blockquote cite="https://en.wikipedia.org/wiki/Leslie_Lamport">
+		<p>A distributed system is one in which the failure of a computer you didn't even know existed can render your own computer unusable.</p>
+		<p>— Leslie Lamport</p>
+	</blockquote>
 
-    <pre><code>public static void Main()
+	<pre><code>public static void Main()
 {
     Console.WriteLine("Hello, World!");
 }</code></pre>
 
-    <hr />
+	<hr />
 
-    <figure>
-        <img src="@image" alt="A blue square beside a red square" width="300" height="150" />
-        <figcaption>A figure with a caption</figcaption>
-    </figure>
+	<figure>
+		<img src="@IMAGE" alt="A blue square beside a red square" width="300" height="150" />
+		<figcaption>A figure with a caption</figcaption>
+	</figure>
 </section>
 
 <section id="lists">
-    <h2>Lists</h2>
+	<h2>Lists</h2>
 
-    <h3>Unordered</h3>
-    <ul>
-        <li>First item</li>
-        <li>
-            Second item
-            <ul>
-                <li>Nested item</li>
-                <li>Nested item</li>
-            </ul>
-        </li>
-        <li>Third item</li>
-    </ul>
+	<h3>Unordered</h3>
+	<ul>
+		<li>First item</li>
+		<li>
+			Second item
+			<ul>
+				<li>Nested item</li>
+				<li>Nested item</li>
+			</ul>
+		</li>
+		<li>Third item</li>
+	</ul>
 
-    <h3>Ordered</h3>
-    <ol>
-        <li>First item</li>
-        <li>
-            Second item
-            <ol>
-                <li>Nested item</li>
-                <li>Nested item</li>
-            </ol>
-        </li>
-        <li>Third item</li>
-    </ol>
+	<h3>Ordered</h3>
+	<ol>
+		<li>First item</li>
+		<li>
+			Second item
+			<ol>
+				<li>Nested item</li>
+				<li>Nested item</li>
+			</ol>
+		</li>
+		<li>Third item</li>
+	</ol>
 
-    <h3>Description</h3>
-    <dl>
-        <dt>Excess</dt>
-        <dd>The part of a claim you pay yourself.</dd>
-        <dt>Underwriter</dt>
-        <dd>The company that takes on the risk.</dd>
-    </dl>
+	<h3>Description</h3>
+	<dl>
+		<dt>Excess</dt>
+		<dd>The part of a claim you pay yourself.</dd>
+		<dt>Underwriter</dt>
+		<dd>The company that takes on the risk.</dd>
+	</dl>
 
-    <h3>Menu</h3>
-    <menu>
-        <li><button type="button">Copy</button></li>
-        <li><button type="button">Paste</button></li>
-    </menu>
+	<h3>Menu</h3>
+	<menu>
+		<li><button type="button">Copy</button></li>
+		<li><button type="button">Paste</button></li>
+	</menu>
 </section>
 
 <section id="tables">
-    <h2>Tables</h2>
+	<h2>Tables</h2>
 
-    <table>
-        <caption>Example quotes</caption>
-        <colgroup>
-            <col />
-            <col span="2" />
-        </colgroup>
-        <thead>
-            <tr>
-                <th scope="col">Cover</th>
-                <th scope="col">Monthly</th>
-                <th scope="col">Annual</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <th scope="row">Third party</th>
-                <td>£30</td>
-                <td>£330</td>
-            </tr>
-            <tr>
-                <th scope="row">Comprehensive</th>
-                <td>£40</td>
-                <td>£440</td>
-            </tr>
-        </tbody>
-        <tfoot>
-            <tr>
-                <th scope="row">Difference</th>
-                <td>£10</td>
-                <td>£110</td>
-            </tr>
-        </tfoot>
-    </table>
+	<table>
+		<caption>Example quotes</caption>
+		<colgroup>
+			<col />
+			<col span="2" />
+		</colgroup>
+		<thead>
+			<tr>
+				<th scope="col">Cover</th>
+				<th scope="col">Monthly</th>
+				<th scope="col">Annual</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<th scope="row">Third party</th>
+				<td>£30</td>
+				<td>£330</td>
+			</tr>
+			<tr>
+				<th scope="row">Comprehensive</th>
+				<td>£40</td>
+				<td>£440</td>
+			</tr>
+		</tbody>
+		<tfoot>
+			<tr>
+				<th scope="row">Difference</th>
+				<td>£10</td>
+				<td>£110</td>
+			</tr>
+		</tfoot>
+	</table>
 </section>
 
 <section id="forms">
-    <h2>Forms</h2>
+	<h2>Forms</h2>
 
-    <search>
-        <form method="get">
-            <label for="site-search">Search</label>
-            <input type="search" id="site-search" name="q" />
-            <button type="submit">Search</button>
-        </form>
-    </search>
+	<search>
+		<form method="get">
+			<label for="site-search">Search</label>
+			<input type="search" id="site-search" name="q" />
+			<button type="submit">Search</button>
+		</form>
+	</search>
 
-    <form method="get">
-        <fieldset>
-            <legend>Text Inputs</legend>
-            <p><label for="in-text">Text</label> <input type="text" id="in-text" placeholder="Placeholder" /></p>
-            <p><label for="in-email">Email</label> <input type="email" id="in-email" /></p>
-            <p><label for="in-password">Password</label> <input type="password" id="in-password" autocomplete="off" /></p>
-            <p><label for="in-tel">Telephone</label> <input type="tel" id="in-tel" /></p>
-            <p><label for="in-url">URL</label> <input type="url" id="in-url" /></p>
-            <p><label for="in-number">Number</label> <input type="number" id="in-number" value="42" /></p>
-            <p><label for="in-textarea">Text area</label> <textarea id="in-textarea" rows="3">Several lines of text</textarea></p>
-        </fieldset>
+	<form method="get">
+		<fieldset>
+			<legend>Text Inputs</legend>
+			<p><label for="in-text">Text</label> <input type="text" id="in-text" placeholder="Placeholder" /></p>
+			<p><label for="in-email">Email</label> <input type="email" id="in-email" /></p>
+			<p><label for="in-password">Password</label> <input type="password" id="in-password" autocomplete="off" /></p>
+			<p><label for="in-tel">Telephone</label> <input type="tel" id="in-tel" /></p>
+			<p><label for="in-url">URL</label> <input type="url" id="in-url" /></p>
+			<p><label for="in-number">Number</label> <input type="number" id="in-number" value="42" /></p>
+			<p><label for="in-textarea">Text area</label> <textarea id="in-textarea" rows="3">Several lines of text</textarea></p>
+		</fieldset>
 
-        <fieldset>
-            <legend>Dates and Times</legend>
-            <p><label for="in-date">Date</label> <input type="date" id="in-date" /></p>
-            <p><label for="in-time">Time</label> <input type="time" id="in-time" /></p>
-            <p><label for="in-datetime">Date and time</label> <input type="datetime-local" id="in-datetime" /></p>
-            <p><label for="in-month">Month</label> <input type="month" id="in-month" /></p>
-            <p><label for="in-week">Week</label> <input type="week" id="in-week" /></p>
-        </fieldset>
+		<fieldset>
+			<legend>Dates and Times</legend>
+			<p><label for="in-date">Date</label> <input type="date" id="in-date" /></p>
+			<p><label for="in-time">Time</label> <input type="time" id="in-time" /></p>
+			<p><label for="in-datetime">Date and time</label> <input type="datetime-local" id="in-datetime" /></p>
+			<p><label for="in-month">Month</label> <input type="month" id="in-month" /></p>
+			<p><label for="in-week">Week</label> <input type="week" id="in-week" /></p>
+		</fieldset>
 
-        <fieldset>
-            <legend>Choices</legend>
-            <p>
-                <label><input type="checkbox" checked /> Checked</label>
-                <label><input type="checkbox" /> Unchecked</label>
-            </p>
-            <p>
-                <label><input type="radio" name="in-radio" checked /> Option A</label>
-                <label><input type="radio" name="in-radio" /> Option B</label>
-            </p>
-            <p>
-                <label for="in-select">Select</label>
-                <select id="in-select">
-                    <option>Ungrouped</option>
-                    <optgroup label="Group">
-                        <option>First</option>
-                        <option>Second</option>
-                    </optgroup>
-                </select>
-            </p>
-            <p>
-                <label for="in-multiple">Multiple select</label>
-                <select id="in-multiple" multiple size="3">
-                    <option selected>First</option>
-                    <option>Second</option>
-                    <option>Third</option>
-                </select>
-            </p>
-            <p>
-                <label for="in-datalist">Text with suggestions</label>
-                <input type="text" id="in-datalist" list="colours" />
-                <datalist id="colours">
-                    <option value="Red"></option>
-                    <option value="Blue"></option>
-                </datalist>
-            </p>
-        </fieldset>
+		<fieldset>
+			<legend>Choices</legend>
+			<p>
+				<label><input type="checkbox" checked /> Checked</label>
+				<label><input type="checkbox" /> Unchecked</label>
+			</p>
+			<p>
+				<label><input type="radio" name="in-radio" checked /> Option A</label>
+				<label><input type="radio" name="in-radio" /> Option B</label>
+			</p>
+			<p>
+				<label for="in-select">Select</label>
+				<select id="in-select">
+					<option>Ungrouped</option>
+					<optgroup label="Group">
+						<option>First</option>
+						<option>Second</option>
+					</optgroup>
+				</select>
+			</p>
+			<p>
+				<label for="in-multiple">Multiple select</label>
+				<select id="in-multiple" multiple size="3">
+					<option selected>First</option>
+					<option>Second</option>
+					<option>Third</option>
+				</select>
+			</p>
+			<p>
+				<label for="in-datalist">Text with suggestions</label>
+				<input type="text" id="in-datalist" list="colours" />
+				<datalist id="colours">
+					<option value="Red"></option>
+					<option value="Blue"></option>
+				</datalist>
+			</p>
+		</fieldset>
 
-        <fieldset>
-            <legend>Other Inputs</legend>
-            <p><label for="in-range">Range</label> <input type="range" id="in-range" /></p>
-            <p><label for="in-colour">Colour</label> <input type="color" id="in-colour" value="#1b6ec2" /></p>
-            <p><label for="in-file">File</label> <input type="file" id="in-file" /></p>
-            <input type="hidden" value="hidden" />
-        </fieldset>
+		<fieldset>
+			<legend>Other Inputs</legend>
+			<p><label for="in-range">Range</label> <input type="range" id="in-range" /></p>
+			<p><label for="in-colour">Colour</label> <input type="color" id="in-colour" value="#1b6ec2" /></p>
+			<p><label for="in-file">File</label> <input type="file" id="in-file" /></p>
+			<input type="hidden" value="hidden" />
+		</fieldset>
 
-        <fieldset>
-            <legend>States</legend>
-            <p><label for="in-required">Required</label> <input type="text" id="in-required" required /></p>
-            <p><label for="in-readonly">Read-only</label> <input type="text" id="in-readonly" value="Read-only" readonly /></p>
-            <p><label for="in-disabled">Disabled</label> <input type="text" id="in-disabled" value="Disabled" disabled /></p>
-        </fieldset>
+		<fieldset>
+			<legend>States</legend>
+			<p><label for="in-required">Required</label> <input type="text" id="in-required" required /></p>
+			<p><label for="in-readonly">Read-only</label> <input type="text" id="in-readonly" value="Read-only" readonly /></p>
+			<p><label for="in-disabled">Disabled</label> <input type="text" id="in-disabled" value="Disabled" disabled /></p>
+		</fieldset>
 
-        <fieldset>
-            <legend>Results</legend>
-            <p><label for="in-output">Output</label> <output id="in-output">42</output></p>
-            <p><label for="in-progress">Progress</label> <progress id="in-progress" value="70" max="100">70%</progress></p>
-            <p><label for="in-busy">Progress, unknown</label> <progress id="in-busy"></progress></p>
-            <p><label for="in-meter">Meter</label> <meter id="in-meter" value="0.6">60%</meter></p>
-        </fieldset>
+		<fieldset>
+			<legend>Results</legend>
+			<p><label for="in-output">Output</label> <output id="in-output">42</output></p>
+			<p><label for="in-progress">Progress</label> <progress id="in-progress" value="70" max="100">70%</progress></p>
+			<p><label for="in-busy">Progress, unknown</label> <progress id="in-busy"></progress></p>
+			<p><label for="in-meter">Meter</label> <meter id="in-meter" value="0.6">60%</meter></p>
+		</fieldset>
 
-        <fieldset>
-            <legend>Buttons</legend>
-            <p>
-                <button type="submit">Submit</button>
-                <button type="reset">Reset</button>
-                <button type="button">Button</button>
-                <button type="button" disabled>Disabled</button>
-            </p>
-            <p>
-                <input type="submit" value="Input submit" />
-                <input type="reset" value="Input reset" />
-                <input type="button" value="Input button" />
-                <input type="image" src="@image" alt="Image submit" width="60" height="30" />
-            </p>
-        </fieldset>
-    </form>
+		<fieldset>
+			<legend>Buttons</legend>
+			<p>
+				<button type="submit">Submit</button>
+				<button type="reset">Reset</button>
+				<button type="button">Button</button>
+				<button type="button" disabled>Disabled</button>
+			</p>
+			<p>
+				<input type="submit" value="Input submit" />
+				<input type="reset" value="Input reset" />
+				<input type="button" value="Input button" />
+				<input type="image" src="@IMAGE" alt="Image submit" width="60" height="30" />
+			</p>
+		</fieldset>
+	</form>
 </section>
 
 <section id="interactive">
-    <h2>Interactive</h2>
+	<h2>Interactive</h2>
 
-    <details>
-        <summary>Details, closed</summary>
-        <p>Hidden until opened.</p>
-    </details>
-    <details open>
-        <summary>Details, open</summary>
-        <p>Visible from the start.</p>
-    </details>
+	<details>
+		<summary>Details, closed</summary>
+		<p>Hidden until opened.</p>
+	</details>
+	<details open>
+		<summary>Details, open</summary>
+		<p>Visible from the start.</p>
+	</details>
 
-    <p>
-        <button type="button" command="show-modal" commandfor="sample-dialog">Open dialog</button>
-        <button type="button" popovertarget="sample-popover">Toggle popover</button>
-    </p>
-    <dialog id="sample-dialog" aria-labelledby="sample-dialog-title">
-        <h3 id="sample-dialog-title">A Dialog</h3>
-        <form method="dialog">
-            <button>Close</button>
-        </form>
-    </dialog>
-    <div id="sample-popover" popover>A popover</div>
+	<p>
+		<button type="button" command="show-modal" commandfor="sample-dialog">Open dialog</button>
+		<button type="button" popovertarget="sample-popover">Toggle popover</button>
+	</p>
+	<dialog id="sample-dialog" aria-labelledby="sample-dialog-title">
+		<h3 id="sample-dialog-title">A Dialog</h3>
+		<form method="dialog">
+			<button>Close</button>
+		</form>
+	</dialog>
+	<div id="sample-popover" popover>A popover</div>
 </section>
 
 <section id="media">
-    <h2>Images, Media and Embeds</h2>
+	<h2>Images, Media and Embeds</h2>
 
-    <h3>Image</h3>
-    <img src="@image" alt="A blue square beside a red square" width="300" height="150" />
+	<h3>Image</h3>
+	<img src="@IMAGE" alt="A blue square beside a red square" width="300" height="150" />
 
-    <h3>Picture</h3>
-    <picture>
-        <source srcset="@image" type="image/svg+xml" />
-        <img src="~/favicon.ico" alt="A blue square beside a red square" width="300" height="150" />
-    </picture>
+	<h3>Picture</h3>
+	<picture>
+		<source srcset="@IMAGE" type="image/svg+xml" />
+		<img src="~/favicon.ico" alt="A blue square beside a red square" width="300" height="150" />
+	</picture>
 
-    <h3>Image Map</h3>
-    <img src="@image" alt="Two links: blue and red" width="300" height="150" usemap="#sample-map" />
-    <map name="sample-map">
-        <area shape="rect" coords="0,0,150,150" href="#text" alt="Blue: go to Text" />
-        <area shape="rect" coords="150,0,300,150" href="#forms" alt="Red: go to Forms" />
-    </map>
+	<h3>Image Map</h3>
+	<img src="@IMAGE" alt="Two links: blue and red" width="300" height="150" usemap="#sample-map" />
+	<map name="sample-map">
+		<area shape="rect" coords="0,0,150,150" href="#text" alt="Blue: go to Text" />
+		<area shape="rect" coords="150,0,300,150" href="#forms" alt="Red: go to Forms" />
+	</map>
 
-    <h3>SVG</h3>
-    <svg width="100" height="100" role="img" aria-label="A blue circle">
-        <circle cx="50" cy="50" r="45" fill="#1b6ec2" />
-    </svg>
+	<h3>SVG</h3>
+	<svg width="100" height="100" role="img" aria-label="A blue circle">
+		<circle cx="50" cy="50" r="45" fill="#1b6ec2" />
+	</svg>
 
-    <h3>MathML</h3>
-    <math display="block">
-        <mi>x</mi><mo>=</mo>
-        <mfrac>
-            <mrow><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt></mrow>
-            <mrow><mn>2</mn><mi>a</mi></mrow>
-        </mfrac>
-    </math>
+	<h3>MathML</h3>
+	<math display="block">
+		<mi>x</mi><mo>=</mo>
+		<mfrac>
+			<mrow><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt></mrow>
+			<mrow><mn>2</mn><mi>a</mi></mrow>
+		</mfrac>
+	</math>
 
-    <h3>Canvas</h3>
-    <canvas id="sample-canvas" width="300" height="100">A gradient from blue to red</canvas>
+	<h3>Canvas</h3>
+	<canvas id="sample-canvas" width="300" height="100">A gradient from blue to red</canvas>
 
-    <h3>Audio and Video</h3>
-    <p>These have no media file, so only the controls appear.</p>
-    <audio controls></audio>
-    <video controls width="300" height="150" poster="@image">
-        <track kind="captions" srclang="en" label="English" src="data:text/vtt,WEBVTT" />
-    </video>
+	<h3>Audio and Video</h3>
+	<p>These have no media file, so only the controls appear.</p>
+	<audio controls></audio>
+	<video controls width="300" height="150" poster="@IMAGE">
+		<track kind="captions" srclang="en" label="English" src="data:text/vtt,WEBVTT" />
+	</video>
 
-    <h3>Iframe</h3>
-    <iframe title="Sample iframe" width="300" height="100" srcdoc="<p>A page inside a page</p>"></iframe>
+	<h3>Iframe</h3>
+	<iframe title="Sample iframe" width="300" height="100" srcdoc="<p>A page inside a page</p>"></iframe>
 
-    <h3>Object</h3>
-    <object type="image/svg+xml" data="@image" width="300" height="150">Fallback text</object>
+	<h3>Object</h3>
+	<object type="image/svg+xml" data="@IMAGE" width="300" height="150">Fallback text</object>
 
-    <h3>Embed</h3>
-    <embed type="image/svg+xml" src="@image" width="300" height="150" />
+	<h3>Embed</h3>
+	<embed type="image/svg+xml" src="@IMAGE" width="300" height="150" />
 </section>
 
 <section id="document">
-    <h2>Document and Metadata</h2>
+	<h2>Document and Metadata</h2>
 
-    <p>These have nothing to show here:</p>
-    <ul>
-        <li><code>html</code>, <code>head</code>, <code>title</code>, <code>meta</code>, <code>link</code>, <code>body</code> and <code>main</code> are in the shared layout.</li>
-        <li><code>script</code>, <code>noscript</code>, <code>template</code> and <code>slot</code> are in this page's source.</li>
-        <li><code>style</code> is left out, because it would change the page we're using to check styles.</li>
-        <li><code>base</code> is left out, because it would change where every link on the page goes.</li>
-    </ul>
+	<p>These have nothing to show here:</p>
+	<ul>
+		<li><code>html</code>, <code>head</code>, <code>title</code>, <code>meta</code>, <code>link</code>, <code>body</code> and <code>main</code> are in the shared layout.</li>
+		<li><code>script</code>, <code>noscript</code>, <code>template</code> and <code>slot</code> are in this page's source.</li>
+		<li><code>style</code> is left out, because it would change the page we're using to check styles.</li>
+		<li><code>base</code> is left out, because it would change where every link on the page goes.</li>
+	</ul>
 
-    <noscript><p>JavaScript is turned off.</p></noscript>
-    <div>
-        <template shadowrootmode="open"><slot></slot></template>
-        This sentence is displayed through a <code>slot</code> in a <code>template</code>.
-    </div>
+	<noscript><p>JavaScript is turned off.</p></noscript>
+	<div>
+		<template shadowrootmode="open"><slot></slot></template>
+		This sentence is displayed through a <code>slot</code> in a <code>template</code>.
+	</div>
 </section>
 
 @section Scripts {
-    <script>
-        const context = document.getElementById("sample-canvas").getContext("2d");
-        const gradient = context.createLinearGradient(0, 0, 300, 0);
-        gradient.addColorStop(0, "#1b6ec2");
-        gradient.addColorStop(1, "#c41e3a");
-        context.fillStyle = gradient;
-        context.fillRect(0, 0, 300, 100);
-    </script>
+	<script>
+		const context = document.getElementById("sample-canvas").getContext("2d");
+		const gradient = context.createLinearGradient(0, 0, 300, 0);
+		gradient.addColorStop(0, "#1b6ec2");
+		gradient.addColorStop(1, "#c41e3a");
+		context.fillStyle = gradient;
+		context.fillRect(0, 0, 300, 100);
+	</script>
 }
