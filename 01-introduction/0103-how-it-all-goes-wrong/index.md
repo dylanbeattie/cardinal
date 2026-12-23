@@ -18,3 +18,7 @@ We turn up the failures on the simulated services, and watch the naïve implemen
 - The customer clicks twice: duplicate quote requests and duplicate quotes
 - Payment succeeds, policy activation fails: the customer is charged for nothing
 - Naming the problems we'll fix in the rest of the series
+
+### Walkthrough
+
+Again, there are no code changes in this episode; it's all demonstrating patterns and features that are already implemented.
