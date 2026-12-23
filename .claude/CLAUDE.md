@@ -38,9 +38,12 @@ external-services/                       "External Services" (see External Servi
   A page is an episode only if its path is `NN-chapter/CCEE-episode/index.md`.
 - `_layouts/module.html`: adds the starting and completed code download links around each episode page.
 - `.claude/plans/`: implementation plans, one per piece of work. Old plans stay as history.
-- Not built yet (carried over from the workshop handbook this was based on): `_includes/` (footer script for
-  VS Code links and copy buttons, Mermaid config, "Link VS Code" button), the offline snapshot script, and
-  callout styles in `_config.yml`. Don't rely on them until they exist.
+- `_includes/`: `footer_custom.html` has the script for VS Code links and click-to-expand diagrams, and
+  `components/aux_nav.html` adds the "Link VS Code" button. Use only block comments in the script: the theme puts
+  each page on one line.
+- Not built yet (carried over from the workshop handbook this was based on): Mermaid colours
+  (`mermaid_config.js`), the offline snapshot script, and callout styles in `_config.yml`. Don't rely on them until
+  they exist.
 
 ## Chapter, Episode and Script Pages
 
@@ -104,6 +107,7 @@ page always matches the code:
 - Paths are relative to the page. Line numbers are always the file's own, not the numbers of the lines shown.
 - `lines` shows an excerpt, with a "..." comment wherever lines are skipped. `exclude_lines` leaves lines out
   without a trace, such as code that needs a package the walkthrough hasn't installed yet.
+- Examples that use `lines` show the file's own line numbers. Whole files aren't numbered.
 - `mark_lines` is **only** for changes to an existing file: one from the previous episode's snapshot (tracked files
   only), or one the page says the reader has just generated (`dotnet new`, `ng new` and so on) or copied. A file
   that's new in this episode is shown with no marks. Mark every changed line, including changed imports and
@@ -112,8 +116,9 @@ page always matches the code:
   or removed from a file, fix the `mark_lines`, `lines` and `exclude_lines` of every `example` that shows it, in
   every episode.
 - Order the walkthrough so each file exists before anything uses it, and the code builds at every step.
-- Each example's `<figure>` carries `data-path` and line data, for a footer script (not built yet) to open the
-  file in VS Code.
+- Each example's `<figure>` carries `data-path` and line data. Once the reader has clicked "Link VS Code", the
+  footer script opens the file in VS Code from its file name, or at a line with Ctrl-click. This is only for code
+  in episodes, not the external services.
 
 ### Downloads
 

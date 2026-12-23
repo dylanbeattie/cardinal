@@ -19,12 +19,17 @@
 # - lines shows only an excerpt of the file. Wherever lines are skipped, a "..."
 #   comment in the file's language shows that something has been left out:
 #     {% example code/src/Cardinal.Web/Program.cs lines="6, 30-34" mark_lines="33" %}
+#   Excerpts show line numbers: the file's own, with none on the "..." comments.
+#   CSS draws them (_sass/custom/custom.scss), so they aren't copied with the code.
+# - If every line of code shown is indented, the indentation they share is
+#   removed. Blank lines and "..." comments don't count.
 # - All three options use line numbers from the file itself, not from what's
 #   shown. Marking a line that isn't shown is a build error.
-# - The <figure> gets data-path (the path inside the code folder, code_folder in _config.yml) and, if any
-#   lines are marked, data-line (the first marked line in the file), and data-lines
-#   (the file line number of each line shown, 0 for a gap). The script in
-#   _includes/footer_custom.html uses them to link to the file in VS Code.
+# - If the file is in an episode's code folder (code_folder in _config.yml), this
+#   episode's or another's, the <figure> gets data-path (the path inside that
+#   folder) and, if any lines are marked, data-line (the first marked line in the
+#   file), and data-lines (the file line number of each line shown, 0 for a gap).
+#   The script in _includes/footer_custom.html uses them to link to the file in VS Code.
 # - Any other file is included as-is, like include_relative.
 
 require "cgi"
@@ -100,9 +105,11 @@ module Handbook
 
       code, marked, first_marked_line, shown_lines = select_lines(source, language, options, relative_path)
 
-      html = %(<figure class="example"#{editor_attributes(site, relative_path, first_marked_line, shown_lines)}>) +
+      numbers = options.key?("lines") ? shown_lines : nil
+
+      html = %(<figure #{figure_attributes(numbers)}#{editor_attributes(site, full_path, first_marked_line, shown_lines)}>) +
         %(<figcaption><code>#{CGI.escapeHTML(relative_path)}</code></figcaption>) +
-        highlight(code, language, marked) +
+        highlight(code, language, marked, numbers) +
         %(</figure>)
 
       markdown_page?(page) ? "{::nomarkdown}\n#{html}\n{:/nomarkdown}" : html
@@ -153,19 +160,39 @@ module Handbook
       end
 
       gap = GAP_MARKERS.fetch(language, "...")
-      code = entries.map { |entry| entry == :gap ? gap : source_lines[entry - 1] }.join("\n")
+      indent = common_indent(entries.grep(Integer).map { |number| source_lines[number - 1] })
+      code = entries.map { |entry| entry == :gap ? gap : source_lines[entry - 1].delete_prefix(indent) }.join("\n")
       positions = entries.each_index.select { |i| marked.include?(entries[i]) }.map { |i| i + 1 }
       [code, positions, marked.first, entries.map { |entry| entry == :gap ? 0 : entry }]
     end
 
+    # The leading whitespace shared by every line that isn't blank: "" if any of them isn't indented.
+    # Compares the characters themselves, so a tab never matches spaces.
+    def common_indent(lines)
+      indents = lines.reject { |line| line.strip.empty? }.map { |line| line[/\A[ \t]*/] }
+      shortest, longest = indents.minmax
+      return "" if shortest.nil?
+      shortest.each_char.with_index { |char, i| return shortest[0...i] if longest[i] != char }
+      shortest
+    end
+
+    # The figure's class and, when it has line numbers, how wide the longest one is.
+    def figure_attributes(numbers)
+      return %(class="example") unless numbers
+
+      %(class="example numbered" style="--line-number-width: #{numbers.max.to_s.length}ch")
+    end
+
     # data-path, data-line and data-lines, for the "open in VS Code" links that
     # _includes/footer_custom.html adds when the reader has linked their local copy of the code.
-    def editor_attributes(site, relative_path, first_marked_line, shown_lines)
-      path = relative_path.delete_prefix("./")
-      prefix = "#{site.config.fetch('code_folder')}/"
-      return "" unless path.start_with?(prefix)
+    # Only for files in an episode's code folder: a copy of that is what the reader links.
+    def editor_attributes(site, full_path, first_marked_line, shown_lines)
+      path = full_path.delete_prefix("#{File.expand_path(site.source)}/")
+      code_folder = Regexp.escape(site.config.fetch("code_folder"))
+      path_in_code = path[%r{\A\d{2}-[^/]+/\d{4}-[^/]+/#{code_folder}/(.+)\z}, 1]
+      return "" unless path_in_code
 
-      attributes = %( data-path="#{CGI.escapeHTML(path.delete_prefix(prefix))}")
+      attributes = %( data-path="#{CGI.escapeHTML(path_in_code)}")
       attributes += %( data-line="#{first_marked_line}") if first_marked_line
       attributes + %( data-lines="#{compact_line_list(shown_lines)}")
     end
@@ -205,10 +232,15 @@ module Handbook
     # Each line's newline goes outside its <span class="hll">, unlike Rouge's
     # HTMLLineHighlighter, which puts it inside. The theme's copy button copies
     # innerText, and a newline inside a styled span came out as a blank line.
-    def highlight(code, language, marked_lines)
+    #
+    # line_numbers has the number to show for each line, 0 for none. It's nil when
+    # the example isn't numbered.
+    def highlight(code, language, marked_lines, line_numbers = nil)
       lexer = Rouge::Lexer.find(language) || Rouge::Lexers::PlainText
       lines = LineFormatter.new.format_lines(lexer.lex(code)).each_with_index.map do |line, i|
-        marked_lines.include?(i + 1) ? %(<span class="hll">#{line}</span>) : line
+        line = %(<span class="hll">#{line}</span>) if marked_lines.include?(i + 1)
+        number = line_numbers ? line_numbers[i] : 0
+        number.positive? ? %(<span class="line-number" data-number="#{number}"></span>#{line}) : line
       end
       %(<div class="language-#{language} highlighter-rouge"><div class="highlight"><pre class="highlight"><code>) +
         lines.join("\n") +

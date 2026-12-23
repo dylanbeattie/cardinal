@@ -1,0 +1,86 @@
+// Our code is indented with tabs, which browsers show 8 spaces wide by default.
+pre,
+code {
+  tab-size: 2;
+}
+
+// Line numbers on {% example %} excerpts. They're drawn from an attribute, so
+// they aren't copied with the code. They sit in the padding, taking up no space
+// in the line itself, so tab stops still line up.
+figure.example.numbered div.highlighter-rouge pre.highlight {
+  padding-left: calc(var(--line-number-width) + 2ch);
+}
+
+.line-number::before {
+  content: attr(data-number);
+  display: inline-block;
+  width: var(--line-number-width);
+  margin-right: 2ch;
+  margin-left: calc(-1 * (var(--line-number-width) + 2ch));
+  text-align: right;
+  opacity: 0.6;
+  user-select: none;
+}
+
+// The "open in VS Code" links on example file names, which only appear once the
+// reader has linked their code folder. See _includes/footer_custom.html.
+figure.example figcaption a.open-in-editor {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// The folder shown next to "Unlink VS Code" at the top right. See
+// _includes/components/aux_nav.html and _includes/footer_custom.html.
+#vscode-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .vscode-root {
+    max-width: 20rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+  }
+}
+
+// Mermaid diagrams. Click one to expand it to the full width of the window,
+// scrolling vertically; click it again, or press Escape, to put it back. The
+// script is in _includes/footer_custom.html.
+pre:has(> code.language-mermaid) {
+  margin: 1.5rem 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: center;
+  overflow-x: auto;
+  cursor: zoom-in;
+
+  &.mermaid-expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    margin: 0;
+    padding: 2rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: $body-background-color;
+    cursor: zoom-out;
+
+    svg {
+      width: 100%;
+      // Mermaid sets max-width as an inline style, sized for the content column.
+      max-width: none !important;
+      height: auto;
+    }
+  }
+}
+
+html.mermaid-open {
+  overflow: hidden;
+}

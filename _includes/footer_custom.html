@@ -1,0 +1,124 @@
+{%- if site.footer_content -%}
+  <p class="text-small mb-0">{{ site.footer_content }}</p>
+{%- endif -%}
+<script>
+	/* Click a Mermaid diagram to expand it to the full width of the window; click it
+	   again, or press Escape, to put it back. Styles are in _sass/custom/custom.scss.
+	   Mermaid renders after this runs, so listen on the document rather than the diagrams.
+	   Use block comments only: the theme puts the whole page on one line, so a line
+	   comment would comment out the rest of the script. */
+	const mermaidDiagrams = "pre:has(> code.language-mermaid)";
+	function setMermaidExpanded(diagram, expanded) {
+		diagram.classList.toggle("mermaid-expanded", expanded);
+		diagram.title = expanded ? "Click to close" : "Click to expand";
+		document.documentElement.classList.toggle("mermaid-open", expanded);
+	}
+	document.querySelectorAll(mermaidDiagrams).forEach(diagram => {
+		diagram.tabIndex = 0;
+		diagram.setAttribute("role", "button");
+		diagram.title = "Click to expand";
+	});
+	/* Turn each example's file name into a link that opens the file in VS Code. Only
+	   happens if the browser has a CARDINAL_CODE_ROOT_PATH cookie giving the local path
+	   of the code folder (code_folder in _config.yml). The "Link VS Code" button at the
+	   top right of each page sets it, and "Unlink VS Code" clears it.
+	   _plugins/example_tag.rb puts data-path, data-line and data-lines on each example. */
+	const codeRootCookie = document.cookie.split("; ").find(cookie => cookie.startsWith("CARDINAL_CODE_ROOT_PATH="));
+	const codeRoot = codeRootCookie && decodeURIComponent(codeRootCookie.split("=").slice(1).join("=")).replace(/\\/g, "/").replace(/\/+$/, "");
+	const setCodeRoot = (value, maxAge) => {
+		document.cookie = "CARDINAL_CODE_ROOT_PATH=" + encodeURIComponent(value) + "; path=/; max-age=" + maxAge + "; SameSite=Lax";
+		location.reload();
+	};
+	const vscodeLinkItem = document.getElementById("vscode-link");
+	if (vscodeLinkItem) {
+		const button = document.createElement("a");
+		button.href = "#";
+		button.className = "site-button";
+		if (codeRoot) {
+			const path = document.createElement("code");
+			path.className = "vscode-root";
+			path.textContent = codeRoot;
+			path.title = "Examples open in VS Code from this folder";
+			button.textContent = "Unlink VS Code";
+			button.addEventListener("click", event => {
+				event.preventDefault();
+				setCodeRoot("", 0);
+			});
+			vscodeLinkItem.append(path, button);
+		} else {
+			button.textContent = "Link VS Code";
+			button.title = "Open the examples in your own copy of the code in VS Code";
+			button.addEventListener("click", event => {
+				event.preventDefault();
+				/* Trim, and drop the quotes Windows adds with "Copy as path". */
+				const answer = (prompt("Path to your {{ site.code_folder }} folder:") || "").trim().replace(/^"(.*)"$/, "$1").trim();
+				if (answer) setCodeRoot(answer.replace(/\\/g, "/").replace(/\/+$/, ""), 31536000);
+			});
+			vscodeLinkItem.append(button);
+		}
+	}
+	if (codeRoot) {
+		document.querySelectorAll("figure.example[data-path]").forEach(figure => {
+			const code = figure.querySelector("figcaption > code");
+			if (!code) return;
+			const line = figure.dataset.line ? ":" + figure.dataset.line : "";
+			const link = document.createElement("a");
+			link.href = "vscode://file/" + codeRoot + "/" + figure.dataset.path + line;
+			link.title = "Open in VS Code";
+			link.className = "open-in-editor";
+			code.replaceWith(link);
+			link.appendChild(code);
+			figure.title = "Ctrl-click a line to open it in VS Code";
+		});
+		/* Ctrl-click (Cmd-click on a Mac) a line of an example to open the file at that
+		   line. data-lines gives the file line number of each line shown, as ranges,
+		   with 0 for a "..." gap: "0,6,0,30-34,0". */
+		const fileLineNumbers = list => list.split(",").flatMap(part => {
+			const [first, last] = part.split("-").map(Number);
+			return last ? Array.from({ length: last - first + 1 }, (_, i) => first + i) : [first];
+		});
+		const textPositionAt = (x, y) => {
+			if (document.caretPositionFromPoint) {
+				const position = document.caretPositionFromPoint(x, y);
+				return position && { node: position.offsetNode, offset: position.offset };
+			}
+			const range = document.caretRangeFromPoint && document.caretRangeFromPoint(x, y);
+			return range && { node: range.startContainer, offset: range.startOffset };
+		};
+		const fileLineAt = (figure, code, event) => {
+			const position = textPositionAt(event.clientX, event.clientY);
+			if (!position || !code.contains(position.node)) return 0;
+			const before = document.createRange();
+			before.setStart(code, 0);
+			before.setEnd(position.node, position.offset);
+			const shownLine = before.toString().split("\n").length;
+			return fileLineNumbers(figure.dataset.lines)[shownLine - 1];
+		};
+		document.addEventListener("click", event => {
+			if (!event.ctrlKey && !event.metaKey) return;
+			const figure = event.target.closest && event.target.closest("figure.example[data-path][data-lines]");
+			const code = figure && figure.querySelector("pre code");
+			if (!code || !code.contains(event.target)) return;
+			const lineNumber = event.target.closest(".line-number");
+			const fileLine = lineNumber ? lineNumber.dataset.number : fileLineAt(figure, code, event);
+			if (!fileLine) return;
+			event.preventDefault();
+			location.href = "vscode://file/" + codeRoot + "/" + figure.dataset.path + ":" + fileLine;
+		});
+	}
+	document.addEventListener("click", event => {
+		const diagram = event.target.closest(mermaidDiagrams);
+		if (diagram) setMermaidExpanded(diagram, !diagram.classList.contains("mermaid-expanded"));
+	});
+	document.addEventListener("keydown", event => {
+		if (event.key === "Escape") {
+			document.querySelectorAll(".mermaid-expanded").forEach(diagram => setMermaidExpanded(diagram, false));
+			return;
+		}
+		const diagram = event.target.closest && event.target.closest(mermaidDiagrams);
+		if (diagram && (event.key === "Enter" || event.key === " ")) {
+			event.preventDefault();
+			setMermaidExpanded(diagram, !diagram.classList.contains("mermaid-expanded"));
+		}
+	});
+</script>

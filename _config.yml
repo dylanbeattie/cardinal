@@ -5,6 +5,16 @@ description: >-
   MassTransit and Brighter.
 theme: just-the-docs
 
+# Render ```mermaid code blocks as diagrams. The theme loads Mermaid from
+# jsDelivr. Clicking a diagram expands it: see _includes/footer_custom.html.
+mermaid:
+  version: "12.4.0"
+
+# Links at the top right of every page. The header only shows them if this is
+# set, so leave it as an empty hash rather than removing it: the "Link VS Code"
+# button is added there by _includes/components/aux_nav.html.
+aux_links: {}
+
 # The code folder in every episode, and in the external services. The plugins
 # and the module layout read this; never write the name into them.
 code_folder: code

@@ -1,0 +1,20 @@
+{%- comment -%}
+  Overrides the theme's aux nav, to add the "Link VS Code" button, which
+  _includes/footer_custom.html fills in.
+{%- endcomment -%}
+<nav aria-label="Auxiliary" class="aux-nav">
+  <ul class="aux-nav-list">
+    {% for link in site.aux_links %}
+      <li class="aux-nav-list-item">
+        <a href="{{ link.last }}" class="site-button"
+          {% if site.aux_links_new_tab %}
+          target="_blank" rel="noopener noreferrer"
+          {% endif %}
+        >
+          {{ link.first }}
+        </a>
+      </li>
+    {% endfor %}
+    <li class="aux-nav-list-item" id="vscode-link"></li>
+  </ul>
+</nav>
