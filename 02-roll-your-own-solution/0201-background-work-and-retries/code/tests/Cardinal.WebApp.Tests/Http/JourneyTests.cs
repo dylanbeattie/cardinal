@@ -67,6 +67,7 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		var page = await Submit("/", new() { ["Registration"] = "AB12CDE" });
 
 		(await GetPage(page)).ShouldContain("Finding your car");
+		(await GetPage(page)).ShouldContain($"data-status-url=\"{page.Replace("/vehicle", "/status")}\"");
 		(await GetPage(page.Replace("/vehicle", "/status"))).ShouldBe("""{"status":"LookingUp"}""");
 		(await Submit(page, new() { ["EmailAddress"] = "alex@example.com" })).ShouldBe(page);
 	}
