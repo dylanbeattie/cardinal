@@ -1,0 +1,7 @@
+
+# Compiled from Styles/ by AspNetCore.SassCompiler on build
+wwwroot/css/site.css
+wwwroot/css/site.css.map
+
+# The database. Delete it to start again.
+cardinal.db*

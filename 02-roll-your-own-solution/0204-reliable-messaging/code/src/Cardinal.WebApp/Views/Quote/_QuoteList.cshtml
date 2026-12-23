@@ -1,0 +1,47 @@
+@model QuoteRound
+
+@if (Model.StillWaitingFor > 0) {
+	<p>Waiting for @Model.StillWaitingFor of our @Model.InsurersAsked insurers.</p>
+	<progress max="@Model.InsurersAsked" value="@Model.Quotes.Count" aria-label="Getting your quotes"></progress>
+} else if (Model.Quotes.Any(quote => quote.AnnualPremium is not null)) {
+	<p>We've emailed these to @Model.QuoteRequest!.EmailAddress too.</p>
+} else {
+	<p>We're sorry, but we couldn't get you a quote this time.</p>
+}
+
+@if (Model.Quotes.Count > 0) {
+	<table class="quotes">
+		<thead>
+			<tr>
+				<th scope="col">Insurer</th>
+				<th scope="col">Price for a year</th>
+				<th scope="col">Excess</th>
+				<th></th>
+			</tr>
+		</thead>
+		<tbody>
+			@foreach (var quote in Model.Quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue)) {
+				<tr>
+					<th scope="row">@quote.Insurer</th>
+					@if (quote.Status == QuoteStatus.Declined) {
+						<td colspan="3">No quote. @quote.DeclineReason</td>
+					} else if (quote.Status == QuoteStatus.Failed) {
+						<td colspan="3">Sorry, we couldn't get an answer.</td>
+					} else {
+						<td><strong>£@($"{quote.AnnualPremium:N2}")</strong></td>
+						<td>£@($"{quote.Excess:N2}")</td>
+						<td>
+							@if (quote.PolicyNumber is null) {
+								<form method="post" asp-controller="Payment" asp-action="Start" asp-route-id="@quote.Id">
+									<button type="submit">Buy This Policy</button>
+								</form>
+							} else {
+								<text>Policy @quote.PolicyNumber</text>
+							}
+						</td>
+					}
+				</tr>
+			}
+		</tbody>
+	</table>
+}
