@@ -94,102 +94,16 @@ handler in the endpoint. A handler for `QuotesFinished` writes the email, using 
 
 ## The Purchase Saga
 
-This replaces `PurchaseSaga`, `PaymentChecker` and `PaymentCheckWorker`. The important parts:
-
-```csharp
-// src/Cardinal.WebApp/Purchases/PurchaseSaga.cs
-using Cardinal.Messages;
-
-namespace Cardinal.WebApp.Purchases;
-
-/// <summary>Gets a customer insured once they've paid, or gives their money back.</summary>
-public class PurchaseSaga(IConfiguration configuration) : Saga<PurchaseSagaData>,
-	IAmStartedByMessages<StartPurchase>,
-	IHandleMessages<PaymentConfirmed>,
-	IHandleMessages<PaymentNotMade>,
-	IHandleMessages<PolicyActivated>,
-	IHandleMessages<PolicyActivationFailed>,
-	IHandleMessages<PaymentRefunded>,
-	IHandleTimeouts<PaymentCheckDue> {
-
-	protected override void ConfigureHowToFindSaga(SagaPropertyMapper<PurchaseSagaData> mapper)
-		=> mapper.MapSaga(saga => saga.PurchaseId)
-			.ToMessage<StartPurchase>(message => message.PurchaseId)
-			.ToMessage<PaymentConfirmed>(message => message.PurchaseId)
-			.ToMessage<PaymentNotMade>(message => message.PurchaseId)
-			.ToMessage<PolicyActivated>(message => message.PurchaseId)
-			.ToMessage<PolicyActivationFailed>(message => message.PurchaseId)
-			.ToMessage<PaymentRefunded>(message => message.PurchaseId);
-
-	public Task Handle(StartPurchase message, IMessageHandlerContext context) {
-		Data.SessionId = message.SessionId;
-		Data.Insurer = message.Insurer;
-		Data.QuoteReference = message.QuoteReference;
-		return CheckAgainLaterAsync(context);
-	}
-
-	/// <summary>The customer might have paid, and never come back to tell us.</summary>
-	public async Task Timeout(PaymentCheckDue timeout, IMessageHandlerContext context) {
-		if (Data.HasPaid) return;
-		await context.Send(new CheckPayment(Data.PurchaseId, Data.SessionId));
-		await CheckAgainLaterAsync(context);
-	}
-
-	public async Task Handle(PaymentConfirmed message, IMessageHandlerContext context) {
-		// We might have asked twice, and been told twice.
-		if (Data.HasPaid) return;
-		Data.HasPaid = true;
-		await context.Publish(new PolicyPaidFor(
-			Data.PurchaseId,
-			Data.Insurer,
-			Data.QuoteReference,
-			message.PaymentReference
-		));
-	}
-
-	public Task Handle(PaymentNotMade message, IMessageHandlerContext context) {
-		if (!Data.HasPaid) MarkAsComplete();
-		return Task.CompletedTask;
-	}
-
-	public Task Handle(PolicyActivated message, IMessageHandlerContext context) {
-		MarkAsComplete();
-		return Task.CompletedTask;
-	}
-
-	/// <summary>We've taken their money, and they're not insured. Give it back.</summary>
-	public Task Handle(PolicyActivationFailed message, IMessageHandlerContext context)
-		=> context.Send(new RefundPayment(Data.PurchaseId, Data.SessionId));
-
-	public Task Handle(PaymentRefunded message, IMessageHandlerContext context) {
-		MarkAsComplete();
-		return Task.CompletedTask;
-	}
-
-	private Task CheckAgainLaterAsync(IMessageHandlerContext context) {
-		var seconds = configuration.GetValue("Payments:CheckEverySeconds", 60);
-		return RequestTimeout<PaymentCheckDue>(context, TimeSpan.FromSeconds(seconds));
-	}
-}
-
-public class PurchaseSagaData : ContainSagaData {
-	public Guid PurchaseId { get; set; }
-	public string SessionId { get; set; } = "";
-	public string Insurer { get; set; } = "";
-	public string QuoteReference { get; set; } = "";
-	public bool HasPaid { get; set; }
-}
-
-public record PaymentCheckDue;
-```
+This replaces `PurchaseSaga`, `PaymentChecker` and `PaymentCheckWorker`. The finished code is in
+`04-nservicebus/0402-nservicebus-sagas-and-operations/code/src/Cardinal.WebApp/Purchases/`: read `PurchaseSaga.cs`,
+`UpdatePurchaseHandler.cs` and `LatePolicyHandler.cs`.
 
 - `StartPurchase` is new, and private to the web app: `StartPurchase(Guid PurchaseId, string SessionId, string Insurer,
   string QuoteReference)`.
 - `RefundPayment` has no `catch`, as in 0205. If it keeps failing, it goes to the error queue and shows up in
   ServicePulse, where a person can retry it.
-- `PolicyActivationFailed` is a business decision, so the quote service still has to publish it. After every retry has
-  failed, somebody has to decide to refund, and the error queue won't. This is still
-  open: see "Decisions" in `SKILL.md`.
+- There's no `PolicyActivationFailed`. The saga requests a timeout when it asks for the policy, and refunds the
+  customer if the timeout gets there first. See "Decisions" in `SKILL.md`.
 
 ## What Changes in the Web App
 

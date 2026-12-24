@@ -5,8 +5,9 @@ description: How to write NServiceBus code for Cardinal's chapter 4 (04-nservice
 
 # NServiceBus in Cardinal
 
-Chapter 4 starts from the finished code of `02-roll-your-own-solution/0205-sagas-and-compensating-actions` and does the
-same job with NServiceBus. The point is **how much code we can delete**, and how much more of what's left is about car
+Chapter 4 starts from the finished code of `03-observability/0301-opentelemetry-across-messages` and does the same job
+with NServiceBus. Both episodes are finished: when changing them, treat their code as the best example, ahead of the
+samples here. The point is **how much code we can delete**, and how much more of what's left is about car
 insurance. Judge every change by that. If a step adds more infrastructure code than it removes, look for a simpler way.
 
 This skill covers only what's specific to NServiceBus. Code style, pages, `{% example %}` and everything else follow
@@ -32,12 +33,10 @@ Dylan has decided these:
   RabbitMQ and Aspire sample uses PostgreSQL too.
 - **A one-second delay when a controller sends a message is fine.** Use the transactional session, so that saving and
   sending happen together. See "Sending From a Controller", below.
-
-**Still open: how the customer finds out that something failed.** Dylan will come back to this, so ask before writing
-code that depends on it. 0205's handlers catch the last exception and publish `VehicleLookupFailed`,
-`VehicleValuationFailed` or `PolicyActivationFailed`. With NServiceBus, the exception goes to the error queue and nobody
-publishes anything. For quotes, the saga's deadline covers it. For the others, we could add a deadline, or keep the
-`catch`.
+- **The customer finds out about failures from deadlines.** Handlers have no `catch`, and nobody publishes
+  `...Failed`. The web app sends itself a delayed message, or a saga requests a timeout, and stops waiting when it
+  arrives. `PolicyPaidFor.ActivateBefore` stops a late retry from activating a policy that we've refunded.
+- **ServicePulse throughout.** Don't mention ServiceInsight.
 
 ## Packages
 
@@ -165,6 +164,23 @@ Nearly all of these happened in testing. The first PostgreSQL one is from how Po
 - **Once the trial has ended, everything still works, but each endpoint logs an error at startup.** Development
   licences are free. Tell viewers. Never commit one: it goes in `%LOCALAPPDATA%\ParticularSoftware\license.xml`, or
   `PARTICULARSOFTWARE_LICENSE`.
+
+More from writing the two episodes:
+
+- **Two handlers for the same row can run at once.** SQLite hid this. Outside a saga, lock the row with `FOR UPDATE`, or
+  a round with two answers at the same moment is never finished. A saga's data is locked for us.
+- **Taking away `Retry` takes away its timeout.** `HttpClient.Timeout` covers one request. Code that polls, such as
+  `Bullfrog`, needs a `CancellationTokenSource` for the whole job.
+- **An event starts a new trace for everyone who receives it.** `SameTraceBehavior` removes the `StartNewTrace` header,
+  so that a request stays in one trace. Delayed retries and timeouts still start new ones, linked to the first.
+- **A saga's data goes when it completes.** Pages need a table of their own, and a message that arrives afterwards goes
+  to the saga's `ISagaNotFoundHandler`.
+- **A controller that calls a slow service shouldn't hold a session open.** Open one in a new scope afterwards, as
+  `PurchaseController.StartPurchase` does.
+- **NServiceBus scans every assembly in the test folder for handlers.** A test's own endpoint has to exclude the
+  services' assemblies, as `EndpointTests` does.
+- **`TestableSaga.AdvanceTime` delivers every timeout that's due**, including ones that the saga will ignore.
+- **Audit copies whole messages**, with customers' personal data in them. Say so wherever auditing is turned on.
 
 ## Not From the Showcase
 

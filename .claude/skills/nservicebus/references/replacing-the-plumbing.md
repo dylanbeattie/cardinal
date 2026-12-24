@@ -52,9 +52,17 @@ services.
 
 ## Where Episode 0301 Fits In
 
-Chapter 3 adds OpenTelemetry to the hand-written code, including passing the trace context in message headers. The
-chapter 4 brief is to start from the finished chapter 2 code. If Dylan wants chapter 3's work included, the header
-code can go as well: NServiceBus does it.
+Chapter 4 starts from 0301, so the hand-written trace headers, `MessageTracing` and `PlumbingMetrics` go too. The
+business metrics stay.
 
-By default, a published event starts a new trace, linked to the first. To see a whole quote in one trace, do what the
-showcase does, with `PublishOptions.ContinueExistingTraceOnReceive()`.
+## How It Turned Out
+
+Lines of C# in `src`, including blank ones. Count again if the code changes, because both pages show these.
+
+| | 0301 | 0401 | 0402 |
+|---|---|---|---|
+| `Cardinal.Plumbing` | 604 | 84 | 101 |
+| `Cardinal.WebApp` | 1,557 | 1,503 | 1,576 |
+| Everything | 3,112 | 2,456 | 2,563 |
+
+0402 has more code than 0401: splitting a saga into decisions and work adds classes and messages. The page says so.

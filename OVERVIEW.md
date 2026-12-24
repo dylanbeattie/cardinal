@@ -138,8 +138,9 @@ the frameworks.
 
 ### Chapter 4: NServiceBus
 
-- 0401: Messaging with NServiceBus
-- 0402: NServiceBus Sagas and Operations
+- 0401: Messaging with NServiceBus. Starts from 0301. PostgreSQL replaces SQLite; endpoints, recoverability, the
+  outbox; deadlines instead of failure messages. From here on, the tests need Docker.
+- 0402: NServiceBus Sagas and Operations. The quotes and the purchase as sagas; ServicePulse.
 
 ### Chapter 5: MassTransit
 
