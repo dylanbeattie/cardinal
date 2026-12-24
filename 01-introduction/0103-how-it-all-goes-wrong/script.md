@@ -83,13 +83,13 @@ And there he is. "Sorry, something went wrong." Let's have a look at the error d
 
 If you leave that timeout line out, by the way, `HttpClient`'s default is a hundred seconds. A minute and forty, staring at a page that isn't doing anything.
 
-But here's what bothers me about this one. The vehicle service isn't down. It had the answer! If we'd waited another three or four seconds, it would've told us all about that SEAT Ibiza. We asked a question, we got bored, and we walked off while they were still looking it up.
+Here's the problem, though - the vehicle information service isn't down. If we'd waited another three or four seconds, it would've told us all about that SEAT Ibiza. We asked a question, we got bored, and we walked off while they were still looking it up.
 
 And when something's switched off, you find out right away. Connection refused, bang, done, you can go and do something else. When something's *slow*, you can't tell. Is it going to answer in one more second? Is it never going to answer? From where we're sitting, those look exactly the same. There's no way to know, so you have to pick a number, and whatever number you pick is going to be wrong for somebody.
 
-So what does our customer do? Well, they do what everybody does. They go back, and they try again. And that sends *another* request to a service that's already struggling. Now imagine there's a thousand people doing that at the same time. The service is slow because it's busy, so everybody hits refresh, so it gets busier, so it gets slower.
+On one hand, we can always increase our own timeouts. If we're not getting responses reliably with ten seconds, make it fifteen. Still not getting replies? Twenty seconds. Twenty-five... except at some point, the customer's browser is going to get bored of waiting for *us*, and the page is going to time out... so what does our customer do? Well, they do what everybody does. They hit refresh. And that sends *another* request to a service that's already struggling. Now imagine there's a thousand people doing that at the same time. The service is slow because it's busy, so everybody hits refresh, so it gets busier, so it gets slower.
 
-And what do we know about this customer? Let's think about what's in our database... nothing. The very first thing we save is the car, and we never got the car. They came to our website, they wanted to give us money, and we've got no record that they were ever here.
+And what do we know about this customer? Well... nothing. We don't hit the database until we've got the response from the lookup, and we never got the response. A customer came to our website, they wanted to give us money, and we've got no record that they were ever here.
 
 [VISUAL: the sequence diagram from 0102. The first two request lines, with no response, and nothing on the database line]
 
