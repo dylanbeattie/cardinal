@@ -1,0 +1,60 @@
+# Replacing the Plumbing
+
+What happens to each hand-written file from 0205. Line counts are for 0205's finished code; count again before putting
+a number on a page.
+
+## What Goes
+
+| 0205 | Lines | NServiceBus |
+|---|---|---|
+| `Plumbing/Topology.cs` | 95 | The transport's routing topology, and `EnableInstallers` |
+| `Plumbing/MessageConsumer.cs` | 96 | The endpoint's message pump |
+| `Plumbing/RabbitMqMessageBus.cs`, `RabbitMqConnection.cs` | 79 | The RabbitMQ transport |
+| `Plumbing/IMessageBus.cs`, `IMessageHandler.cs`, `MessageEnvelope.cs` | 32 | `context`, `IHandleMessages<T>` and message headers |
+| `Plumbing/PlumbingExtensions.cs` | 20 | Assembly scanning |
+| `Plumbing/Retry.cs` | 46 | Recoverability, plus `HttpClient.Timeout` |
+| `Plumbing/CircuitBreaker.cs` | 67 | `OnConsecutiveFailures`, which isn't the same |
+| `Plumbing/IInbox.cs`, `WebApp/Messaging/Inbox.cs` | 29 | The outbox, which also ignores duplicates |
+| `WebApp/Messaging/OutboxMessageBus.cs`, `OutboxDispatcher.cs` | 72 | The outbox, and the transactional session for controllers |
+| `WebApp/Quotes/QuoteDeadlineWorker.cs` | 23 | A saga timeout |
+| `WebApp/Purchases/PaymentCheckWorker.cs`, `PaymentChecker.cs` | 50 | A saga timeout |
+
+That's about 600 lines. Take off the shared configuration, the database setup and the `[SendsMessages]` attribute that
+we add. Also gone: `Cardinal.Messages`' own `ICommand` and `IEvent`, the `AddMessageHandler` list in every
+`Program.cs`, the `ProcessedMessage` and `OutboxMessage` entities, and the tests for all of it.
+
+## What Changes
+
+- `Quotes/QuoteAggregator.cs` (114) and `Purchases/PurchaseSaga.cs` (130) become an NServiceBus saga each, plus
+  handlers that save data and write emails. This code is about insurance, so most of it stays in some form. Don't
+  count it as saved.
+- Handlers keep their logic, and lose their retry and error handling.
+
+## What Stays
+
+The messages, the insurers' translators, `PaymentClient` apart from its retries, the pages, SignalR, and the external
+services.
+
+## What to Tell the Viewer
+
+- **Show the deletion.** End each step by deleting the files it replaces, building, and running the tests.
+- **Go in an order that builds at every step.** Two message systems side by side is confusing, and our `IEvent` and
+  NServiceBus's have the same name. Convert messages, handlers and endpoints in one go, then retries, then the outbox.
+  Sagas are 0402.
+- The database has to change with the outbox. Do it as a step of its own, before the outbox needs it, so that viewers
+  can see which changes are only about PostgreSQL.
+- Chapter 2's ideas are all still here, under other names. Someone who built a dead letter queue in 0202 knows what the
+  error queue is for. Link back.
+- NServiceBus names its exchanges and queues differently from ours, so old queues are left behind in RabbitMQ. Aspire's
+  container starts empty every time, but mention it for real systems.
+- What got harder: fewer places for a breakpoint, a queue shared by several message types, a second database for
+  viewers to run, and a licence.
+
+## Where Episode 0301 Fits In
+
+Chapter 3 adds OpenTelemetry to the hand-written code, including passing the trace context in message headers. The
+chapter 4 brief is to start from the finished chapter 2 code. If Dylan wants chapter 3's work included, the header
+code can go as well: NServiceBus does it.
+
+By default, a published event starts a new trace, linked to the first. To see a whole quote in one trace, do what the
+showcase does, with `PublishOptions.ContinueExistingTraceOnReceive()`.
