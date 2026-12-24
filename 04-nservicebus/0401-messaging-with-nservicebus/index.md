@@ -35,7 +35,7 @@ Cardinal works. It retries, it survives a crash, it never sends an email about n
 | `IInbox`, and an outbox in the web app | Makes sure things happen once |
 | `MessageTracing`, `PlumbingMetrics` | Tells us what's going on |
 
-That's 604 lines of C#, and not one of them is about car insurance. We also have to look after them. When RabbitMQ changes, or somebody finds a bug, that's our problem.
+That's 607 lines of C#, and not one of them is about car insurance. We also have to look after them. When RabbitMQ changes, or somebody finds a bug, that's our problem.
 
 [NServiceBus](https://docs.particular.net/nservicebus/) does all of those jobs. It's a library, not a server: RabbitMQ is still there, and our messages still go through it. In this episode we'll swap our plumbing for theirs. The purchase saga stays as it is, in our own code, until 0402.
 
@@ -291,7 +291,7 @@ We could have both. A handler could catch the exception and publish `PolicyActiv
 
 NServiceBus creates its own spans, and passes the trace on in its own headers. That's why we could delete `MessageTracing`. We only have to listen:
 
-{% example code/src/Cardinal.Plumbing/TelemetryExtensions.cs lines="13-24" mark_lines="16, 19" %}
+{% example code/src/Cardinal.Plumbing/TelemetryExtensions.cs lines="14-25" mark_lines="17, 20" %}
 
 By default, though, everybody who receives an **event** starts a new trace, with a link to the old one. That makes sense if one event sets off thousands of things. For us, it cuts a customer's request into a dozen pieces. NServiceBus runs every message through a pipeline, and we can add a step of our own:
 
@@ -311,9 +311,9 @@ Here's every line of C# in `src`, including the blank ones:
 
 | | Before | After |
 |---|---|---|
-| `Cardinal.Plumbing` | 604 | 84 |
-| `Cardinal.WebApp` | 1,557 | 1,503 |
-| Everything | 3,112 | 2,456 |
+| `Cardinal.Plumbing` | 607 | 87 |
+| `Cardinal.WebApp` | 1,557 | 1,507 |
+| Everything | 3,115 | 2,463 |
 
 The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the session attribute, the locks and the deadlines took up most of the space.
 

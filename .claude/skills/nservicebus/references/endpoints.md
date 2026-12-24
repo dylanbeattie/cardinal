@@ -23,32 +23,33 @@ using Microsoft.Extensions.Hosting;
 namespace Cardinal.Plumbing;
 
 public static class EndpointExtensions {
-	public static void AddEndpoint(
-		this IHostApplicationBuilder builder,
-		string name,
-		Action<EndpointConfiguration, RoutingSettings>? customise = null
-	) {
-		var transport = new RabbitMQTransport(
-			RoutingTopology.Conventional(QueueType.Quorum),
-			builder.Configuration.GetConnectionString("rabbitmq")
-				?? throw new InvalidOperationException("Run Cardinal.AppHost, which starts RabbitMQ.")
-		);
-		// NServiceBus checks how RabbitMQ is set up. Aspire picks the port, so we have to pass it on.
-		if (builder.Configuration["RabbitMq:ManagementUrl"] is { } url) {
-			transport.ManagementApiConfiguration = new(url);
+	extension(IHostApplicationBuilder builder) {
+		public void AddEndpoint(
+			string name,
+			Action<EndpointConfiguration, RoutingSettings>? customise = null
+		) {
+			var transport = new RabbitMQTransport(
+				RoutingTopology.Conventional(QueueType.Quorum),
+				builder.Configuration.GetConnectionString("rabbitmq")
+					?? throw new InvalidOperationException("Run Cardinal.AppHost, which starts RabbitMQ.")
+			);
+			// NServiceBus checks how RabbitMQ is set up. Aspire picks the port, so we have to pass it on.
+			if (builder.Configuration["RabbitMq:ManagementUrl"] is { } url) {
+				transport.ManagementApiConfiguration = new(url);
+			}
+
+			var endpoint = new EndpointConfiguration(name);
+			var routing = endpoint.UseTransport(transport);
+			endpoint.UseSerialization<SystemJsonSerializer>();
+			endpoint.SendFailedMessagesTo("error");
+			endpoint.EnableInstallers();
+			endpoint.Recoverability()
+				.Immediate(immediate => immediate.NumberOfRetries(0))
+				.Delayed(delayed => delayed.NumberOfRetries(2).TimeIncrease(TimeSpan.FromSeconds(1)));
+
+			customise?.Invoke(endpoint, routing);
+			builder.Services.AddNServiceBusEndpoint(endpoint);
 		}
-
-		var endpoint = new EndpointConfiguration(name);
-		var routing = endpoint.UseTransport(transport);
-		endpoint.UseSerialization<SystemJsonSerializer>();
-		endpoint.SendFailedMessagesTo("error");
-		endpoint.EnableInstallers();
-		endpoint.Recoverability()
-			.Immediate(immediate => immediate.NumberOfRetries(0))
-			.Delayed(delayed => delayed.NumberOfRetries(2).TimeIncrease(TimeSpan.FromSeconds(1)));
-
-		customise?.Invoke(endpoint, routing);
-		builder.Services.AddNServiceBusEndpoint(endpoint);
 	}
 }
 ```
@@ -95,32 +96,36 @@ using NServiceBus.TransactionalSession;
 namespace Cardinal.WebApp.Messaging;
 
 public static class DatabaseExtensions {
-	/// <summary>Keeps this endpoint's sagas and outbox in PostgreSQL.</summary>
-	public static void UseDatabase(this EndpointConfiguration endpoint, NpgsqlDataSource database) {
-		var persistence = endpoint.UsePersistence<SqlPersistence>();
-		persistence.SqlDialect<SqlDialect.PostgreSql>().JsonBParameterModifier(
-			parameter => ((NpgsqlParameter) parameter).NpgsqlDbType = NpgsqlDbType.Jsonb
-		);
-		persistence.ConnectionBuilder(database.CreateConnection);
-		persistence.EnableTransactionalSession();
-		endpoint.EnableOutbox();
+	extension(EndpointConfiguration endpoint) {
+		/// <summary>Keeps this endpoint's sagas and outbox in PostgreSQL.</summary>
+		public void UseDatabase(NpgsqlDataSource database) {
+			var persistence = endpoint.UsePersistence<SqlPersistence>();
+			persistence.SqlDialect<SqlDialect.PostgreSql>().JsonBParameterModifier(
+				parameter => ((NpgsqlParameter) parameter).NpgsqlDbType = NpgsqlDbType.Jsonb
+			);
+			persistence.ConnectionBuilder(database.CreateConnection);
+			persistence.EnableTransactionalSession();
+			endpoint.EnableOutbox();
+		}
 	}
 
-	/// <summary>
-	/// While we're handling a message, uses NServiceBus's connection and transaction, so that our
-	/// changes and our messages are all saved, or none of them are.
-	/// </summary>
-	public static void AddDatabase(this IServiceCollection services, NpgsqlDataSource database)
-		=> services.AddScoped(provider => {
-			var options = new DbContextOptionsBuilder<CardinalDbContext>();
-			var session = provider.GetService<ISqlStorageSession>();
-			if (session?.Connection is null) {
-				return new CardinalDbContext(options.UseNpgsql(database).Options);
-			}
-			var db = new CardinalDbContext(options.UseNpgsql(session.Connection).Options);
-			db.Database.UseTransaction(session.Transaction);
-			return db;
-		});
+	extension(IServiceCollection services) {
+		/// <summary>
+		/// While we're handling a message, uses NServiceBus's connection and transaction, so that our
+		/// changes and our messages are all saved, or none of them are.
+		/// </summary>
+		public void AddDatabase(NpgsqlDataSource database)
+			=> services.AddScoped(provider => {
+				var options = new DbContextOptionsBuilder<CardinalDbContext>();
+				var session = provider.GetService<ISqlStorageSession>();
+				if (session?.Connection is null) {
+					return new CardinalDbContext(options.UseNpgsql(database).Options);
+				}
+				var db = new CardinalDbContext(options.UseNpgsql(session.Connection).Options);
+				db.Database.UseTransaction(session.Transaction);
+				return db;
+			});
+	}
 }
 ```
 
@@ -255,20 +260,22 @@ Each endpoint also has to send its data there. This is the showcase's `ConnectTo
 namespace Cardinal.Plumbing;
 
 public static class PlatformExtensions {
-	/// <summary>Tells ServicePulse what this endpoint is doing.</summary>
-	public static void UseServicePlatform(this EndpointConfiguration endpoint)
-		=> endpoint.ConnectToServicePlatform(new() {
-			ErrorQueue = "error",
-			Heartbeats = new() { Enabled = true, HeartbeatsQueue = "Particular.ServiceControl" },
-			CustomChecks = new() { Enabled = true, CustomChecksQueue = "Particular.ServiceControl" },
-			MessageAudit = new() { Enabled = true, AuditQueue = "audit" },
-			SagaAudit = new() { Enabled = true, SagaAuditQueue = "audit" },
-			Metrics = new() {
-				Enabled = true,
-				MetricsQueue = "Particular.Monitoring",
-				Interval = TimeSpan.FromSeconds(1)
-			}
-		});
+	extension(EndpointConfiguration endpoint) {
+		/// <summary>Tells ServicePulse what this endpoint is doing.</summary>
+		public void UseServicePlatform()
+			=> endpoint.ConnectToServicePlatform(new() {
+				ErrorQueue = "error",
+				Heartbeats = new() { Enabled = true, HeartbeatsQueue = "Particular.ServiceControl" },
+				CustomChecks = new() { Enabled = true, CustomChecksQueue = "Particular.ServiceControl" },
+				MessageAudit = new() { Enabled = true, AuditQueue = "audit" },
+				SagaAudit = new() { Enabled = true, SagaAuditQueue = "audit" },
+				Metrics = new() {
+					Enabled = true,
+					MetricsQueue = "Particular.Monitoring",
+					Interval = TimeSpan.FromSeconds(1)
+				}
+			});
+	}
 }
 ```
 

@@ -76,7 +76,7 @@ An envelope knows the name of its message, but not its C# type. So in `Topology`
 
 And we need to be able to ask for the RabbitMQ bus itself, in `PlumbingExtensions`:
 
-{% example code/src/Cardinal.Plumbing/PlumbingExtensions.cs lines="6-10" mark_lines="9-10" %}
+{% example code/src/Cardinal.Plumbing/PlumbingExtensions.cs lines="7-12" mark_lines="10-12" %}
 
 ### Save the Message
 

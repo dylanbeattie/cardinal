@@ -43,13 +43,15 @@ dotnet new aspire-apphost -o src/Cardinal.AppHost
 dotnet sln add src/Cardinal.AppHost
 ```
 
+At the time of writing, Aspire brings in a version of `YamlDotNet` with a known vulnerability, and we get a warning every time we build. Ask for a newer version ourselves, and we'll get that one instead:
+
+```powershell
+dotnet add src/Cardinal.AppHost package YamlDotNet
+```
+
 Change the target framework to `net11.0`, to match everything else:
 
 {% example code/src/Cardinal.AppHost/Cardinal.AppHost.csproj exclude_lines="13" %}
-
-{: .note }
-
-At the time of writing, this package brings in a version of `YamlDotNet` with a known vulnerability, so we'll see a warning when we build. The AppHost only runs on our own computers, and we never give it any YAML, but look out for an update.
 
 Aspire will run the external services from the same container images that Docker Compose has been using. Stop the old ones, and make sure the images are up to date. In `external-services/code`:
 
@@ -233,12 +235,16 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Cardinal.Plumbing;
 
 public static class PlumbingExtensions {
-	public static IServiceCollection AddMessaging(this IServiceCollection services)
-		=> services
-			.AddSingleton<RabbitMqConnection>()
-			.AddSingleton<IMessageBus, RabbitMqMessageBus>();
+	extension(IServiceCollection services) {
+		public IServiceCollection AddMessaging()
+			=> services
+				.AddSingleton<RabbitMqConnection>()
+				.AddSingleton<IMessageBus, RabbitMqMessageBus>();
+	}
 }
 ```
+
+The `extension` block says which type we're extending. Everything inside it is an extension method, so we don't have to repeat `this IServiceCollection services` for each one.
 
 {: .talk }
 
@@ -270,9 +276,9 @@ If the handler throws an exception, we put the message back in the queue, and tr
 
 What happens to a message that we can never handle, because there's a bug in our code or something wrong with the message? Follow it through `ReceiveAsync`. We'll fix this in 0204.
 
-Add a method to `PlumbingExtensions` that connects a message to its handler:
+Add a method to the `extension` block in `PlumbingExtensions` that connects a message to its handler:
 
-{% example code/src/Cardinal.Plumbing/PlumbingExtensions.cs lines="11-18" %}
+{% example code/src/Cardinal.Plumbing/PlumbingExtensions.cs lines="12-17" %}
 
 ## Step 7: The Vehicle Service
 

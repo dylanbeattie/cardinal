@@ -167,7 +167,7 @@ There are three kinds:
 
 The extra values, such as `queue` and `error_type`, are **tags**. We can use them to split a metric up, or filter it.
 
-{% example code/src/Cardinal.Plumbing/PlumbingExtensions.cs lines="6-11" mark_lines="8" %}
+{% example code/src/Cardinal.Plumbing/PlumbingExtensions.cs lines="7-13" mark_lines="9" %}
 
 {% example code/src/Cardinal.Plumbing/Retry.cs lines="10-14, 43-45" mark_lines="10-14, 44" %}
 

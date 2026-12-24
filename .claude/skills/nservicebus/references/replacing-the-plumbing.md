@@ -61,8 +61,8 @@ Lines of C# in `src`, including blank ones. Count again if the code changes, bec
 
 | | 0301 | 0401 | 0402 |
 |---|---|---|---|
-| `Cardinal.Plumbing` | 604 | 84 | 101 |
-| `Cardinal.WebApp` | 1,557 | 1,503 | 1,576 |
-| Everything | 3,112 | 2,456 | 2,563 |
+| `Cardinal.Plumbing` | 607 | 87 | 106 |
+| `Cardinal.WebApp` | 1,557 | 1,507 | 1,582 |
+| Everything | 3,115 | 2,463 | 2,574 |
 
 0402 has more code than 0401: splitting a saga into decisions and work adds classes and messages. The page says so.

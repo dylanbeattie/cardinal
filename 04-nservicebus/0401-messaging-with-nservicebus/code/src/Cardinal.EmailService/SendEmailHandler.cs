@@ -16,7 +16,7 @@ public class SendEmailHandler(IConfiguration configuration) : IHandleMessages<Se
 		message.From.Add(new MailboxAddress("Cardinal", configuration["Mail:From"]!));
 		message.To.Add(MailboxAddress.Parse(command.To));
 
-		using var client = new SmtpClient();
+		await using var client = new SmtpClient();
 		await client.ConnectAsync(
 			configuration["Mail:Host"]!,
 			configuration.GetValue<int>("Mail:Port"),
