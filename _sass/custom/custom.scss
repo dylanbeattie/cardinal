@@ -135,7 +135,14 @@ div.draft {
 	}
 }
 
+a.site-title, a.site-title:hover {
+	font-size: 0 !important;
+	background-image: url(/images/cardinal-logotype.svg);
+	background-size: auto 3rem;
+	background-repeat: no-repeat;
+	background-position: 1rem center;
+}
+
 body.draft main {
 	background-image: url(/images/draft-stamp.svg);
-
 }
