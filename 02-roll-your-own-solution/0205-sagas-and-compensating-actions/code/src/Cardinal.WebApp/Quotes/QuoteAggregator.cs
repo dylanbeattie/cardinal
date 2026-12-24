@@ -14,7 +14,9 @@ public class QuoteAggregator(CardinalDbContext db, IMessageBus bus, IConfigurati
 		Action<Quote> update,
 		CancellationToken cancel
 	) {
-		var round = await db.QuoteRounds.FindAsync([roundId], cancel);
+		// Two insurers can answer at the same moment. If neither can see the other's answer, neither
+		// of them is the last one, and we wait until the deadline.
+		var round = await db.LockRoundAsync(roundId, cancel);
 		if (round is null) return;
 
 		// The same answer, in a different message. That happens if a quote service handles the same

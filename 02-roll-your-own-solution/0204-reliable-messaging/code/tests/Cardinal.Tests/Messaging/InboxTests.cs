@@ -2,6 +2,7 @@ using Cardinal.Messages;
 using Cardinal.Plumbing;
 using Cardinal.WebApp.Data;
 using Cardinal.WebApp.Messaging;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Cardinal.Tests.Messaging;
@@ -51,6 +52,23 @@ public sealed class InboxTests : IDisposable {
 		message.Type.ShouldBe("SendEmail");
 		message.IsEvent.ShouldBeFalse();
 		message.Body.ShouldContain("alex@example.com");
+	}
+
+	[Fact]
+	public async Task If_two_copies_arrive_at_once_only_one_is_saved() {
+		_ = app.Services; // starts the app, so that they both use the same one
+		// Neither carries on until both have started, so neither knows about the other.
+		using var bothStarted = new Barrier(2);
+		void AddMessage(CardinalDbContext db) {
+			bothStarted.SignalAndWait(TimeSpan.FromSeconds(10)).ShouldBeTrue();
+			new OutboxMessageBus(db).SendAsync(new SendEmail("alex@example.com", "Hello", "Hello"));
+		}
+
+		var copies = new[] { Task.Run(() => Handle(AddMessage)), Task.Run(() => Handle(AddMessage)) };
+		await Should.ThrowAsync<DbUpdateException>(() => Task.WhenAll(copies));
+
+		copies.Count(copy => copy.IsCompletedSuccessfully).ShouldBe(1);
+		app.Query(db => db.OutboxMessages.Count()).ShouldBe(1);
 	}
 
 	private async Task Handle(Action<CardinalDbContext> action) {

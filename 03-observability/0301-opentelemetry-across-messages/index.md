@@ -101,8 +101,6 @@ In the web app, that's too late. The customer's request puts the message in the 
 
 {% example code/src/Cardinal.WebApp/Messaging/OutboxDispatcher.cs lines="36-46" mark_lines="38-44" %}
 
-There's a new column, so delete `cardinal.db`.
-
 {: .note }
 
 `RabbitMQ.Client` can add these headers for us. It has a source of its own, called `RabbitMQ.Client.Publisher`. But it does it at the moment we send, so it has exactly this problem. Everything from the web app would belong to the dispatcher.
@@ -201,7 +199,7 @@ There's one line for each, wherever the thing happens. In `QuoteController`, whe
 
 In `QuoteAggregator`, when an insurer answers:
 
-{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="5, 11-16, 39-42" mark_lines="5, 11-16, 42" %}
+{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="5, 11-16, 41-44" mark_lines="5, 11-16, 44" %}
 
 That's not how long the insurer's API took. It's the time from the customer's click until we have an answer, including the outbox, the queue, our retries and Bullfrog's polling. If we're the slow ones, it's in there.
 
@@ -261,7 +259,7 @@ There are lots of choices, and they nearly all understand OpenTelemetry. We'll u
 
 In the AppHost, every project now needs one more setting, and we've already got eight copies of the same three lines. So first, tidy up:
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="1-4, 19-32, 41-72" mark_lines="1-2, 21, 23-27, 41-56, 60-63, 65-72" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="1-4, 19-35, 44-75" mark_lines="1-2, 22, 24, 27-30, 44-59, 63-64, 66, 68-75" %}
 
 {% example code/src/Cardinal.AppHost/appsettings.json lines="1-3" mark_lines="2" %}
 

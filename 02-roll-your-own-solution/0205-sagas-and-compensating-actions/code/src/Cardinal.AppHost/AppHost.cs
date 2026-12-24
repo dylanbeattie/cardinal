@@ -14,6 +14,7 @@ builder.AddContainer("mailpit", "axllent/mailpit", "v1.35.1")
 	.WithEndpoint(port: 1025, targetPort: 1025, name: "smtp");
 
 var rabbitmq = builder.AddRabbitMQ("rabbitmq").WithManagementPlugin();
+var cardinal = builder.AddPostgres("postgres").AddDatabase("cardinal");
 
 builder.AddDotnetProject(
 	"webapp",
@@ -21,7 +22,9 @@ builder.AddDotnetProject(
 	options => options.LaunchProfileName = "http"
 )
 	.WithReference(rabbitmq)
-	.WaitFor(rabbitmq);
+	.WithReference(cardinal)
+	.WaitFor(rabbitmq)
+	.WaitFor(cardinal);
 
 builder.AddDotnetProject("vehicle-service", "../Cardinal.VehicleService")
 	.WithReplicas(3)

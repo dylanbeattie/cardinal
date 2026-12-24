@@ -17,10 +17,13 @@ builder.AddContainer("mailpit", "axllent/mailpit", "v1.35.1")
 	.WithEndpoint(port: 1025, targetPort: 1025, name: "smtp");
 
 var rabbitmq = builder.AddRabbitMQ("rabbitmq").WithManagementPlugin();
+var cardinal = builder.AddPostgres("postgres").AddDatabase("cardinal");
 
 var grafana = builder.Configuration.GetValue("Grafana", false) ? AddGrafana() : null;
 
-AddService("webapp", "../Cardinal.WebApp", launchProfile: "http");
+AddService("webapp", "../Cardinal.WebApp", launchProfile: "http")
+	.WithReference(cardinal)
+	.WaitFor(cardinal);
 AddService("vehicle-service", "../Cardinal.VehicleService").WithReplicas(3);
 AddService("valuation-service", "../Cardinal.ValuationService");
 AddService("email-service", "../Cardinal.EmailService");

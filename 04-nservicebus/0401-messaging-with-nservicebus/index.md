@@ -39,42 +39,9 @@ That's 607 lines of C#, and not one of them is about car insurance. We also have
 
 [NServiceBus](https://docs.particular.net/nservicebus/) does all of those jobs. It's a library, not a server: RabbitMQ is still there, and our messages still go through it. In this episode we'll swap our plumbing for theirs. The purchase saga stays as it is, in our own code, until 0402.
 
-## Step 1: A Bigger Database
+## Step 1: The Messages
 
-NServiceBus keeps its outbox in our database, in the same transaction as our own changes. That's the same idea as ours, and it has the same requirement: it has to be able to use our database. It doesn't support SQLite. It does support PostgreSQL, so that's what we'll use.
-
-This change has nothing to do with messages, so we'll do it first, on its own:
-
-```powershell
-dotnet remove src/Cardinal.WebApp package Microsoft.EntityFrameworkCore.Sqlite
-dotnet add src/Cardinal.WebApp package Npgsql.EntityFrameworkCore.PostgreSQL
-dotnet add src/Cardinal.AppHost package Aspire.Hosting.PostgreSQL
-```
-
-Aspire runs it in a container, and gives the web app its address:
-
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="19-26" mark_lines="20, 24-26" %}
-
-In the web app's `Program.cs`, change `UseSqlite` to `UseNpgsql`. We'll change this again later:
-
-```csharp
-builder.Services.AddDbContext<CardinalDbContext>((services, options)
-	=> options.UseNpgsql(
-		services.GetRequiredService<IConfiguration>().GetConnectionString("cardinal")
-	));
-```
-
-Then delete `ConnectionStrings` from the web app's `appsettings.json`, the database from its `.gitignore`, and any `cardinal.db` that's still lying around.
-
-Run it. It's still our own plumbing, and it still works.
-
-{: .note }
-
-Aspire's PostgreSQL starts empty every time, so there's no old data to worry about. A real database would need its data moved.
-
-## Step 2: The Messages
-
-From here until the end of Step 5, the solution won't build. We could run two messaging systems side by side, and move one message at a time. In a real system, that's what we'd do. Here, it's quicker to jump.
+From here until the end of Step 4, the solution won't build. We could run two messaging systems side by side, and move one message at a time. In a real system, that's what we'd do. Here, it's quicker to jump.
 
 `Cardinal.Messages` needs one small package, with nothing in it but interfaces:
 
@@ -98,7 +65,7 @@ That needs one more change. Once we've stopped waiting for a policy, we'll give 
 
 {% example code/src/Cardinal.Messages/PurchaseMessages.cs lines="15-28" mark_lines="17-19, 24-25" %}
 
-## Step 3: An Endpoint
+## Step 2: An Endpoint
 
 ```powershell
 dotnet remove src/Cardinal.Plumbing package RabbitMQ.Client
@@ -135,7 +102,7 @@ And this is its handler:
 
 In our version, every kind of message had a queue of its own. Now every kind of message that a service handles shares one. What happens to the quick messages if somebody sends ten thousand slow ones? When would you split a service into two endpoints?
 
-## Step 4: The Other Services
+## Step 3: The Other Services
 
 The valuation service, the email service and the payment gateway change in the same way. Each gets shorter:
 
@@ -163,7 +130,7 @@ The other handler activates a policy. Here's where we check that it's not too la
 
 This message might be late because our service was switched off for an hour, or because somebody found it in the error queue and sent it again. We don't need to know which.
 
-## Step 5: The Web App
+## Step 4: The Web App
 
 The web app is the only endpoint with a database, so it's the only one that can have an outbox. The others don't need one. What they do is safe to do twice.
 
@@ -173,6 +140,8 @@ dotnet add src/Cardinal.WebApp package NServiceBus.Persistence.Sql.Transactional
 ```
 
 {% example code/src/Cardinal.WebApp/Messaging/DatabaseExtensions.cs %}
+
+NServiceBus keeps its outbox in our database, in the same transaction as our own changes. That's the same idea as ours, so it has the same requirement: it has to be able to use our database. It doesn't support SQLite, but it does support PostgreSQL, and we've been using that since 0204.
 
 `UseDatabase` turns on the outbox. When a handler runs, NServiceBus opens a connection and starts a transaction. Anything we send is saved in that transaction, and only goes to RabbitMQ once it's been committed. NServiceBus also saves the ID of the message we're handling, so if it turns up again, it's ignored. That's our outbox and our inbox, in one line.
 
@@ -222,15 +191,13 @@ There's a price for all of this. `Commit` sends a message through RabbitMQ to th
 
 {% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="157-162, 184-191, 209-215" mark_lines="158, 160-161, 188, 191, 210-213" %}
 
-Two insurers can answer at the same moment, and NServiceBus handles several messages at once. Each handler has its own transaction, and can't see what the other hasn't committed yet. So each might count two answers out of three, and decide that it's not the last. Then nobody sends the email.
+The aggregator has a `context` now, like every handler. It still locks the round, for the same reason as in 0204. NServiceBus handles several messages at once too, and each has its own transaction:
 
-With SQLite, only one thing could write at a time, so this couldn't happen. PostgreSQL is better than that, so we have to say when we want to wait. `FOR UPDATE` locks a row until the end of the transaction:
+{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="9-77" mark_lines="19, 21, 23, 46, 48, 52-58, 61-63, 65-67, 69-76" %}
 
-{% example code/src/Cardinal.WebApp/Data/CardinalDbContext.cs lines="5, 10-26" mark_lines="11-17, 19-25" %}
+`Cover` needs a lock too, and that's new. When a customer clicks twice, we used to let the second click fail, catch the exception, and carry on. But `[SendsMessages]` has put the whole action in a transaction. In PostgreSQL, once anything fails, that's the end of the transaction, and we can't carry on. So the second click waits for the first:
 
-{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="9-77" mark_lines="19, 21-24, 46, 48, 52-58, 61-63, 65-67, 69-76" %}
-
-`Cover` locks the request for another reason. When a customer clicks twice, we used to let the second click fail, catch the exception, and carry on. In PostgreSQL, once anything fails, that's the end of the transaction. We can't carry on. So the second click waits for the first.
+{% example code/src/Cardinal.WebApp/Data/CardinalDbContext.cs lines="11-17" mark_lines="11-17" %}
 
 There's no `QuoteFailed` any more, so a round only knows how many insurers never answered:
 
@@ -252,7 +219,7 @@ That's still a guess. What if the insurer activates the policy, and its reply ta
 
 `PaymentChecker` isn't in a handler or a controller, so it uses `IMessageSession`, which sends a message at once. That's all right here. If saving fails, we ask about the payment twice, and that does no harm.
 
-## Step 6: Delete the Plumbing
+## Step 5: Delete the Plumbing
 
 This is the good part. Delete all of these:
 
@@ -269,7 +236,7 @@ Open RabbitMQ's management page. There are eight queues for our eight endpoints,
 
 Once the trial has ended, each program logs an error about a licence when it starts. Everything still works. See [Licensing](#what-it-costs), below.
 
-## Step 7: Break It
+## Step 6: Break It
 
 Go to Aardvark's failure dashboard, at `http://localhost:5238/failures`, set server errors to 100%, and get some quotes.
 
@@ -287,7 +254,7 @@ These used to be faster. When every try failed, our own version told the custome
 
 We could have both. A handler could catch the exception and publish `PolicyActivationFailed`, like it used to. NServiceBus also lets us run some code when a message goes to the error queue. Which failures are worth it?
 
-## Step 8: Watch It
+## Step 7: Watch It
 
 NServiceBus creates its own spans, and passes the trace on in its own headers. That's why we could delete `MessageTracing`. We only have to listen:
 
@@ -312,8 +279,8 @@ Here's every line of C# in `src`, including the blank ones:
 | | Before | After |
 |---|---|---|
 | `Cardinal.Plumbing` | 607 | 87 |
-| `Cardinal.WebApp` | 1,557 | 1,507 |
-| Everything | 3,115 | 2,463 |
+| `Cardinal.WebApp` | 1,567 | 1,507 |
+| Everything | 3,128 | 2,463 |
 
 The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the session attribute, the locks and the deadlines took up most of the space.
 
@@ -343,11 +310,7 @@ The tests for our plumbing have gone, along with the plumbing. Testing NServiceB
 
 {% example code/tests/Cardinal.Tests/Services/InsurerTests.cs lines="198-225" %}
 
-The web app's tests need a real PostgreSQL now, in a container, so Docker has to be running. Each test has its own database. That's what makes this one possible. If we take away `FOR UPDATE`, it fails:
-
-{% example code/tests/Cardinal.Tests/Quotes/QuoteAggregatorTests.cs lines="41-52" %}
-
-What we do have to test is that we've plugged everything in properly. These use a real RabbitMQ:
+The web app's tests still use a real PostgreSQL. What we do have to test is that we've plugged everything in properly. These use a real RabbitMQ:
 
 {% example code/tests/Cardinal.Tests/Messaging/EndpointTests.cs lines="22-63" %}
 

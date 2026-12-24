@@ -31,8 +31,8 @@ builder.Services.AddMessageHandler<QuotesChanged, QuotesChangedHandler>();
 builder.Services.AddScoped<QuoteAggregator>();
 builder.Services.AddHostedService<QuoteDeadlineWorker>();
 builder.Services.AddDbContext<CardinalDbContext>((services, options)
-	=> options.UseSqlite(
-		services.GetRequiredService<IConfiguration>().GetConnectionString("Cardinal")
+	=> options.UseNpgsql(
+		services.GetRequiredService<IConfiguration>().GetConnectionString("cardinal")
 	));
 #if DEBUG
 if (builder.Environment.IsDevelopment()) builder.Services.AddSassCompiler();

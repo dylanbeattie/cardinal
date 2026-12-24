@@ -29,8 +29,8 @@ what comes back.
 
 Dylan has decided these:
 
-- **PostgreSQL replaces SQLite in the web app.** NServiceBus's SQL persistence doesn't support SQLite. Particular's own
-  RabbitMQ and Aspire sample uses PostgreSQL too.
+- **The web app uses PostgreSQL, from 0204 onwards.** 0202 and 0203 use a SQLite file, which NServiceBus's SQL
+  persistence doesn't support. Particular's own RabbitMQ and Aspire sample uses PostgreSQL too.
 - **A one-second delay when a controller sends a message is fine.** Use the transactional session, so that saving and
   sending happen together. See "Sending From a Controller", below.
 - **The customer finds out about failures from deadlines.** Handlers have no `catch`, and nobody publishes
@@ -167,7 +167,7 @@ Nearly all of these happened in testing. The first PostgreSQL one is from how Po
 
 More from writing the two episodes:
 
-- **Two handlers for the same row can run at once.** SQLite hid this. Outside a saga, lock the row with `FOR UPDATE`, or
+- **Two handlers for the same row can run at once.** 0204 explains this. Outside a saga, lock the row with `FOR UPDATE`, or
   a round with two answers at the same moment is never finished. A saga's data is locked for us.
 - **Taking away `Retry` takes away its timeout.** `HttpClient.Timeout` covers one request. Code that polls, such as
   `Bullfrog`, needs a `CancellationTokenSource` for the whole job.

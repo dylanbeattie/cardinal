@@ -1,5 +1,6 @@
 using Cardinal.Messages;
 using Cardinal.Plumbing;
+using Cardinal.Tests.Containers;
 using Cardinal.WebApp.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -8,7 +9,6 @@ using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -23,18 +23,10 @@ internal sealed class CardinalApp : WebApplicationFactory<Program> {
 	public FakeExternalServices External { get; } = new();
 	public FakeMessageBus Bus { get; } = new();
 
-	// Tests use a database in memory, which vanishes when its last connection closes, so we hold one
-	// open.
-	private readonly SqliteConnection connection = new(
-		$"Data Source={Guid.NewGuid()};Mode=Memory;Cache=Shared"
-	);
-
-	public CardinalApp() => connection.Open();
-
 	protected override void ConfigureWebHost(IWebHostBuilder builder) {
 		// Not Development, which would start the Sass compiler for every test.
 		builder.UseEnvironment("Production");
-		builder.UseSetting("ConnectionStrings:Cardinal", connection.ConnectionString);
+		builder.UseSetting("ConnectionStrings:cardinal", PostgresFixture.NewDatabase());
 		builder.ConfigureLogging(logging => logging.ClearProviders());
 		builder.ConfigureTestServices(services => {
 			services.AddSingleton<IMessageBus>(Bus);
@@ -76,12 +68,16 @@ internal sealed class CardinalApp : WebApplicationFactory<Program> {
 		return query(scope.ServiceProvider.GetRequiredService<CardinalDbContext>());
 	}
 
-	/// <summary>Gives the app a message, as if it had come from RabbitMQ.</summary>
+	/// <summary>
+	/// Gives the app a message, in a transaction, as if it had come from RabbitMQ.
+	/// </summary>
 	public async Task Receive<T>(T message) {
+		var cancel = TestContext.Current.CancellationToken;
 		await using var scope = Services.CreateAsyncScope();
+		var handler = scope.ServiceProvider.GetRequiredService<IMessageHandler<T>>();
 		await scope.ServiceProvider
-			.GetRequiredService<IMessageHandler<T>>()
-			.HandleAsync(message, TestContext.Current.CancellationToken);
+			.GetRequiredService<IInbox>()
+			.HandleOnceAsync(Guid.NewGuid(), () => handler.HandleAsync(message, cancel), cancel);
 	}
 
 	/// <summary>Saves a customer who's filled in every page and is ready to ask for quotes.</summary>
@@ -155,9 +151,4 @@ internal sealed class CardinalApp : WebApplicationFactory<Program> {
 		=> Query(
 			db => db.Quotes.AsNoTracking().Where(quote => quote.QuoteRequestId == requestId).ToList()
 		);
-
-	protected override void Dispose(bool disposing) {
-		base.Dispose(disposing);
-		connection.Dispose();
-	}
 }

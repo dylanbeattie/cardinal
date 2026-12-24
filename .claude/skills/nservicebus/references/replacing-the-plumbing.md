@@ -41,8 +41,8 @@ services.
 - **Go in an order that builds at every step.** Two message systems side by side is confusing, and our `IEvent` and
   NServiceBus's have the same name. Convert messages, handlers and endpoints in one go, then retries, then the outbox.
   Sagas are 0402.
-- The database has to change with the outbox. Do it as a step of its own, before the outbox needs it, so that viewers
-  can see which changes are only about PostgreSQL.
+- PostgreSQL is already there: 0204 brought it in, along with `LockRoundAsync`. The outbox needs nothing new from the
+  database except NServiceBus's own tables.
 - Chapter 2's ideas are all still here, under other names. Someone who built a dead letter queue in 0202 knows what the
   error queue is for. Link back.
 - NServiceBus names its exchanges and queues differently from ours, so old queues are left behind in RabbitMQ. Aspire's
@@ -62,7 +62,7 @@ Lines of C# in `src`, including blank ones. Count again if the code changes, bec
 | | 0301 | 0401 | 0402 |
 |---|---|---|---|
 | `Cardinal.Plumbing` | 607 | 87 | 106 |
-| `Cardinal.WebApp` | 1,557 | 1,507 | 1,582 |
-| Everything | 3,115 | 2,463 | 2,574 |
+| `Cardinal.WebApp` | 1,567 | 1,507 | 1,582 |
+| Everything | 3,128 | 2,463 | 2,574 |
 
 0402 has more code than 0401: splitting a saga into decisions and work adds classes and messages. The page says so.

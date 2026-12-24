@@ -28,6 +28,19 @@ public sealed class QuoteAggregatorTests : IDisposable {
 	}
 
 	[Fact]
+	public async Task If_every_answer_arrives_at_once_the_customer_still_gets_one_email() {
+		var round = app.SaveRound();
+
+		await Task.WhenAll(
+			app.Receive(new QuoteReceived(round.Id, "Aardvark", "AQ-1", 207.52m, 250)),
+			app.Receive(new QuoteReceived(round.Id, "Bullfrog", "BF1", 161.19m, 300)),
+			app.Receive(new QuoteDeclined(round.Id, "Capybara", "Too young."))
+		);
+
+		app.Bus.Emails.ShouldHaveSingleItem();
+	}
+
+	[Fact]
 	public async Task At_the_deadline_the_customer_gets_what_weve_got() {
 		var round = app.SaveRound(round => round.Deadline = DateTime.UtcNow.AddSeconds(-1));
 		await app.Receive(new QuoteReceived(round.Id, "Aardvark", "AQ-1", 207.52m, 250));

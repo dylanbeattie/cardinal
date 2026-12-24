@@ -128,7 +128,8 @@ the frameworks.
   events; competing consumers. From here on, Aspire runs Mailpit and the external services too.
 - 0203: Publish/Subscribe and Scatter-Gather. One subscriber per underwriter (Aardvark, Bullfrog, Capybara);
   message translators; aggregator; live updates with SignalR; Retrieve my Quotes.
-- 0204: Reliable Messaging. Idempotent consumer, transactional outbox, dead-letter queues, circuit breaker.
+- 0204: Reliable Messaging. PostgreSQL replaces SQLite; transactional outbox, idempotent consumer, dead-letter
+  queues, circuit breaker.
 - 0205: Sagas and Compensating Actions. The payment workflow; timeouts; refunds when activation fails.
 
 ### Chapter 3: Observability
@@ -138,8 +139,8 @@ the frameworks.
 
 ### Chapter 4: NServiceBus
 
-- 0401: Messaging with NServiceBus. Starts from 0301. PostgreSQL replaces SQLite; endpoints, recoverability, the
-  outbox; deadlines instead of failure messages. From here on, the tests need Docker.
+- 0401: Messaging with NServiceBus. Starts from 0301. Endpoints, recoverability, the outbox; deadlines instead of
+  failure messages.
 - 0402: NServiceBus Sagas and Operations. The quotes and the purchase as sagas; ServicePulse.
 
 ### Chapter 5: MassTransit

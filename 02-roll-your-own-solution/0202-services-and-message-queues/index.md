@@ -111,7 +111,7 @@ cardinal.db*
 
 {: .warning }
 
-`EnsureCreated` creates the database if it isn't there, but never changes one that is. We'll be adding columns, in this episode and the next three. Whenever `QuoteRequest` changes, stop Cardinal and delete `cardinal.db` from `src/Cardinal.WebApp`. A real system would use [migrations](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/).
+`EnsureCreated` creates the database if it isn't there, but never changes one that is. We'll be adding columns, in this episode and the next. Whenever `QuoteRequest` changes, stop Cardinal and delete `cardinal.db` from `src/Cardinal.WebApp`. A real system would use [migrations](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/).
 
 ## Step 3: Meet RabbitMQ
 

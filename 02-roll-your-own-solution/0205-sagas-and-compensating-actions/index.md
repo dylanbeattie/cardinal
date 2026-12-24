@@ -141,7 +141,7 @@ Neither of them catches exceptions, unlike all our other services. There's no `R
 
 {% example code/src/Cardinal.PaymentGateway/appsettings.json %}
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="39-41" mark_lines="39-41" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="42-44" mark_lines="42-44" %}
 
 ## Step 4: The Saga's Memory
 
@@ -217,7 +217,7 @@ Now we can delete:
 
 The web app doesn't know any insurer's password any more.
 
-Delete `cardinal.db`, and run it. Buy a policy. Then try the first problem again: go to Aardvark's payment page, set its server errors to 100%, and confirm. "Setting up your policy", then "You're not insured", and we've refunded your payment. There's an email about it too.
+Run it, and buy a policy. Then try the first problem again: go to Aardvark's payment page, set its server errors to 100%, and confirm. "Setting up your policy", then "You're not insured", and we've refunded your payment. There's an email about it too.
 
 That isn't what the customer wanted. But they know where they stand, and they've got their money.
 
@@ -237,7 +237,7 @@ This is where `NextCheckAt` comes in. It's the same idea as the deadline for quo
 
 {% example code/src/Cardinal.WebApp/Program.cs lines="39-40" mark_lines="39-40" %}
 
-{% example code/src/Cardinal.WebApp/appsettings.json lines="17-21" mark_lines="19-20" %}
+{% example code/src/Cardinal.WebApp/appsettings.json lines="14-18" mark_lines="16-17" %}
 
 There's a difference, though. When a quote is late, we give up. Here, we don't: we ask again. Giving up would be dangerous. If we decided that a purchase was cancelled, and the payment page was still open, the customer could pay for something we'd forgotten about.
 
@@ -272,7 +272,7 @@ What do we do with the exception? Nothing new:
 
 {: .talk }
 
-SQLite only lets one connection write at a time, and our inbox starts its transaction before it reads anything, so two of our messages can't actually collide. Why bother with `Version`? What would change if we moved to SQL Server or PostgreSQL?
+In 0204 we had the same kind of problem, and we locked the row, so the second message waited for the first. Here, they both carry on, and one of them fails. Could we have used `FOR UPDATE` here, and `Version` there? When is it better to wait, and when is it better to try again?
 
 ## Where We've Got To
 

@@ -143,9 +143,8 @@ public class QuotesSagaTests {
    }
    ```
 
-3. **Use PostgreSQL.** SQLite in memory isn't the database we're running any more. Start one container for all the tests
-   with Testcontainers, and give each test its own database. This makes the tests slower and means they all need Docker.
-   Measure it, and tell Dylan.
+3. **Use PostgreSQL.** The tests already do, from 0204: `PostgresFixture` starts one container for all of them, and gives
+   each test its own database.
 
 `Receive` gets a handler from the service collection, which no longer works: use
 `ActivatorUtilities.CreateInstance<THandler>(services)` and a `TestableMessageHandlerContext`.

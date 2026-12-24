@@ -12,6 +12,7 @@ Messages get lost, duplicated and stuck. We fix each of these by hand, then coun
 
 ## What We'll Cover
 
+- Moving to PostgreSQL, and why our database has to be ready for more than one thing at once
 - The transactional outbox: saving state and sending messages without losing either
 - At-least-once delivery, and why it means duplicates
 - The idempotent consumer: handling the same message twice, safely
@@ -45,7 +46,41 @@ We'll choose at least once, then make sure that a repeated message does no harm.
 
 Which of Cardinal's messages could we afford to lose? Which could we afford to handle twice?
 
-## Step 1: The Outbox
+## Step 1: A Bigger Database
+
+Nearly everything in this episode depends on our database. We're going to use transactions much more, and there'll be more programs, handlers and background workers all wanting to use it at once.
+
+SQLite has been a good choice so far, because there's nothing to install. But it's one file, on one computer, and only one thing can write to it at a time. Everybody else waits. We could never run a second copy of the web app on another server. And one of the frameworks we'll meet later, NServiceBus, can't use it at all.
+
+So we'll move to [PostgreSQL](https://www.postgresql.org/). It's free, it's a real database server, and Aspire can run it for us. This change has nothing to do with messages, so we'll do it first, on its own:
+
+```powershell
+dotnet remove src/Cardinal.WebApp package Microsoft.EntityFrameworkCore.Sqlite
+dotnet add src/Cardinal.WebApp package Npgsql.EntityFrameworkCore.PostgreSQL
+dotnet add src/Cardinal.AppHost package Aspire.Hosting.PostgreSQL
+```
+
+Aspire runs it in a container, like RabbitMQ, and gives the web app its address:
+
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="16-27" mark_lines="17, 25-27" %}
+
+In the web app's `Program.cs`, change `UseSqlite` to `UseNpgsql`, and use the name that we gave the database in the AppHost:
+
+{% example code/src/Cardinal.WebApp/Program.cs lines="33-36" mark_lines="34-35" %}
+
+Entity Framework does the rest. None of our queries have to change.
+
+Then delete `ConnectionStrings` from the web app's `appsettings.json`, the database from its `.gitignore`, and any `cardinal.db` that's still lying around. Run it. Nothing looks any different, and that's the idea.
+
+{: .note }
+
+`EnsureCreated` still can't change a database that already exists. But we haven't given the container anywhere to keep its data, so it starts empty whenever we start the AppHost. When we add a table or a column, stop the AppHost and start it again. Restarting the web app on its own won't lose anybody.
+
+{: .talk }
+
+We've got one more thing to run, to look after and to back up. What would have to be true for SQLite to be the right choice for a real website?
+
+## Step 2: The Outbox
 
 We can't save to the database and send to RabbitMQ in one transaction. But we can save two things to the *database* in one transaction. So we'll save the message there too, next to the data it's about, and send it afterwards. That's a **transactional outbox**.
 
@@ -118,7 +153,7 @@ If we get this wrong, nothing fails. The message is added to a `DbContext` that 
 
 There are two in `QuoteController`: the `Lookup` action, and `Cover`. Swap them both, so `SaveChangesAsync` comes last.
 
-Delete `cardinal.db`, and run it. Then turn off RabbitMQ:
+There's a new table, so restart the AppHost. Then turn off RabbitMQ:
 
 ```powershell
 $rabbit = docker ps -q --filter "name=rabbitmq"
@@ -141,7 +176,7 @@ The dispatcher checks five times a second, so every message is a little late. Ho
 
 Only the web app needs an outbox, because only the web app has a database. The vehicle service doesn't save anything. If it can't publish its answer, it doesn't acknowledge the command, and RabbitMQ gives it another go.
 
-## Step 2: Everything Else That Leaves
+## Step 3: Everything Else That Leaves
 
 The outbox protects messages. But the aggregator does two other things that aren't saved in a transaction: it sends an email, and it tells the browser. In 0203 we marked a round as complete, then sent the email, and a crash between the two would lose it.
 
@@ -166,7 +201,7 @@ Delete `Worker.cs`. The handler is `MailKitMailSender`, made asynchronous:
 
 {% example code/src/Cardinal.EmailService/appsettings.json %}
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="35-37" mark_lines="35-37" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="38-40" mark_lines="38-40" %}
 
 The news for the browser can be a message too. This one's an event, and the web app both publishes it and subscribes to it:
 
@@ -180,7 +215,7 @@ That looks like a long way round. The reason for it is in the next step: we're a
 
 Now the aggregator only has to know about the database and the bus:
 
-{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="2-4, 10-42, 44-59, 61-84" exclude_lines="20-27" mark_lines="2-3, 10, 40-41, 53, 55-57, 76-83" %}
+{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="2-4, 10-16, 30-44, 46-61, 63-86" mark_lines="2-3, 10, 42-43, 55, 57-59, 78-85" %}
 
 In `CompleteOverdueRoundsAsync`, `ExecuteUpdateAsync` changes the database as soon as it runs, without waiting for `SaveChangesAsync`. The transaction holds the two together.
 
@@ -206,7 +241,7 @@ In 0203, somebody could tell whether an address belonged to one of our customers
 
 The email service sends an email, then acknowledges the command. If it crashes in between, the customer gets two. Can we prevent that? Would it be better to send none?
 
-## Step 3: The Inbox
+## Step 4: The Inbox
 
 We've promised that every message will be sent at least once. Now we have to cope with "more than once". An **idempotent consumer** can handle the same message twice, and the second time makes no difference.
 
@@ -238,11 +273,31 @@ In `MessageConsumer`, use the inbox if there is one:
 
 None of our handlers have changed.
 
+What if both copies arrive at the same moment, and neither can see the other's note? `MessageId` is the primary key, so only one of them can be saved. The other fails, and everything it did is undone. It goes back in the queue, and the next time, it's ignored.
+
 {: .talk }
 
 The table gets a new row for every message, for ever. When is it safe to delete one?
 
-## Step 4: The Same News, Twice
+### Two Answers at Once
+
+We've solved one problem, and made another. Our consumer handles up to ten messages at once, and now each handler has a transaction of its own. It can't see what another one has done until that one commits.
+
+Suppose we've asked three insurers and Aardvark has answered. Then Bullfrog and Capybara answer at the same moment. Each handler saves its quote and counts the answers. Each finds two: Aardvark's, and its own. So each decides that it's not the last one, and nobody finishes the round. The customer waits for the full thirty seconds, for quotes we already have.
+
+With SQLite, this couldn't happen, because the second handler had to wait for the first one to finish. PostgreSQL lets them both carry on. That's what we wanted, but it means that when we do need to wait, we have to say so. `FOR UPDATE` locks a row until the end of the transaction:
+
+{% example code/src/Cardinal.WebApp/Data/CardinalDbContext.cs lines="12-18" mark_lines="12-18" %}
+
+{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="11-20" mark_lines="17-19" %}
+
+Now the second handler waits at that line until the first has committed. Then it counts three. It only waits for answers to the *same* round. Everybody else's quotes carry on.
+
+{: .talk }
+
+This only went wrong if two answers arrived within a few milliseconds of each other. Would you have found it by testing? What would the customer have told you, and would you have believed them?
+
+## Step 5: The Same News, Twice
 
 The inbox recognises a message it's seen before. It can't recognise a *different* message that says the same thing.
 
@@ -250,13 +305,13 @@ Suppose Aardvark's quote service publishes `QuoteReceived`, then crashes before 
 
 Only somebody who knows about insurance can see that. One insurer gives one answer in each round:
 
-{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="11-32" mark_lines="20-26" %}
+{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="11-34" mark_lines="22-28" %}
 
-We'll have the database enforce it too, in case two of them arrive at the same moment:
+If two of them arrive at the same moment, the lock makes one of them wait, and then it finds the other. But a lock only works if everybody remembers to use it, so we'll have the database enforce the rule too:
 
 {% example code/src/Cardinal.WebApp/Data/Quote.cs lines="2, 7-8" mark_lines="2, 7" %}
 
-If that happens, the second one fails, goes back in the queue, and is ignored the next time.
+If somebody ever does forget, the second quote can't be saved. The message goes back in the queue, and is ignored the next time.
 
 ### The Customer Is a Sender Too
 
@@ -276,13 +331,13 @@ What if both arrive at exactly the same moment, and neither finds the other's ro
 
 And what about somebody who uses the Back button, changes their no-claims bonus, and tries again? The browser may show them the same form, with the same `RoundId`, but they really do want new quotes. That's why we compare the answers as well.
 
-Delete `cardinal.db`, and try double-clicking. One set of quotes, and one email.
+Restart the AppHost, because of the new index, and try double-clicking. One set of quotes, and one email.
 
 {: .talk }
 
 Lots of sites disable the button after the first click. Is that enough?
 
-## Step 5: Dead Letters
+## Step 6: Dead Letters
 
 In 0202 we asked what happens to a message that can never be handled. `MessageConsumer` puts it back in the queue, waits a second, and tries again, for ever. That's called a **poison message**. Ten of them would use up everything the consumer can do at once, and nothing else would be handled at all.
 
@@ -316,7 +371,7 @@ A dead letter isn't solved, it's only out of the way. A person has to look at it
 
 If the database is down for ten minutes, every message fails four times in about four seconds, and ends up in `DeadLetters`. None of them are poison. How could we tell the difference?
 
-## Step 6: The Circuit Breaker
+## Step 7: The Circuit Breaker
 
 On Aardvark's failure dashboard, `http://localhost:5238/failures`, set the delay to 100% and both times to 60000 milliseconds. Ask for some quotes.
 
@@ -374,9 +429,9 @@ Get-ChildItem src/Cardinal.Plumbing, src/Cardinal.WebApp/Messaging -Recurse -Fil
 	Get-Content | Where-Object { $_.Trim() } | Measure-Object
 ```
 
-That's 317 lines. For comparison, the three services that know about cars and insurers have about 350 lines between them, and the web app's handlers and aggregator have about 170. So well over a third of the code that runs behind the website has nothing to do with insurance.
+That's 487 lines. For comparison, the three services that know about cars and insurers have about 460 lines between them, and the web app's handlers and aggregator have about 230. So well over a third of the code that runs behind the website has nothing to do with insurance.
 
-317 lines isn't many. But look at what kind of code it is. Nearly every line exists because of something that hardly ever happens. Most of it would look fine if it were wrong. We changed one word, "nack", and without that change, the dead letters would have looked finished and never worked.
+487 lines isn't many. But look at what kind of code it is. Nearly every line exists because of something that hardly ever happens. Most of it would look fine if it were wrong. We changed one word, "nack", and without that change, the dead letters would have looked finished and never worked.
 
 And it isn't finished. We haven't got:
 
@@ -399,7 +454,13 @@ dotnet test
 
 The inbox and the outbox are tested together, because the promise is about both. If a handler fails, nothing's saved: not its data, not its messages, and not the note that says we've handled it.
 
-{% example code/tests/Cardinal.Tests/Messaging/InboxTests.cs lines="38-54" %}
+{% example code/tests/Cardinal.Tests/Messaging/InboxTests.cs lines="39-55" %}
+
+The web app's tests use a real PostgreSQL now, in a container, just as our RabbitMQ tests do. Starting it takes a few seconds, but all the tests share it, and each one has a database of its own. A fake database can't tell us what a real one does when two things happen at once:
+
+{% example code/tests/Cardinal.Tests/Quotes/QuoteAggregatorTests.cs lines="30-41" %}
+
+Take away `FOR UPDATE`, and that test fails.
 
 The dead letters need a real RabbitMQ. This test is how we found out about "nack":
 

@@ -17,7 +17,9 @@ public sealed class StringLengthTests : IDisposable {
 			.ToList()
 		).ShouldBeEmpty();
 
-	/// <summary>SQLite ignores column lengths, so the forms have to enforce them.</summary>
+	/// <summary>
+	/// PostgreSQL refuses anything that's too long, so the forms have to catch it first.
+	/// </summary>
 	[Theory]
 	[InlineData(typeof(RegistrationForm))]
 	[InlineData(typeof(VehicleForm))]

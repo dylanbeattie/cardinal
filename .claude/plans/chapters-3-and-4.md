@@ -5,7 +5,7 @@ they don't change. NServiceBus code follows the `nservicebus` skill.
 
 ## Decisions (Dylan's)
 
-- PostgreSQL replaces SQLite in 0401. A one-second delay when a controller sends a message is fine.
+- PostgreSQL replaces SQLite in 0401 (later moved to 0204: see `postgresql-in-0204.md`). A one-second delay when a controller sends a message is fine.
 - 0401 starts from 0301's code, so the hand-written trace headers get deleted too.
 - With NServiceBus, handlers don't catch the final failure. The web app stops waiting at a **deadline**: lookups and
   valuations fall back to the "enter it yourself" pages, and a policy that isn't activated in time is refunded.
