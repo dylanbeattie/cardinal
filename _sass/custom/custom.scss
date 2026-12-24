@@ -112,3 +112,12 @@ pre:has(> code.language-mermaid) {
 html.mermaid-open {
   overflow: hidden;
 }
+
+:not(pre, figure) > code {
+    // padding: 0.2em 0.15em;
+    // font-weight: 400;
+	font-size: 0.9em;
+    background-color: transparent;
+    border: 0;
+    // border-radius: 4px;
+}

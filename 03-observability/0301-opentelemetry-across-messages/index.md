@@ -17,4 +17,5 @@ We trace a quote request from the browser, through RabbitMQ, to every underwrite
 - Propagating trace context through message headers, by hand
 - Infrastructure metrics: queue depth, retries, failures
 - Business metrics: quotes per minute, response times per underwriter, conversion
+- Revenue: running totals of payments and refunds
 - Production telemetry with the Grafana stack
