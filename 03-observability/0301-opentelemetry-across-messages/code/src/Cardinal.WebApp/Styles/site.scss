@@ -1,0 +1,277 @@
+@use "sass:color";
+@use "variables" as *;
+
+@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&display=swap');
+
+html {
+	font-family: "IBM Plex Sans", sans-serif;
+	font-optical-sizing: auto;
+}
+
+body {
+	box-sizing: content-box;
+	max-width: $content-width;
+	min-height: 100dvh;
+	margin: 0 auto;
+	padding: 0 $gutter;
+	display: flex;
+	flex-direction: column;
+	
+	line-height: 1.5;
+}
+
+a {
+	color: $link-color;
+}
+
+body > header {
+	border-bottom: $border;
+
+	nav {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 1.5rem;
+		min-height: $header-height;
+
+		a {
+			text-decoration: none;
+
+			&:hover {
+				text-decoration: underline;
+			}
+		}
+
+		a:has(img) {
+			margin-right: auto;
+		}
+	}
+	// The menu is a popover, which browsers hide until it's opened.
+	// On wide layouts we always show it, as an ordinary row of links.
+	ul {
+		display: flex;
+		gap: 1rem;
+		position: static;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		list-style: none;
+	}
+
+	button {
+		display: none;
+	}
+
+	@media (width < $nav-breakpoint) {
+		nav {
+			justify-content: space-between;
+		}
+
+		button {
+			display: block;
+			padding: 0.25rem 0.75rem;
+			font-size: 1.25rem;
+		}
+
+		ul {
+			position: absolute;
+			inset: $header-height $gutter auto auto;
+			min-width: 12rem;
+			border: $border;
+			background: white;
+			box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 15%);
+
+			&:popover-open {
+				flex-direction: column;
+				gap: 0;
+			}
+
+			&:not(:popover-open) {
+				display: none;
+			}
+
+			a {
+				display: block;
+				padding: 0.75rem 1rem;
+			}
+		}
+	}
+}
+
+body > main {
+	flex: 1;
+	padding-bottom: 2rem;
+
+	& > article.error-details {
+		text-align: center;
+
+		img {
+			margin-inline: auto;
+		}
+	}
+}
+
+body > footer {
+	padding: 1rem 0;
+	border-top: $border;
+	font-size: 0.8rem;
+}
+
+
+h1 {
+	line-height: 1.2;
+}
+
+// The journey's forms: one column, with each label above its field.
+main form {
+	display: grid;
+	gap: 0.25rem;
+	max-width: $form-width;
+
+	label {
+		margin-top: 1rem;
+		font-weight: 600;
+	}
+
+	input:not([type="checkbox"], [type="radio"], [type="color"], [type="image"]),
+	select {
+		box-sizing: border-box;
+		width: 100%;
+		padding: 0.5rem 0.75rem;
+		border: 1px solid $field-border;
+		border-radius: $radius;
+		background: white;
+		font: inherit;
+	}
+
+	.input-validation-error {
+		border-color: $cardinal-red;
+	}
+
+	.field-validation-error {
+		color: $cardinal-red;
+	}
+}
+
+main progress {
+	width: 100%;
+	max-width: $form-width;
+	accent-color: $cardinal-red;
+}
+
+main button[type="submit"] {
+	margin-top: 1rem;
+	padding: 0.5rem 1.5rem;
+	justify-self: start;
+	border: 0;
+	border-radius: $radius;
+	background: $cardinal-red;
+	color: white;
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:hover {
+		background: color.scale($cardinal-red, $lightness: -20%);
+	}
+}
+
+main dl {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 0.25rem 1.5rem;
+
+	dt {
+		font-weight: 600;
+	}
+
+	dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+}
+
+main table {
+	width: 100%;
+	border-collapse: collapse;
+
+	th,
+	td {
+		padding: 0.75rem 0.5rem;
+		border-bottom: 1px solid $rule;
+		text-align: left;
+	}
+
+	button[type="submit"] {
+		margin: 0;
+	}
+}
+
+// On a phone, each quote is a block of its own instead of a row.
+main table.quotes {
+	@media (width < $nav-breakpoint) {
+		thead {
+			display: none;
+		}
+
+		tr {
+			display: block;
+			padding: 0.75rem 0;
+			border-bottom: 1px solid $rule;
+		}
+
+		th,
+		td {
+			display: block;
+			padding: 0.25rem 0;
+			border: 0;
+		}
+
+		td:nth-child(3)::before {
+			content: "Excess: ";
+		}
+	}
+}
+
+.sad-face {
+	display: block;
+	margin-top: 2rem;
+}
+
+// Easy to miss, unless you know it's there.
+.error-details {
+	text-align: left;
+	margin-top: 4rem;
+	font-size: 0.8rem;
+
+	summary {
+		width: fit-content;
+		color: $field-border;
+		text-decoration: underline;
+		list-style: none;
+		cursor: pointer;
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+	}
+
+	pre {
+		padding: 1rem;
+		border: 1px solid $rule;
+		border-radius: $radius;
+		white-space: normal;
+	}
+
+	// One line of the stack trace. Long ones wrap, so we can always see the file and line number.
+	pre span {
+		display: block;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	.our-code {
+		font-weight: bold;
+	}
+}

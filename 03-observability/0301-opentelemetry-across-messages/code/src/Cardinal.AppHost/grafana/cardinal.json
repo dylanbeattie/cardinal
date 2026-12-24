@@ -1,0 +1,346 @@
+{
+	"title": "Cardinal",
+	"uid": "cardinal",
+	"schemaVersion": 41,
+	"refresh": "5s",
+	"time": {
+		"from": "now-15m",
+		"to": "now"
+	},
+	"panels": [
+		{
+			"id": 1,
+			"title": "Payments",
+			"description": "What customers have paid since the web app started.",
+			"type": "stat",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"x": 0,
+				"y": 0,
+				"w": 6,
+				"h": 5
+			},
+			"targets": [
+				{
+					"refId": "A",
+					"expr": "sum(cardinal_payments_received_GBP_total) or vector(0)",
+					"legendFormat": "Payments",
+					"instant": true
+				}
+			],
+			"fieldConfig": {
+				"defaults": {
+					"unit": "currencyGBP",
+					"min": 0,
+					"color": {
+						"mode": "fixed",
+						"fixedColor": "text"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": [
+						"lastNotNull"
+					]
+				},
+				"graphMode": "none",
+				"colorMode": "value"
+			}
+		},
+		{
+			"id": 2,
+			"title": "Refunds",
+			"description": "What we've given back since the web app started.",
+			"type": "stat",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"x": 6,
+				"y": 0,
+				"w": 6,
+				"h": 5
+			},
+			"targets": [
+				{
+					"refId": "A",
+					"expr": "sum(cardinal_payments_refunded_GBP_total) or vector(0)",
+					"legendFormat": "Refunds",
+					"instant": true
+				}
+			],
+			"fieldConfig": {
+				"defaults": {
+					"unit": "currencyGBP",
+					"min": 0,
+					"color": {
+						"mode": "fixed",
+						"fixedColor": "text"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": [
+						"lastNotNull"
+					]
+				},
+				"graphMode": "none",
+				"colorMode": "value"
+			}
+		},
+		{
+			"id": 3,
+			"title": "Conversion",
+			"description": "Policies sold, for every time a customer asked for quotes.",
+			"type": "stat",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"x": 12,
+				"y": 0,
+				"w": 6,
+				"h": 5
+			},
+			"targets": [
+				{
+					"refId": "A",
+					"expr": "sum(cardinal_policies_sold_total) / sum(cardinal_quotes_requested_total)",
+					"legendFormat": "Conversion",
+					"instant": true
+				}
+			],
+			"fieldConfig": {
+				"defaults": {
+					"unit": "percentunit",
+					"min": 0,
+					"color": {
+						"mode": "fixed",
+						"fixedColor": "text"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": [
+						"lastNotNull"
+					]
+				},
+				"graphMode": "none",
+				"colorMode": "value"
+			}
+		},
+		{
+			"id": 4,
+			"title": "Dead letters",
+			"description": "Messages that nobody could handle. If there are any, somebody has to look.",
+			"type": "stat",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"x": 18,
+				"y": 0,
+				"w": 6,
+				"h": 5
+			},
+			"targets": [
+				{
+					"refId": "A",
+					"expr": "max(cardinal_queue_depth{queue=\"DeadLetters\"})",
+					"legendFormat": "Dead letters",
+					"instant": true
+				}
+			],
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"min": 0,
+					"color": {
+						"mode": "thresholds"
+					},
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "green",
+								"value": null
+							},
+							{
+								"color": "red",
+								"value": 1
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": [
+						"lastNotNull"
+					]
+				},
+				"graphMode": "none",
+				"colorMode": "value"
+			}
+		},
+		{
+			"id": 5,
+			"title": "Quotes per minute",
+			"description": "How often customers ask for quotes.",
+			"type": "timeseries",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"x": 0,
+				"y": 5,
+				"w": 12,
+				"h": 8
+			},
+			"targets": [
+				{
+					"refId": "A",
+					"expr": "sum(rate(cardinal_quotes_requested_total[5m])) * 60",
+					"legendFormat": "Quotes"
+				}
+			],
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"min": 0,
+					"color": {
+						"mode": "palette-classic-by-name"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"showLegend": false
+				}
+			},
+			"interval": "5s"
+		},
+		{
+			"id": 6,
+			"title": "Insurers' response time (95th percentile)",
+			"description": "19 out of 20 answers arrive faster than this.",
+			"type": "timeseries",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"x": 12,
+				"y": 5,
+				"w": 12,
+				"h": 8
+			},
+			"targets": [
+				{
+					"refId": "A",
+					"expr": "histogram_quantile(0.95, sum by (le, insurer) (rate(cardinal_insurer_response_time_seconds_bucket[5m])))",
+					"legendFormat": "{{insurer}}"
+				}
+			],
+			"fieldConfig": {
+				"defaults": {
+					"unit": "s",
+					"min": 0,
+					"color": {
+						"mode": "palette-classic-by-name"
+					}
+				},
+				"overrides": []
+			},
+			"options": {},
+			"interval": "5s"
+		},
+		{
+			"id": 7,
+			"title": "Messages waiting",
+			"description": "Every copy of a service measures the same queue, so this takes the highest.",
+			"type": "timeseries",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"x": 0,
+				"y": 13,
+				"w": 12,
+				"h": 8
+			},
+			"targets": [
+				{
+					"refId": "A",
+					"expr": "max by (queue) (cardinal_queue_depth) > 0",
+					"legendFormat": "{{queue}}"
+				}
+			],
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"min": 0,
+					"color": {
+						"mode": "palette-classic-by-name"
+					},
+					"noValue": "Nothing's waiting"
+				},
+				"overrides": []
+			},
+			"options": {},
+			"interval": "5s"
+		},
+		{
+			"id": 8,
+			"title": "Failed attempts per minute",
+			"description": "Handlers that threw an exception.",
+			"type": "timeseries",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"x": 12,
+				"y": 13,
+				"w": 12,
+				"h": 8
+			},
+			"targets": [
+				{
+					"refId": "A",
+					"expr": "sum by (message_type) (rate(cardinal_message_handling_time_seconds_count{error_type!=\"none\"}[5m])) * 60",
+					"legendFormat": "{{message_type}}"
+				}
+			],
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"min": 0,
+					"color": {
+						"mode": "palette-classic-by-name"
+					},
+					"noValue": "No failures"
+				},
+				"overrides": []
+			},
+			"options": {},
+			"interval": "5s"
+		}
+	]
+}

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net11.0</TargetFramework>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Shouldly" />
+		<Using Include="Xunit" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="JustEat.HttpClientInterception" Version="6.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+		<PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" Version="11.1.0" />
+		<PackageReference Include="Shouldly" Version="4.3.0" />
+		<PackageReference Include="Testcontainers.RabbitMq" Version="4.17.0" />
+		<PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Cardinal.PaymentGateway\Cardinal.PaymentGateway.csproj" />
+		<ProjectReference Include="..\..\src\Cardinal.QuoteService\Cardinal.QuoteService.csproj" />
+		<ProjectReference Include="..\..\src\Cardinal.ValuationService\Cardinal.ValuationService.csproj" />
+		<ProjectReference Include="..\..\src\Cardinal.VehicleService\Cardinal.VehicleService.csproj" />
+		<ProjectReference Include="..\..\src\Cardinal.WebApp\Cardinal.WebApp.csproj" />
+	</ItemGroup>
+
+</Project>
