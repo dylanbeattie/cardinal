@@ -1,0 +1,129 @@
+using System.Collections.Concurrent;
+using System.Net;
+using Cardinal.Messages;
+using Cardinal.Plumbing;
+using Cardinal.Tests.Containers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using RabbitMQ.Client;
+
+namespace Cardinal.Tests.Messaging;
+
+/// <summary>Sends real messages through a real RabbitMQ.</summary>
+public sealed class EndpointTests(RabbitMqFixture rabbitmq) : IAsyncDisposable {
+	private readonly Recorder recorder = new();
+	private readonly List<IHost> hosts = [];
+
+	private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+	[Fact]
+	public async Task A_request_is_saved_and_its_message_is_sent() {
+		await StartEndpoint("Cardinal.VehicleService");
+		await using var app = new CardinalApp(rabbitmq);
+
+		(await SubmitRegistration(app)).ShouldBe(HttpStatusCode.Redirect);
+
+		await WaitUntil(() => !recorder.Received.IsEmpty);
+		var request = app.Query(db => db.QuoteRequests.Single());
+		recorder.Received.ShouldHaveSingleItem().ShouldBe(new LookUpVehicle(request.Id, "AB12CDE"));
+	}
+
+	[Fact]
+	public async Task If_we_cant_save_the_request_we_dont_send_the_message() {
+		await StartEndpoint("Cardinal.VehicleService");
+		await using var app = new CardinalApp(rabbitmq);
+		app.Query(db => db.Database.ExecuteSql($"""DROP TABLE "QuoteRequests" CASCADE"""));
+
+		(await SubmitRegistration(app)).ShouldBe(HttpStatusCode.InternalServerError);
+
+		await Task.Delay(TimeSpan.FromSeconds(3), Cancel);
+		recorder.Received.ShouldBeEmpty();
+	}
+
+	[Fact]
+	public async Task A_message_that_always_fails_ends_up_in_the_error_queue() {
+		var endpoint = await StartEndpoint("Cardinal.HopelessService");
+
+		await endpoint.Services.GetRequiredService<IMessageSession>()
+			.SendLocal(new Hopeless(), Cancel);
+
+		await using var connection = await new ConnectionFactory {
+			Uri = new(rabbitmq.ConnectionString)
+		}.CreateConnectionAsync(Cancel);
+		await using var channel = await connection.CreateChannelAsync(cancellationToken: Cancel);
+		await WaitUntil(async () => await channel.MessageCountAsync("error", Cancel) == 1);
+		recorder.Attempts.ShouldBe(3);
+	}
+
+	private static async Task<HttpStatusCode> SubmitRegistration(CardinalApp app) {
+		var browser = app.CreateBrowser();
+		var page = await browser.GetStringAsync("/", Cancel);
+		var token = page.Split("__RequestVerificationToken")[1].Split("value=\"")[1].Split('"')[0];
+		var response = await browser.PostAsync("/", new FormUrlEncodedContent([
+			new("Registration", "AB12CDE"),
+			new("__RequestVerificationToken", token)
+		]), Cancel);
+		return response.StatusCode;
+	}
+
+	/// <summary>Starts a service that only has the handlers in this file.</summary>
+	private async Task<IHost> StartEndpoint(string name) {
+		var builder = Host.CreateEmptyApplicationBuilder(new());
+		builder.Configuration["ConnectionStrings:rabbitmq"] = rabbitmq.ConnectionString;
+		builder.Configuration["RabbitMq:ManagementUrl"] = rabbitmq.ManagementUrl;
+		builder.Logging.ClearProviders();
+		builder.Services.AddSingleton(recorder);
+		builder.AddEndpoint(name, (endpoint, _) => endpoint.AssemblyScanner().ExcludeAssemblies(
+			"Cardinal.PaymentGateway",
+			"Cardinal.QuoteService",
+			"Cardinal.ValuationService",
+			"Cardinal.VehicleService",
+			"Cardinal.WebApp"
+		));
+		var host = builder.Build();
+		await host.StartAsync(Cancel);
+		hosts.Add(host);
+		return host;
+	}
+
+	private static Task WaitUntil(Func<bool> condition)
+		=> WaitUntil(() => Task.FromResult(condition()));
+
+	private static async Task WaitUntil(Func<Task<bool>> condition) {
+		for (var i = 0; i < 300; i++) {
+			if (await condition()) return;
+			await Task.Delay(50, Cancel);
+		}
+		throw new TimeoutException();
+	}
+
+	public async ValueTask DisposeAsync() {
+		foreach (var host in hosts) {
+			await host.StopAsync(CancellationToken.None);
+			await ((IAsyncDisposable) host).DisposeAsync();
+		}
+	}
+
+	public sealed record Hopeless : ICommand;
+
+	public sealed class Recorder {
+		public ConcurrentBag<object> Received { get; } = [];
+		public int Attempts;
+	}
+
+	public sealed class Handlers(Recorder recorder)
+		: IHandleMessages<LookUpVehicle>, IHandleMessages<Hopeless> {
+
+		public Task Handle(LookUpVehicle message, IMessageHandlerContext context) {
+			recorder.Received.Add(message);
+			return Task.CompletedTask;
+		}
+
+		public Task Handle(Hopeless message, IMessageHandlerContext context) {
+			Interlocked.Increment(ref recorder.Attempts);
+			throw new InvalidOperationException("Failing on purpose.");
+		}
+	}
+}

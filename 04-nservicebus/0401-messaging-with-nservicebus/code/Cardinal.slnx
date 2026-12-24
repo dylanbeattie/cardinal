@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Cardinal.AppHost/Cardinal.AppHost.csproj" />
+    <Project Path="src/Cardinal.EmailService/Cardinal.EmailService.csproj" />
+    <Project Path="src/Cardinal.Messages/Cardinal.Messages.csproj" />
+    <Project Path="src/Cardinal.PaymentGateway/Cardinal.PaymentGateway.csproj" />
+    <Project Path="src/Cardinal.Plumbing/Cardinal.Plumbing.csproj" />
+    <Project Path="src/Cardinal.QuoteService/Cardinal.QuoteService.csproj" />
+    <Project Path="src/Cardinal.ValuationService/Cardinal.ValuationService.csproj" />
+    <Project Path="src/Cardinal.VehicleService/Cardinal.VehicleService.csproj" />
+    <Project Path="src/Cardinal.WebApp/Cardinal.WebApp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Cardinal.Tests/Cardinal.Tests.csproj" />
+  </Folder>
+</Solution>
