@@ -1,0 +1,90 @@
+---
+title: Stats
+layout: default
+nav_exclude: true
+permalink: /stats/
+---
+{%- assign episodes = site.pages | where_exp: "p", "p.script_word_count" | sort: "nav_order" %}
+{%- assign services = site.pages | where_exp: "p", "p.path contains 'external-services/'" | where_exp: "p", "p.word_count" | sort: "nav_order" %}
+{%- assign page_total = 0 %}
+{%- assign script_total = 0 %}
+{%- assign service_total = 0 %}
+
+<style>
+  .stats .number { text-align: right; white-space: nowrap; }
+  .stats .bar { height: 0.5em; margin: 2px 0; }
+  .stats .page { background-color: yellow; }
+  .stats .script { background-color: deepskyblue; }
+  .stats .key { display: inline-block; width: 0.7em; height: 0.7em; }
+</style>
+
+<h1>Handbook Stats</h1>
+
+<p>Words of prose in each document. Code doesn't count: code blocks and
+<code>{% raw %}{% example %}{% endraw %}</code> listings are left out. Times are at 100 words a minute.</p>
+
+<h2>Episodes</h2>
+
+<table class="stats">
+  <thead>
+    <tr>
+      <th>Episode</th>
+      <th class="number"><span class="key page"></span> Page</th>
+      <th class="number"><span class="key script"></span> Script</th>
+      <th class="number">Script Time</th>
+    </tr>
+  </thead>
+  <tbody>
+    {%- for p in episodes %}
+    <tr>
+      <td>
+        <a href="{{ p.url | relative_url }}">{{ p.title }}</a>
+        <div class="bar page" style="width: {{ p.word_count | divided_by: 20 }}px"></div>
+        <div class="bar script" style="width: {{ p.script_word_count | divided_by: 20 }}px"></div>
+      </td>
+      <td class="number">{{ p.word_count }}</td>
+      <td class="number">{{ p.script_word_count }}</td>
+      <td class="number">{{ p.script_word_count | divided_by: 100 }} min</td>
+    </tr>
+    {%- assign page_total = page_total | plus: p.word_count %}
+    {%- assign script_total = script_total | plus: p.script_word_count %}
+    {%- endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <th>Total ({{ episodes.size }} episodes)</th>
+      <th class="number">{{ page_total }}</th>
+      <th class="number">{{ script_total }}</th>
+      <th class="number">{{ script_total | divided_by: 100 }} min</th>
+    </tr>
+  </tfoot>
+</table>
+
+<h2>External Services</h2>
+
+<table class="stats">
+  <thead>
+    <tr>
+      <th>Page</th>
+      <th class="number">Words</th>
+    </tr>
+  </thead>
+  <tbody>
+    {%- for p in services %}
+    <tr>
+      <td>
+        <a href="{{ p.url | relative_url }}">{{ p.title }}</a>
+        <div class="bar page" style="width: {{ p.word_count | divided_by: 20 }}px"></div>
+      </td>
+      <td class="number">{{ p.word_count }}</td>
+    </tr>
+    {%- assign service_total = service_total | plus: p.word_count %}
+    {%- endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <th>Total ({{ services.size }} pages)</th>
+      <th class="number">{{ service_total }}</th>
+    </tr>
+  </tfoot>
+</table>
