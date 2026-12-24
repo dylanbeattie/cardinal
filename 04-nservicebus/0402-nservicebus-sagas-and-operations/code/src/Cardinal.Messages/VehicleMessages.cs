@@ -1,0 +1,21 @@
+using NServiceBus;
+
+namespace Cardinal.Messages;
+
+public record LookUpVehicle(Guid QuoteRequestId, string Registration) : ICommand;
+
+public record VehicleFound(
+	Guid QuoteRequestId,
+	string Registration,
+	string Make,
+	string Model,
+	string Colour,
+	string FuelType,
+	string BodyType,
+	string Transmission,
+	int YearOfManufacture,
+	int? EngineSize
+) : IEvent;
+
+/// <summary>The Vehicle Information Service says this isn't a valid registration number.</summary>
+public record VehicleNotRecognised(Guid QuoteRequestId) : IEvent;

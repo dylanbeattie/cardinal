@@ -1,0 +1,42 @@
+using System.Net;
+using System.Net.Http.Json;
+using Cardinal.Messages;
+
+namespace Cardinal.VehicleService;
+
+public class LookUpVehicleHandler(
+	IHttpClientFactory http,
+	IConfiguration configuration
+) : IHandleMessages<LookUpVehicle> {
+	public async Task Handle(LookUpVehicle command, IMessageHandlerContext context) {
+		var vehicle = await GetVehicleAsync(command.Registration, context.CancellationToken);
+		if (vehicle is null) {
+			await context.Publish(new VehicleNotRecognised(command.QuoteRequestId));
+			return;
+		}
+		var found = new VehicleFound(
+			command.QuoteRequestId,
+			vehicle.Registration,
+			vehicle.Make,
+			vehicle.Model,
+			vehicle.PrimaryColour,
+			vehicle.FuelType,
+			vehicle.BodyType,
+			vehicle.Transmission,
+			vehicle.ManufactureDate.Year,
+			vehicle.EngineSize
+		);
+		await context.Publish(found);
+	}
+
+	/// <summary>Returns null if the service says the registration number isn't valid.</summary>
+	private async Task<VehicleReply?> GetVehicleAsync(string registration, CancellationToken cancel) {
+		using var client = http.CreateClient();
+		var url = $"{configuration["VehicleInformation:Url"]}"
+			+ $"/v1/trade/vehicles/registration/{Uri.EscapeDataString(registration)}";
+		using var response = await client.GetAsync(url, cancel);
+		if (response.StatusCode == HttpStatusCode.BadRequest) return null;
+		response.EnsureSuccessStatusCode();
+		return await response.Content.ReadFromJsonAsync<VehicleReply>(cancel);
+	}
+}
