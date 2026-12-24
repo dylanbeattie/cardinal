@@ -11,15 +11,15 @@ nav_order: 1
 
 Hello folks - how's it going?
 
-In the last episode of this series about building Cardinal - a price comparison system for motor insurance - we looked at the "golden path" scenario. I typed in a registration number, Cardinal found my car, worked out what it was worth, got me three prices, took my simulated money, and gave me a policy number. Everything worked, first time.
+In the last episode of this series about building Cardinal - a price comparison system for motor insurance - we looked at the "happy path" scenario. I typed in a registration number, Cardinal found my car, worked out what it was worth, got me three prices, took my simulated money, and gave me a policy number. Everything worked, first time.
 
 And then we drew a diagram of what had actually happened, and we counted fifteen or sixteen separate conversations with other people's computers, one after another, and I said that every one of them has to work or our customer's going to be looking at the sad cardinal.
 
-So let's do some arithmetic. Say every one of those services is pretty good. Not perfect, but ninety-nine percent of the time, you ask it a question and you get an answer. Ninety-nine percent sounds great, right? I actually got ninety-nine percent in one of my A-level maths exams... somewhere out there, there's a timeline where I'm a pure mathematician instead of teaching you folks how to build distributed systems. Thing is, to sell a customer an insurance policy, we need sixteen successful network calls in a row. And if I remember my A-level maths correctly, probability is multiplicative, so the effective reliability of our system is nought point nine nine, times nought point nine nine, times nought point nine nine, sixteen times over... and that comes out at eighty-five percent.
+So let's do some arithmetic. Say every one of those services is pretty good. Not perfect, but ninety-nine percent of the time, you ask it a question and you get an answer. Ninety-nine percent sounds great, right? I actually got ninety-nine percent in one of my A-level maths exams... somewhere out there, there's a timeline where I'm a pure mathematician instead of teaching you folks how to build distributed systems. Thing is, to sell a customer an insurance policy, we need sixteen successful network calls in a row. And if I remember my A-level maths correctly, probability is multiplicative, so the effective reliability of our system is .99 times .99 times .99, sixteen times over - or .99 to the power of 16, if you're into the whole exponentiation thing - and that comes out at eighty-five percent.
 
 [VISUAL: 0.99 × 0.99 × 0.99 ... = 0.85]
 
-Fifteen customers out of every hundred don't make it to the end. And nobody did anything wrong. There's no bug. Everybody else's system is ninety-nine percent reliable, and our system, which depends on theirs, is a whopping eighty-five. That's not even one nine.
+That means if a hundred customers try to buy insurance, fifteen of them will end up with an error message - and nobody did anything wrong. There's no bugs in the code, the customers are entering the right data, all our external systems are 99% reliable... and yet our hit rate on taking actual money from customers who are trying to pay us is a whopping eighty-five percent. That's not even one nine.
 
 In this episode, we're going to see what that actually looks like... because if you think the worst possible outcome is that somebody has to reload the page and try again? Oh, sweet summer child... we have such *wonderful* things to show you.
 
@@ -43,7 +43,7 @@ And I promised I'd tell you what the failures page does. So here's the vehicle i
 
 This is a control panel for creating chaos. At the top, we've got delays: what's the chance that a request is going to be slow, and how slow? Then underneath, there's all the ways it can fail. We can drop the connection, so you ask a question and the other end just hangs up on you. We can send back a 500, internal server error. We can send a 429, too many requests, which is the server saying "whoa, slow down, come back in ten seconds."
 
-And then there's my favourite, which is garbage. Garbage says "200 OK! Here's your data!" and then stops halfway through a sentence. So the status code's fine, the content type's fine, but the JSON or the XML that comes back from it just sort of randomly stops... 
+And then there's my favourite, which is garbage. Garbage says "200 OK! Here's your data!" and then stops halfway through a sentence. So the status code's fine, the content type's fine, but the JSON or the XML that comes back from it just sort of randomly stops...
 
 They're all percentages, so if I put twenty in here, that's one request in every five, at random, which is a lot more like real life. But random's no good for a demo, so today we're mostly going to be using a hundred.
 
@@ -57,7 +57,7 @@ We'll start gently. I'm going to tell the vehicle information service to be slow
 
 [VISUAL: set DelayPercent 100, MinDelayMilliseconds 4000, MaxDelayMilliseconds 4000. Then switch to Cardinal.]
 
-And here's our customer. A B one two, C D E, Find My Car...
+And here's our customer. AB12CDE, Find My Car...
 
 [VISUAL: don't cut this. Leave the wait in.]
 
@@ -169,7 +169,7 @@ For quotes, it's a bit embarrassing. It looks untidy, and if any of these insure
 
 But now let's walk through something which could have far more serious consequences.
 
-I've got a fresh set of quotes here, and I'm going to buy the cheapest one, which is Bullfrog. 
+I've got a fresh set of quotes here, and I'm going to buy the cheapest one, which is Bullfrog.
 
 [CHECK: the prices depend on the driver, so break whichever insurer you pick. Aardvark is 5238, Bullfrog 5239, Capybara 5240.]
 

@@ -219,6 +219,8 @@ should check after he deploys.
 
 ## Working conventions
 
+- The public "Cardinal" GitHub project has a card for each module. When a module's title, folder or "What We'll
+  Cover" list changes, update the cards with the `sync-board` skill. Never move a card: Dylan does that.
 - Write a plan to `.claude/plans/<descriptive-name>.md` before implementing anything non-trivial.
 - Commit messages: a short summary line, prefixed with the episode number when the change is about one episode
   (`0102: ...`).
