@@ -165,7 +165,6 @@ Nearly all of these happened in testing. The first PostgreSQL one is from how Po
 - **Once the trial has ended, everything still works, but each endpoint logs an error at startup.** Development
   licences are free. Tell viewers. Never commit one: it goes in `%LOCALAPPDATA%\ParticularSoftware\license.xml`, or
   `PARTICULARSOFTWARE_LICENSE`.
-- **ServiceInsight is being discontinued on 10 February 2027.** Use ServicePulse, which shows message flows and sagas.
 
 ## Not From the Showcase
 

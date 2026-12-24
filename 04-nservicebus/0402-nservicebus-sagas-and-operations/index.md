@@ -15,6 +15,6 @@ The payment workflow as an NServiceBus saga, plus the tools for running it in pr
 - The payment saga, with saga data and correlation
 - Saga timeouts: the customer who never pays
 - Compensating actions when policy activation fails
-- ServiceControl, ServicePulse and ServiceInsight
+- ServiceControl and ServicePulse
 - OpenTelemetry support
 - Licensing, pricing and support

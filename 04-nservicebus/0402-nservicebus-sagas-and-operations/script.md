@@ -13,7 +13,7 @@ Outline, to be written:
 - The payment saga, with saga data and correlation
 - Saga timeouts: the customer who never pays
 - Compensating actions when policy activation fails
-- ServiceControl, ServicePulse and ServiceInsight
+- ServiceControl and ServicePulse
 - OpenTelemetry support
 - Licensing, pricing and support
 - Coming up: 0501: Messaging with MassTransit
