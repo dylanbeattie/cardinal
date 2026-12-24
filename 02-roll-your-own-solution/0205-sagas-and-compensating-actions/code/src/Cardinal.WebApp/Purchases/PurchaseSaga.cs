@@ -7,27 +7,44 @@ using Microsoft.EntityFrameworkCore;
 namespace Cardinal.WebApp.Purchases;
 
 /// <summary>
-/// Decides what happens next. Each message moves a purchase from one state to another, and asks somebody to do something.
-/// A message that doesn't fit the purchase's state is late, or a duplicate, so we ignore it.
+/// Decides what happens next. Each message moves a purchase from one state to another, and asks
+/// somebody to do something. A message that doesn't fit the purchase's state is late, or a
+/// duplicate, so we ignore it.
 /// </summary>
 public class PurchaseSaga(CardinalDbContext db, IMessageBus bus, ILogger<PurchaseSaga> logger)
-	: IMessageHandler<PaymentConfirmed>, IMessageHandler<PaymentNotMade>, IMessageHandler<PolicyActivated>,
-		IMessageHandler<PolicyActivationFailed>, IMessageHandler<PaymentRefunded> {
+	: IMessageHandler<PaymentConfirmed>,
+		IMessageHandler<PaymentNotMade>,
+		IMessageHandler<PolicyActivated>,
+		IMessageHandler<PolicyActivationFailed>,
+		IMessageHandler<PaymentRefunded> {
 
 	public async Task HandleAsync(PaymentConfirmed message, CancellationToken cancel) {
-		var purchase = await FindAsync(message.PurchaseId, PurchaseState.AwaitingPayment, message, cancel);
+		var purchase = await FindAsync(
+			message.PurchaseId,
+			PurchaseState.AwaitingPayment,
+			message,
+			cancel
+		);
 		if (purchase is null) return;
 
 		purchase.PaymentReference = message.PaymentReference;
 		purchase.NextCheckAt = null;
 		purchase.MoveTo(PurchaseState.Activating);
 		var quote = purchase.Quote!;
-		await bus.PublishAsync(new PolicyPaidFor(purchase.Id, quote.Insurer, quote.Reference!, message.PaymentReference), cancel);
+		await bus.PublishAsync(
+			new PolicyPaidFor(purchase.Id, quote.Insurer, quote.Reference!, message.PaymentReference),
+			cancel
+		);
 		await db.SaveChangesAsync(cancel);
 	}
 
 	public async Task HandleAsync(PaymentNotMade message, CancellationToken cancel) {
-		var purchase = await FindAsync(message.PurchaseId, PurchaseState.AwaitingPayment, message, cancel);
+		var purchase = await FindAsync(
+			message.PurchaseId,
+			PurchaseState.AwaitingPayment,
+			message,
+			cancel
+		);
 		if (purchase is null) return;
 
 		purchase.NextCheckAt = null;
@@ -42,7 +59,8 @@ public class PurchaseSaga(CardinalDbContext db, IMessageBus bus, ILogger<Purchas
 		purchase.Quote!.PolicyNumber = message.PolicyNumber;
 		purchase.MoveTo(PurchaseState.Completed);
 		await SendEmailAsync(purchase, "Your car insurance policy", (body, quote, request) => {
-			body.AppendLine($"Your {request.Make} {request.Model}, {request.Registration}, is insured with {quote.Insurer} from {request.StartDate:d MMMM yyyy}.");
+			body.AppendLine($"Your {request.Make} {request.Model}, {request.Registration}, is insured"
+				+ $" with {quote.Insurer} from {request.StartDate:d MMMM yyyy}.");
 			body.AppendLine();
 			body.AppendLine($"* Policy number: {quote.PolicyNumber}");
 			body.AppendLine($"* You paid: £{quote.AnnualPremium:N2}");
@@ -65,8 +83,10 @@ public class PurchaseSaga(CardinalDbContext db, IMessageBus bus, ILogger<Purchas
 		if (purchase is null) return;
 
 		purchase.MoveTo(PurchaseState.Refunded);
-		await SendEmailAsync(purchase, "We couldn't set up your car insurance", (body, quote, request) => {
-			body.AppendLine($"We're sorry. {quote.Insurer} couldn't set up the policy for your {request.Make} {request.Model}, {request.Registration}.");
+		const string SUBJECT = "We couldn't set up your car insurance";
+		await SendEmailAsync(purchase, SUBJECT, (body, quote, request) => {
+			body.AppendLine($"We're sorry. {quote.Insurer} couldn't set up the policy for your"
+				+ $" {request.Make} {request.Model}, {request.Registration}.");
 			body.AppendLine();
 			body.AppendLine($"YOU ARE NOT INSURED. We've refunded your £{quote.AnnualPremium:N2}.");
 		}, cancel);
@@ -74,14 +94,31 @@ public class PurchaseSaga(CardinalDbContext db, IMessageBus bus, ILogger<Purchas
 	}
 
 	/// <summary>Finds a purchase, if it's in the state that this message is for.</summary>
-	private async Task<Purchase?> FindAsync(Guid id, PurchaseState expected, IEvent message, CancellationToken cancel) {
-		var purchase = await db.Purchases.Include(purchase => purchase.Quote!.QuoteRequest).SingleOrDefaultAsync(purchase => purchase.Id == id, cancel);
+	private async Task<Purchase?> FindAsync(
+		Guid id,
+		PurchaseState expected,
+		IEvent message,
+		CancellationToken cancel
+	) {
+		var purchase = await db.Purchases
+			.Include(purchase => purchase.Quote!.QuoteRequest)
+			.SingleOrDefaultAsync(purchase => purchase.Id == id, cancel);
 		if (purchase?.State == expected) return purchase;
-		logger.LogWarning("Ignoring {Message}. The purchase is {State}, not {Expected}.", message, purchase?.State, expected);
+		logger.LogWarning(
+			"Ignoring {Message}. The purchase is {State}, not {Expected}.",
+			message,
+			purchase?.State,
+			expected
+		);
 		return null;
 	}
 
-	private Task SendEmailAsync(Purchase purchase, string subject, Action<StringBuilder, Quote, QuoteRequest> write, CancellationToken cancel) {
+	private Task SendEmailAsync(
+		Purchase purchase,
+		string subject,
+		Action<StringBuilder, Quote, QuoteRequest> write,
+		CancellationToken cancel
+	) {
 		var request = purchase.Quote!.QuoteRequest!;
 		var body = new StringBuilder();
 		body.AppendLine($"Dear {request.Title} {request.LastName},");

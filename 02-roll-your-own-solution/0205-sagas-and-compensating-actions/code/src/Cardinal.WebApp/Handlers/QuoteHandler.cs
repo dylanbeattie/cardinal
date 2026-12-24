@@ -24,5 +24,10 @@ public class QuoteHandler(QuoteAggregator aggregator)
 		}, cancel);
 
 	public Task HandleAsync(QuoteFailed message, CancellationToken cancel)
-		=> aggregator.AddAsync(message.RoundId, message.Insurer, quote => quote.Status = QuoteStatus.Failed, cancel);
+		=> aggregator.AddAsync(
+			message.RoundId,
+			message.Insurer,
+			quote => quote.Status = QuoteStatus.Failed,
+			cancel
+		);
 }

@@ -9,27 +9,46 @@
 	case PurchaseState.Starting:
 	case PurchaseState.AwaitingPayment:
 		<h1>Checking your payment</h1>
-		<p>This usually takes a moment. If you haven't paid yet, <a href="@Model.PaymentUrl">go back to the payment page</a>.</p>
+		<p>
+			This usually takes a moment. If you haven't paid yet,
+			<a href="@Model.PaymentUrl">go back to the payment page</a>.
+		</p>
 		break;
 	case PurchaseState.Activating:
 		<h1>Setting up your policy</h1>
-		<p>Thank you, we've received your payment. We're waiting for @quote.Insurer to confirm your policy. You can close this page: we'll email you when it's ready.</p>
+		<p>
+			Thank you, we've received your payment. We're waiting for @quote.Insurer to confirm your
+			policy. You can close this page: we'll email you when it's ready.
+		</p>
 		break;
 	case PurchaseState.Refunding:
 	case PurchaseState.Refunded:
 		<h1>You're not insured</h1>
 		<p>We're sorry. @quote.Insurer couldn't set up your policy.</p>
-		<p>@(Model.State == PurchaseState.Refunded ? "We've refunded your payment" : "We're refunding your payment") of £@($"{quote.AnnualPremium:N2}").</p>
-		<p><a asp-controller="Quote" asp-action="Quotes" asp-route-id="@request.Id">See your other quotes</a></p>
+		<p>
+			@(Model.State == PurchaseState.Refunded
+				? "We've refunded your payment"
+				: "We're refunding your payment") of £@($"{quote.AnnualPremium:N2}").
+		</p>
+		<p>
+			<a asp-controller="Quote" asp-action="Quotes"
+				asp-route-id="@request.Id">See your other quotes</a>
+		</p>
 		break;
 	case PurchaseState.Cancelled:
 		<h1>You haven't paid</h1>
 		<p>We haven't taken any money, and you're not insured.</p>
-		<p><a asp-controller="Quote" asp-action="Quotes" asp-route-id="@request.Id">Go back to your quotes</a></p>
+		<p>
+			<a asp-controller="Quote" asp-action="Quotes"
+				asp-route-id="@request.Id">Go back to your quotes</a>
+		</p>
 		break;
 	case PurchaseState.Completed:
 		<h1>You're insured!</h1>
-		<p>Thank you, @request.FirstName. Your @request.Make @request.Model is insured with @quote.Insurer from @($"{request.StartDate:d MMMM yyyy}").</p>
+		<p>
+			Thank you, @request.FirstName. Your @request.Make @request.Model is insured with
+			@quote.Insurer from @($"{request.StartDate:d MMMM yyyy}").
+		</p>
 		<dl>
 			<dt>Policy number</dt>
 			<dd>@quote.PolicyNumber</dd>
@@ -45,7 +64,10 @@
 }
 
 @if (!Model.IsFinished) {
-	<progress id="purchase" data-state="@Model.State" data-state-url="@Url.Action("State", new { Model.Id })" aria-label="Working on it"></progress>
+	<progress id="purchase"
+		data-state="@Model.State"
+		data-state-url="@Url.Action("State", new { Model.Id })"
+		aria-label="Working on it"></progress>
 	<noscript>
 		<p><a asp-action="Progress" asp-route-id="@Model.Id">Check again</a></p>
 	</noscript>

@@ -43,7 +43,9 @@ public sealed class InboxTests : IDisposable {
 		}));
 		app.Query(db => db.OutboxMessages.Count()).ShouldBe(0);
 
-		await Handle(db => new OutboxMessageBus(db).SendAsync(new SendEmail("alex@example.com", "Hello", "Hello")));
+		await Handle(
+			db => new OutboxMessageBus(db).SendAsync(new SendEmail("alex@example.com", "Hello", "Hello"))
+		);
 
 		var message = app.Query(db => db.OutboxMessages.Single());
 		message.Type.ShouldBe("SendEmail");

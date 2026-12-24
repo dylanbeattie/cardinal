@@ -71,7 +71,9 @@ public sealed class MessagingTests(RabbitMqFixture rabbitmq) : IAsyncDisposable 
 	public async Task Garbage_goes_straight_to_the_dead_letters() {
 		var service = await StartService<CommandF>("service");
 
-		await hosts[0].Services.GetRequiredService<RabbitMqMessageBus>().SendAsync(new(Guid.NewGuid(), "CommandF", IsEvent: false, "{ \"numb"), Cancel);
+		await hosts[0].Services
+			.GetRequiredService<RabbitMqMessageBus>()
+			.SendAsync(new(Guid.NewGuid(), "CommandF", IsEvent: false, "{ \"numb"), Cancel);
 
 		await WaitForDeadLetter("CommandF");
 		service.Attempts.ShouldBe(0);
@@ -79,7 +81,9 @@ public sealed class MessagingTests(RabbitMqFixture rabbitmq) : IAsyncDisposable 
 
 	/// <summary>Tests share the dead letters, so put back any that aren't ours.</summary>
 	private async Task WaitForDeadLetter(string type) {
-		await using var channel = await hosts[0].Services.GetRequiredService<RabbitMqConnection>().CreateChannelAsync(new(false, false), Cancel);
+		await using var channel = await hosts[0].Services
+			.GetRequiredService<RabbitMqConnection>()
+			.CreateChannelAsync(new(false, false), Cancel);
 		await WaitUntil(async () => {
 			var letter = await channel.BasicGetAsync("DeadLetters", autoAck: false, Cancel);
 			if (letter is null) return false;
@@ -105,11 +109,17 @@ public sealed class MessagingTests(RabbitMqFixture rabbitmq) : IAsyncDisposable 
 		var host = builder.Build();
 		await host.StartAsync(Cancel);
 		hosts.Add(host);
-		await WaitUntilReady(host, typeof(T).IsAssignableTo(typeof(IEvent)) ? $"{name}.{typeof(T).Name}" : typeof(T).Name);
+		await WaitUntilReady(
+			host,
+			typeof(T).IsAssignableTo(typeof(IEvent)) ? $"{name}.{typeof(T).Name}" : typeof(T).Name
+		);
 		return recorder;
 	}
 
-	/// <summary>If we publish an event before a subscriber has created its queue, that subscriber never gets it.</summary>
+	/// <summary>
+	/// If we publish an event before a subscriber has created its queue, that subscriber never gets
+	/// it.
+	/// </summary>
 	private static async Task WaitUntilReady(IHost host, string queue) {
 		var connection = host.Services.GetRequiredService<RabbitMqConnection>();
 		for (var i = 0; i < 100; i++) {
@@ -124,7 +134,8 @@ public sealed class MessagingTests(RabbitMqFixture rabbitmq) : IAsyncDisposable 
 		throw new TimeoutException($"Nobody's receiving messages from {queue}.");
 	}
 
-	private static Task WaitUntil(Func<bool> condition) => WaitUntil(() => Task.FromResult(condition()));
+	private static Task WaitUntil(Func<bool> condition)
+		=> WaitUntil(() => Task.FromResult(condition()));
 
 	private static async Task WaitUntil(Func<Task<bool>> condition) {
 		for (var i = 0; i < 1000; i++) {
@@ -156,7 +167,8 @@ public sealed class MessagingTests(RabbitMqFixture rabbitmq) : IAsyncDisposable 
 
 	private sealed class RecordingHandler<T>(Recorder recorder) : IMessageHandler<T> {
 		public Task HandleAsync(T message, CancellationToken cancel) {
-			if (Interlocked.Increment(ref recorder.Attempts) <= recorder.Failures) throw new InvalidOperationException("Failing on purpose.");
+			var attempt = Interlocked.Increment(ref recorder.Attempts);
+			if (attempt <= recorder.Failures) throw new InvalidOperationException("Failing on purpose.");
 			recorder.Received.Add(message!);
 			return Task.CompletedTask;
 		}

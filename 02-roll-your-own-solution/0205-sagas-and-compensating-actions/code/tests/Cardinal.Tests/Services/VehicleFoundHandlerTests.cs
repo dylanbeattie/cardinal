@@ -5,14 +5,28 @@ using Cardinal.ValuationService;
 
 namespace Cardinal.Tests.Services;
 
-public sealed class VehicleFoundHandlerTests() : ServiceTest(("VehicleValuation:Url", "http://localhost:5237")) {
-	private readonly VehicleFound vehicle = new(Guid.NewGuid(), "AB12CDE", "SEAT", "IBIZA", "Black", "Petrol", "Hatchback", "Manual", 2012, 1198);
+public sealed class VehicleFoundHandlerTests()
+	: ServiceTest(("VehicleValuation:Url", "http://localhost:5237")) {
+	private readonly VehicleFound vehicle = new(
+		Guid.NewGuid(),
+		"AB12CDE",
+		"SEAT",
+		"IBIZA",
+		"Black",
+		"Petrol",
+		"Hatchback",
+		"Manual",
+		2012,
+		1198
+	);
 
 	[Fact]
 	public async Task A_car_is_valued() {
 		(await Value()).ShouldBe(new VehicleValued(vehicle.QuoteRequestId, 2125));
 
-		var sent = JsonDocument.Parse(External.RequestTo(FakeExternalServices.VALUATION).Body).RootElement;
+		var sent = JsonDocument.Parse(
+			External.RequestTo(FakeExternalServices.VALUATION).Body
+		).RootElement;
 		sent.GetProperty("make").GetString().ShouldBe("SEAT");
 		sent.GetProperty("yearOfManufacture").GetInt32().ShouldBe(2012);
 	}

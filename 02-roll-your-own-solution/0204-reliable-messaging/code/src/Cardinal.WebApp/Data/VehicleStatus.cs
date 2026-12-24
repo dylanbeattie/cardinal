@@ -5,7 +5,9 @@ public enum VehicleStatus {
 	/// <summary>We're still waiting for the Vehicle Information Service.</summary>
 	LookingUp,
 
-	/// <summary>The service recognised the registration number, and we've saved the car's details.</summary>
+	/// <summary>
+	/// The service recognised the registration number, and we've saved the car's details.
+	/// </summary>
 	Found,
 
 	/// <summary>The service says this isn't a valid registration number.</summary>

@@ -29,7 +29,9 @@ public sealed class RetrieveControllerTests : IDisposable {
 	}
 
 	private string? Retrieve(string email)
-		=> app.CreateController<RetrieveController>().Index(new RetrieveForm { EmailAddress = email }).ShouldBeOfType<ViewResult>().ViewName;
+		=> app.CreateController<RetrieveController>()
+			.Index(new RetrieveForm { EmailAddress = email })
+			.ShouldBeOfType<ViewResult>().ViewName;
 
 	public void Dispose() => app.Dispose();
 }

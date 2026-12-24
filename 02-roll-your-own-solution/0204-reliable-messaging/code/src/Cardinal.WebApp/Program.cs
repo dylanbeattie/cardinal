@@ -9,7 +9,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllersWithViews(options => options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>());
+builder.Services.AddControllersWithViews(
+	options => options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>()
+);
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddHttpClient();
 builder.Services.AddSignalR();
@@ -29,7 +31,9 @@ builder.Services.AddMessageHandler<QuotesChanged, QuotesChangedHandler>();
 builder.Services.AddScoped<QuoteAggregator>();
 builder.Services.AddHostedService<QuoteDeadlineWorker>();
 builder.Services.AddDbContext<CardinalDbContext>((services, options)
-	=> options.UseSqlite(services.GetRequiredService<IConfiguration>().GetConnectionString("Cardinal")));
+	=> options.UseSqlite(
+		services.GetRequiredService<IConfiguration>().GetConnectionString("Cardinal")
+	));
 #if DEBUG
 if (builder.Environment.IsDevelopment()) builder.Services.AddSassCompiler();
 #endif

@@ -6,9 +6,15 @@
 
 <h1>What's your car worth?</h1>
 @if (vehicle.EstimatedValue is null) {
-	<p>We can't estimate what your @vehicle.YearOfManufacture @vehicle.Make @vehicle.Model is worth at the moment. What do you think?</p>
+	<p>
+		We can't estimate what your @vehicle.YearOfManufacture @vehicle.Make @vehicle.Model is worth at
+		the moment. What do you think?
+	</p>
 } else {
-	<p>We think your @vehicle.YearOfManufacture @vehicle.Make @vehicle.Model is worth about <strong>£@($"{vehicle.EstimatedValue:N0}")</strong>. If that's not right, change it.</p>
+	<p>
+		We think your @vehicle.YearOfManufacture @vehicle.Make @vehicle.Model is worth about
+		<strong>£@($"{vehicle.EstimatedValue:N0}")</strong>. If that's not right, change it.
+	</p>
 }
 
 <form method="post">

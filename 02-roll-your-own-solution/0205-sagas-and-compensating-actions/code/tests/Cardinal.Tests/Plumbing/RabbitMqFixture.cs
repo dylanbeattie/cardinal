@@ -7,7 +7,8 @@ namespace Cardinal.Tests.Plumbing;
 
 /// <summary>A real RabbitMQ, in a container, shared by every test that needs one.</summary>
 public sealed class RabbitMqFixture : IAsyncLifetime {
-	private readonly RabbitMqContainer container = new RabbitMqBuilder("rabbitmq:4-management").Build();
+	private readonly RabbitMqContainer container = new RabbitMqBuilder("rabbitmq:4-management")
+		.Build();
 
 	public string ConnectionString => container.GetConnectionString();
 

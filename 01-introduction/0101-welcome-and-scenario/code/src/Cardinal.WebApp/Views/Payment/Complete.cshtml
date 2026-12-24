@@ -5,7 +5,10 @@
 }
 
 <h1>You're insured!</h1>
-<p>Thank you, @request.FirstName. Your @request.Make @request.Model is insured with @Model.Insurer from @($"{request.StartDate:d MMMM yyyy}").</p>
+<p>
+	Thank you, @request.FirstName. Your @request.Make @request.Model is insured with @Model.Insurer
+	from @($"{request.StartDate:d MMMM yyyy}").
+</p>
 <dl>
 	<dt>Policy number</dt>
 	<dd>@Model.PolicyNumber</dd>

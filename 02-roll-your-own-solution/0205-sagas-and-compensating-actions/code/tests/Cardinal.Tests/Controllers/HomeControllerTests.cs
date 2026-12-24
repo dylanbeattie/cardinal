@@ -11,7 +11,8 @@ public sealed class HomeControllerTests : IDisposable {
 
 	[Fact]
 	public async Task A_registration_number_is_saved_and_somebody_is_asked_to_look_it_up() {
-		var result = await app.CreateController<HomeController>().Index(new RegistrationForm { Registration = "AB12CDE" });
+		var result = await app.CreateController<HomeController>()
+			.Index(new RegistrationForm { Registration = "AB12CDE" });
 
 		var redirect = result.ShouldBeOfType<RedirectToActionResult>();
 		redirect.ActionName.ShouldBe("Vehicle");

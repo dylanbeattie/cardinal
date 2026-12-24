@@ -68,11 +68,11 @@ The envelope has the message's ID. If we send the same envelope twice, both copi
 
 Now the bus can send an envelope, wherever it came from:
 
-{% example code/src/Cardinal.Plumbing/RabbitMqMessageBus.cs mark_lines="1, 11-12, 14-15, 17, 20-21, 25-33" %}
+{% example code/src/Cardinal.Plumbing/RabbitMqMessageBus.cs mark_lines="1, 14-15, 17-18, 20, 23-24, 28-51" %}
 
 An envelope knows the name of its message, but not its C# type. So in `Topology`, change each `Type` parameter to a `string`, and use it instead of `command.Name` and `@event.Name`. `MessageConsumer` passes the name:
 
-{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="25-27" mark_lines="26-27" %}
+{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="37-44" mark_lines="40, 44" %}
 
 And we need to be able to ask for the RabbitMQ bus itself, in `PlumbingExtensions`:
 
@@ -104,7 +104,7 @@ Read the comment in the middle. We've moved the gap between two systems, but we 
 
 In `Program.cs`, tell the web app to use the outbox. The last registration of `IMessageBus` wins, so this has to come after `AddMessaging`:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="6, 16, 18-19" mark_lines="6, 18-19" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="6, 18, 20-21" mark_lines="6, 20-21" %}
 
 ### Change the Order
 
@@ -166,31 +166,31 @@ Delete `Worker.cs`. The handler is `MailKitMailSender`, made asynchronous:
 
 {% example code/src/Cardinal.EmailService/appsettings.json %}
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="30-32" mark_lines="30-32" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="35-37" mark_lines="35-37" %}
 
 The news for the browser can be a message too. This one's an event, and the web app both publishes it and subscribes to it:
 
-{% example code/src/Cardinal.Messages/QuoteMessages.cs lines="26-27" mark_lines="26-27" %}
+{% example code/src/Cardinal.Messages/QuoteMessages.cs lines="54-57" mark_lines="54-57" %}
 
 {% example code/src/Cardinal.WebApp/Handlers/QuotesChangedHandler.cs %}
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="28" mark_lines="28" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="30" mark_lines="30" %}
 
 That looks like a long way round. The reason for it is in the next step: we're about to wrap each handler in a transaction. If we told the browser straight away, it would ask for the list before we'd committed, and it wouldn't see the new quote.
 
 Now the aggregator only has to know about the database and the bus:
 
-{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="2-4, 10-28, 30-43, 45-55" exclude_lines="15-17" mark_lines="2-3, 10, 26-27, 37, 39-41, 54" %}
+{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="2-4, 10-42, 44-59, 61-84" exclude_lines="20-27" mark_lines="2-3, 10, 40-41, 53, 55-57, 76-83" %}
 
 In `CompleteOverdueRoundsAsync`, `ExecuteUpdateAsync` changes the database as soon as it runs, without waiting for `SaveChangesAsync`. The transaction holds the two together.
 
 Two controllers send emails as well. In `PaymentController`:
 
-{% example code/src/Cardinal.WebApp/Controllers/PaymentController.cs lines="4-5, 15, 47-83" mark_lines="4-5, 15, 47, 79-80" %}
+{% example code/src/Cardinal.WebApp/Controllers/PaymentController.cs lines="4-5, 17-22, 60-109" mark_lines="4-5, 21, 60, 101-106" %}
 
 `db.SaveChanges()` has moved from the middle to the end, so the policy and its email are saved together. And `RetrieveController`:
 
-{% example code/src/Cardinal.WebApp/Controllers/RetrieveController.cs lines="2-3, 12, 19-45" mark_lines="2-3, 12, 19, 39-40" %}
+{% example code/src/Cardinal.WebApp/Controllers/RetrieveController.cs lines="2-3, 12-16, 23-62" mark_lines="2-3, 15, 23, 51-56" %}
 
 Delete the web app's `Email` folder, its `Mail` settings, its line in `Program.cs`, and the `MailKit` package:
 
@@ -232,9 +232,9 @@ Everything the handler does with the `DbContext` is inside that transaction, inc
 
 In `MessageConsumer`, use the inbox if there is one:
 
-{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="38-41, 55-64" mark_lines="40, 55-62" %}
+{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="59-62, 86-95" mark_lines="61, 86-93" %}
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="17" mark_lines="17" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="19" mark_lines="19" %}
 
 None of our handlers have changed.
 
@@ -250,7 +250,7 @@ Suppose Aardvark's quote service publishes `QuoteReceived`, then crashes before 
 
 Only somebody who knows about insurance can see that. One insurer gives one answer in each round:
 
-{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="11-18" mark_lines="15-16" %}
+{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="11-32" mark_lines="20-26" %}
 
 We'll have the database enforce it too, in case two of them arrive at the same moment:
 
@@ -264,11 +264,11 @@ A customer who clicks Get My Quotes twice sends us the same form twice. It's the
 
 We already have a suitable ID. Choose the `RoundId` when we show the form, instead of when we receive it:
 
-{% example code/src/Cardinal.WebApp/Models/CoverForm.cs lines="7-10" mark_lines="8-10" %}
+{% example code/src/Cardinal.WebApp/Models/CoverForm.cs lines="7-12" mark_lines="8-12" %}
 
 {% example code/src/Cardinal.WebApp/Views/Quote/Cover.cshtml lines="9-10" mark_lines="10" %}
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="125-134, 137-174" mark_lines="129, 147-151, 157, 168-172" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="140-149, 152-209" mark_lines="144, 165-171, 177, 203-207" %}
 
 Two clicks give us the same `RoundId`, so the second one goes straight to the quotes.
 
@@ -290,7 +290,7 @@ Try it. On RabbitMQ's management page, open the `LookUpVehicle` queue, and use *
 
 We need a limit, and somewhere to put the ones that reach it. RabbitMQ can do both. In `Topology`:
 
-{% example code/src/Cardinal.Plumbing/Topology.cs mark_lines="10-11, 13-17, 20-22, 26-28, 32, 34-35, 40-44, 46-47" %}
+{% example code/src/Cardinal.Plumbing/Topology.cs mark_lines="11-12, 14-18, 23, 26-27, 31-43, 47-52, 54-55, 60-72, 74, 80-83, 92" %}
 
 - A **quorum queue** is RabbitMQ's more reliable kind of queue. With several RabbitMQ servers, it keeps a copy on each. We need one because it counts how many times each message has been delivered.
 - `x-delivery-limit` is how many times a message can come back. The first delivery isn't counted, so 3 means four attempts.
@@ -302,7 +302,7 @@ We can't change a queue's arguments once it exists: RabbitMQ would refuse. Ours 
 
 Now look at how we give a message back:
 
-{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="44-51" mark_lines="44-46, 50-51" %}
+{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="66-82" mark_lines="66-72, 80-82" %}
 
 There are two changes. First, **"nack" becomes "reject"**. They look like the same thing, but in the version we're using, RabbitMQ 4.4, only a reject counts towards the limit. A nack means "I don't want this now", and a reject means "I tried, and it didn't work".
 
@@ -344,7 +344,7 @@ It asks a `TimeProvider` what time it is, instead of using `DateTime.UtcNow`, so
 
 Wrap it around the retries, in `QuoteRequestedHandler`:
 
-{% example code/src/Cardinal.QuoteService/QuoteRequestedHandler.cs lines="6-11" mark_lines="6, 10-11" %}
+{% example code/src/Cardinal.QuoteService/QuoteRequestedHandler.cs lines="6-20" mark_lines="9-10, 15-20" %}
 
 Three failures means three customers, each with two attempts. An open circuit is just another exception, so the handler publishes `QuoteFailed`, as before.
 
@@ -399,7 +399,7 @@ dotnet test
 
 The inbox and the outbox are tested together, because the promise is about both. If a handler fails, nothing's saved: not its data, not its messages, and not the note that says we've handled it.
 
-{% example code/tests/Cardinal.Tests/Messaging/InboxTests.cs lines="38-52" %}
+{% example code/tests/Cardinal.Tests/Messaging/InboxTests.cs lines="38-54" %}
 
 The dead letters need a real RabbitMQ. This test is how we found out about "nack":
 
@@ -411,7 +411,7 @@ The circuit breaker's tests move the clock forward themselves:
 
 And `Clicking_twice_asks_every_insurer_twice` has a new name:
 
-{% example code/tests/Cardinal.Tests/Http/JourneyTests.cs lines="131-139" %}
+{% example code/tests/Cardinal.Tests/Http/JourneyTests.cs lines="152-160" %}
 
 ## Exercise: A Breaker for the Vehicle Service
 

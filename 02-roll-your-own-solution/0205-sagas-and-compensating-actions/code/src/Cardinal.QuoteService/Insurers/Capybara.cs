@@ -22,7 +22,8 @@ public class Capybara(IHttpClientFactory http, IConfiguration configuration) : I
 	public async Task<InsurerQuote> GetQuoteAsync(QuoteRequested request, CancellationToken cancel) {
 		using var client = http.CreateClient();
 		var token = await GetTokenAsync(client, cancel);
-		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Capybara:Url"]}/v2/quotations") {
+		var url = $"{configuration["Capybara:Url"]}/v2/quotations";
+		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, url) {
 			Headers = { Authorization = new("Bearer", token) },
 			Content = JsonContent.Create(new {
 				Policyholder = new {
@@ -67,24 +68,33 @@ public class Capybara(IHttpClientFactory http, IConfiguration configuration) : I
 			}, options: snakeCase)
 		}, cancel);
 		response.EnsureSuccessStatusCode();
-		var quotation = (await response.Content.ReadFromJsonAsync<Reply<Quotation>>(snakeCase, cancel))!.Data;
+		var reply = await response.Content.ReadFromJsonAsync<Reply<Quotation>>(snakeCase, cancel);
+		var quotation = reply!.Data;
 
-		return new(quotation.Id, quotation.Premium?.AmountMinor / 100m, quotation.Excess?.AmountMinor / 100m, quotation.Decline?.Message);
+		return new(
+			quotation.Id,
+			quotation.Premium?.AmountMinor / 100m,
+			quotation.Excess?.AmountMinor / 100m,
+			quotation.Decline?.Message
+		);
 	}
 
 	public async Task<string> ActivateAsync(PolicyPaidFor policy, CancellationToken cancel) {
 		using var client = http.CreateClient();
 		var token = await GetTokenAsync(client, cancel);
-		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Capybara:Url"]}/v2/quotations/{policy.QuoteReference}/policy") {
+		var url = $"{configuration["Capybara:Url"]}/v2/quotations/{policy.QuoteReference}/policy";
+		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, url) {
 			Headers = { Authorization = new("Bearer", token) },
 			Content = JsonContent.Create(new { policy.PaymentReference }, options: snakeCase)
 		}, cancel);
 		response.EnsureSuccessStatusCode();
-		return (await response.Content.ReadFromJsonAsync<Reply<Policy>>(snakeCase, cancel))!.Data.PolicyId;
+		var reply = await response.Content.ReadFromJsonAsync<Reply<Policy>>(snakeCase, cancel);
+		return reply!.Data.PolicyId;
 	}
 
 	private async Task<string> GetTokenAsync(HttpClient client, CancellationToken cancel) {
-		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Capybara:Url"]}/oauth/token") {
+		var tokenUrl = $"{configuration["Capybara:Url"]}/oauth/token";
+		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, tokenUrl) {
 			Content = new FormUrlEncodedContent([
 				new("grant_type", "client_credentials"),
 				new("client_id", configuration["Capybara:ClientId"]),

@@ -6,7 +6,10 @@
 }
 
 <h1>HTML Elements</h1>
-<p>Every element in the HTML standard, for checking styles. The ones with nothing to see are listed under <a href="#document">Document and Metadata</a>.</p>
+<p>
+	Every element in the HTML standard, for checking styles. The ones with nothing to see are listed
+	under <a href="#document">Document and Metadata</a>.
+</p>
 
 <nav aria-label="On this page">
 	<ul>
@@ -62,17 +65,39 @@
 <section id="text">
 	<h2>Text</h2>
 
-	<p>A paragraph with a <a href="#text">link</a>, <strong>strong importance</strong>, <em>stress emphasis</em>, <b>bold</b>, <i>italic</i>, <u>underlined</u>, <s>no longer accurate</s>, <mark>highlighted</mark> and <small>small print</small>.</p>
+	<p>
+		A paragraph with a <a href="#text">link</a>, <strong>strong importance</strong>,
+		<em>stress emphasis</em>, <b>bold</b>, <i>italic</i>, <u>underlined</u>,
+		<s>no longer accurate</s>, <mark>highlighted</mark> and <small>small print</small>.
+	</p>
 	<p>Edits: <del>deleted text</del> and <ins>inserted text</ins>.</p>
 	<p>Subscript and superscript: H<sub>2</sub>O and E = mc<sup>2</sup>.</p>
 	<p>Quotations: <q>an inline quote</q>, from <cite>The Title of a Work</cite>.</p>
-	<p>Definitions: a <dfn>premium</dfn> is what you pay for insurance. <abbr title="No Claims Bonus">NCB</abbr> is an abbreviation.</p>
-	<p>Code: <code>var x = 1;</code>, a variable <var>n</var>, keyboard input <kbd>Ctrl</kbd> + <kbd>C</kbd> and sample output <samp>File not found</samp>.</p>
-	<p>Machine-readable: <time datetime="2026-12-22">22 December 2026</time> and <data value="42">forty-two</data>.</p>
+	<p>
+		Definitions: a <dfn>premium</dfn> is what you pay for insurance.
+		<abbr title="No Claims Bonus">NCB</abbr> is an abbreviation.
+	</p>
+	<p>
+		Code: <code>var x = 1;</code>, a variable <var>n</var>, keyboard input <kbd>Ctrl</kbd> +
+		<kbd>C</kbd> and sample output <samp>File not found</samp>.
+	</p>
+	<p>
+		Machine-readable: <time datetime="2026-12-22">22 December 2026</time> and
+		<data value="42">forty-two</data>.
+	</p>
 	<p>A <span>span</span> has no style of its own. This line is broken<br />by a <code>br</code>.</p>
-	<p>A long word with <code>wbr</code> break points: Llanfair<wbr />pwllgwyngyll<wbr />gogery<wbr />chwyrn<wbr />drobwll<wbr />llan<wbr />tysilio<wbr />gogo<wbr />goch.</p>
-	<p>Text direction: <bdi>إيان</bdi> is isolated with <code>bdi</code>, and <bdo dir="rtl">this is reversed</bdo> with <code>bdo</code>.</p>
-	<p>Ruby annotation: <ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp>字<rp>(</rp><rt>ji</rt><rp>)</rp></ruby></p>
+	<p>
+		A long word with <code>wbr</code> break points:
+		Llanfair<wbr />pwllgwyngyll<wbr />gogery<wbr />chwyrn<wbr
+		/>drobwll<wbr />llan<wbr />tysilio<wbr />gogo<wbr />goch.
+	</p>
+	<p>
+		Text direction: <bdi>إيان</bdi> is isolated with <code>bdi</code>, and
+		<bdo dir="rtl">this is reversed</bdo> with <code>bdo</code>.
+	</p>
+	<p>
+		Ruby annotation: <ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp>字<rp>(</rp><rt>ji</rt><rp>)</rp></ruby>
+	</p>
 </section>
 
 <section id="blocks">
@@ -81,7 +106,10 @@
 	<div>A <code>div</code> has no meaning or style of its own.</div>
 
 	<blockquote cite="https://en.wikipedia.org/wiki/Leslie_Lamport">
-		<p>A distributed system is one in which the failure of a computer you didn't even know existed can render your own computer unusable.</p>
+		<p>
+			A distributed system is one in which the failure of a computer you didn't even know existed
+			can render your own computer unusable.
+		</p>
 		<p>— Leslie Lamport</p>
 	</blockquote>
 
@@ -194,20 +222,32 @@
 	<form method="get">
 		<fieldset>
 			<legend>Text Inputs</legend>
-			<p><label for="in-text">Text</label> <input type="text" id="in-text" placeholder="Placeholder" /></p>
+			<p>
+				<label for="in-text">Text</label>
+				<input type="text" id="in-text" placeholder="Placeholder" />
+			</p>
 			<p><label for="in-email">Email</label> <input type="email" id="in-email" /></p>
-			<p><label for="in-password">Password</label> <input type="password" id="in-password" autocomplete="off" /></p>
+			<p>
+				<label for="in-password">Password</label>
+				<input type="password" id="in-password" autocomplete="off" />
+			</p>
 			<p><label for="in-tel">Telephone</label> <input type="tel" id="in-tel" /></p>
 			<p><label for="in-url">URL</label> <input type="url" id="in-url" /></p>
 			<p><label for="in-number">Number</label> <input type="number" id="in-number" value="42" /></p>
-			<p><label for="in-textarea">Text area</label> <textarea id="in-textarea" rows="3">Several lines of text</textarea></p>
+			<p>
+				<label for="in-textarea">Text area</label>
+				<textarea id="in-textarea" rows="3">Several lines of text</textarea>
+			</p>
 		</fieldset>
 
 		<fieldset>
 			<legend>Dates and Times</legend>
 			<p><label for="in-date">Date</label> <input type="date" id="in-date" /></p>
 			<p><label for="in-time">Time</label> <input type="time" id="in-time" /></p>
-			<p><label for="in-datetime">Date and time</label> <input type="datetime-local" id="in-datetime" /></p>
+			<p>
+				<label for="in-datetime">Date and time</label>
+				<input type="datetime-local" id="in-datetime" />
+			</p>
 			<p><label for="in-month">Month</label> <input type="month" id="in-month" /></p>
 			<p><label for="in-week">Week</label> <input type="week" id="in-week" /></p>
 		</fieldset>
@@ -253,22 +293,35 @@
 		<fieldset>
 			<legend>Other Inputs</legend>
 			<p><label for="in-range">Range</label> <input type="range" id="in-range" /></p>
-			<p><label for="in-colour">Colour</label> <input type="color" id="in-colour" value="#1b6ec2" /></p>
+			<p>
+				<label for="in-colour">Colour</label> <input type="color" id="in-colour" value="#1b6ec2" />
+			</p>
 			<p><label for="in-file">File</label> <input type="file" id="in-file" /></p>
 			<input type="hidden" value="hidden" />
 		</fieldset>
 
 		<fieldset>
 			<legend>States</legend>
-			<p><label for="in-required">Required</label> <input type="text" id="in-required" required /></p>
-			<p><label for="in-readonly">Read-only</label> <input type="text" id="in-readonly" value="Read-only" readonly /></p>
-			<p><label for="in-disabled">Disabled</label> <input type="text" id="in-disabled" value="Disabled" disabled /></p>
+			<p>
+				<label for="in-required">Required</label> <input type="text" id="in-required" required />
+			</p>
+			<p>
+				<label for="in-readonly">Read-only</label>
+				<input type="text" id="in-readonly" value="Read-only" readonly />
+			</p>
+			<p>
+				<label for="in-disabled">Disabled</label>
+				<input type="text" id="in-disabled" value="Disabled" disabled />
+			</p>
 		</fieldset>
 
 		<fieldset>
 			<legend>Results</legend>
 			<p><label for="in-output">Output</label> <output id="in-output">42</output></p>
-			<p><label for="in-progress">Progress</label> <progress id="in-progress" value="70" max="100">70%</progress></p>
+			<p>
+				<label for="in-progress">Progress</label>
+				<progress id="in-progress" value="70" max="100">70%</progress>
+			</p>
 			<p><label for="in-busy">Progress, unknown</label> <progress id="in-busy"></progress></p>
 			<p><label for="in-meter">Meter</label> <meter id="in-meter" value="0.6">60%</meter></p>
 		</fieldset>
@@ -344,7 +397,10 @@
 	<math display="block">
 		<mi>x</mi><mo>=</mo>
 		<mfrac>
-			<mrow><mo>−</mo><mi>b</mi><mo>±</mo><msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt></mrow>
+			<mrow>
+				<mo>−</mo><mi>b</mi><mo>±</mo>
+				<msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt>
+			</mrow>
 			<mrow><mn>2</mn><mi>a</mi></mrow>
 		</mfrac>
 	</math>
@@ -360,7 +416,8 @@
 	</video>
 
 	<h3>Iframe</h3>
-	<iframe title="Sample iframe" width="300" height="100" srcdoc="<p>A page inside a page</p>"></iframe>
+	<iframe title="Sample iframe" width="300" height="100"
+		srcdoc="<p>A page inside a page</p>"></iframe>
 
 	<h3>Object</h3>
 	<object type="image/svg+xml" data="@IMAGE" width="300" height="150">Fallback text</object>
@@ -374,10 +431,20 @@
 
 	<p>These have nothing to show here:</p>
 	<ul>
-		<li><code>html</code>, <code>head</code>, <code>title</code>, <code>meta</code>, <code>link</code>, <code>body</code> and <code>main</code> are in the shared layout.</li>
-		<li><code>script</code>, <code>noscript</code>, <code>template</code> and <code>slot</code> are in this page's source.</li>
-		<li><code>style</code> is left out, because it would change the page we're using to check styles.</li>
-		<li><code>base</code> is left out, because it would change where every link on the page goes.</li>
+		<li>
+			<code>html</code>, <code>head</code>, <code>title</code>, <code>meta</code>,
+			<code>link</code>, <code>body</code> and <code>main</code> are in the shared layout.
+		</li>
+		<li>
+			<code>script</code>, <code>noscript</code>, <code>template</code> and <code>slot</code> are in
+			this page's source.
+		</li>
+		<li>
+			<code>style</code> is left out, because it would change the page we're using to check styles.
+		</li>
+		<li>
+			<code>base</code> is left out, because it would change where every link on the page goes.
+		</li>
 	</ul>
 
 	<noscript><p>JavaScript is turned off.</p></noscript>

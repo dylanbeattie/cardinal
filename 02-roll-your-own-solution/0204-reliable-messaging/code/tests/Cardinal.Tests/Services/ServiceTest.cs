@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Cardinal.Tests.Services;
 
-/// <summary>Runs a service's message handler, with fake external services and a fake message bus.</summary>
+/// <summary>
+/// Runs a service's message handler, with fake external services and a fake message bus.
+/// </summary>
 public abstract class ServiceTest : IAsyncDisposable {
 	private readonly ServiceProvider services;
 
@@ -15,11 +17,15 @@ public abstract class ServiceTest : IAsyncDisposable {
 		var configuration = new ConfigurationBuilder().AddInMemoryCollection([
 			new("Retry:TimeoutSeconds", "1"),
 			new("Retry:WaitSeconds", "0.01")
-		]).AddInMemoryCollection(settings.Select(setting => KeyValuePair.Create(setting.Key, (string?) setting.Value))).Build();
+		]).AddInMemoryCollection(
+			settings.Select(setting => KeyValuePair.Create(setting.Key, (string?) setting.Value))
+		).Build();
 		services = new ServiceCollection()
 			.AddLogging()
 			.AddHttpClient()
-			.ConfigureHttpClientDefaults(http => http.AddHttpMessageHandler(External.Http.CreateHttpMessageHandler))
+			.ConfigureHttpClientDefaults(
+				http => http.AddHttpMessageHandler(External.Http.CreateHttpMessageHandler)
+			)
 			.AddSingleton<IConfiguration>(configuration)
 			.AddSingleton<IMessageBus>(Bus)
 			.AddSingleton<Retry>()
@@ -28,9 +34,15 @@ public abstract class ServiceTest : IAsyncDisposable {
 			.BuildServiceProvider();
 	}
 
-	/// <summary>Gives a message to a handler, and returns the one message it sends in reply.</summary>
-	internal async Task<object> Handle<THandler, TMessage>(TMessage message, params object[] dependencies) where THandler : IMessageHandler<TMessage> {
-		await ActivatorUtilities.CreateInstance<THandler>(services, dependencies).HandleAsync(message, TestContext.Current.CancellationToken);
+	/// <summary>
+	/// Gives a message to a handler, and returns the one message it sends in reply.
+	/// </summary>
+	internal async Task<object> Handle<THandler, TMessage>(
+		TMessage message,
+		params object[] dependencies
+	) where THandler : IMessageHandler<TMessage> {
+		await ActivatorUtilities.CreateInstance<THandler>(services, dependencies)
+			.HandleAsync(message, TestContext.Current.CancellationToken);
 		return Bus.Messages.ShouldHaveSingleItem();
 	}
 

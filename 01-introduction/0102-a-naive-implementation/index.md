@@ -107,19 +107,19 @@ The link is there because this is a workshop. A stack trace tells an attacker wh
 
 This is the most important method in the application, and the one that causes the most trouble later. When the customer clicks Get My Quotes, it asks three insurers for a price, one after another, saves the answers and sends an email:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="123-163" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="141-187" %}
 
 Each insurer has a method of its own, because no two of them agree about anything. Aardvark wants JSON, a username and password, and the engine size in litres:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="172-232" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="198-265" %}
 
 Bullfrog wants XML, a bearer token and British dates. It doesn't reply with a price, either: it replies with a reference, and we have to keep asking until the price is ready:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="234-309" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="267-354" %}
 
 Capybara wants us to get an OAuth token first, then send money in pence and licence history in months:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="311-378" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="356-431" %}
 
 {: .talk }
 
@@ -139,7 +139,7 @@ The quotes are already saved when we send the email. If the mail server is down,
 
 Customers don't give Cardinal their card details. We create a session with the payment service, send the customer there to pay, and the payment service sends them back:
 
-{% example code/src/Cardinal.WebApp/Controllers/PaymentController.cs lines="19-82" %}
+{% example code/src/Cardinal.WebApp/Controllers/PaymentController.cs lines="26-104" %}
 
 `Complete` does the work that matters. It checks that the customer has really paid, tells the insurer to activate the policy, saves the policy number, and emails the customer a confirmation.
 
@@ -171,13 +171,13 @@ dotnet test
 
 The tests don't need the external services or Mailpit. They run the real application in memory, with a database for each test, and replace two things: `IMailSender`, and every HTTP request. [JustEat.HttpClientInterception](https://github.com/justeattakeaway/httpclient-interception) catches each request before it reaches the network, and sends back the reply we've set up for it. A request we haven't set up is an exception, so a test can never call a real service by accident.
 
-{% example code/tests/Cardinal.WebApp.Tests/CardinalApp.cs lines="16-34" %}
+{% example code/tests/Cardinal.WebApp.Tests/CardinalApp.cs lines="16-42" %}
 
 There are two kinds of test. **Controller tests** call one action method directly, and check what it saved and what it sent. **HTTP tests** send real requests through routing, validation, controllers and views, and one of them makes the whole journey from a registration number to a policy.
 
 These three tests describe behaviour we don't want. They pass:
 
-{% example code/tests/Cardinal.WebApp.Tests/Http/JourneyTests.cs lines="82-117" %}
+{% example code/tests/Cardinal.WebApp.Tests/Http/JourneyTests.cs lines="89-128" %}
 
 {: .talk }
 

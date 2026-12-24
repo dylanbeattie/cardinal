@@ -57,7 +57,7 @@ We also need to know why those details are missing. Are we still looking? Did th
 
 Now add it to `QuoteRequest`, and make the car's details optional:
 
-{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="6-36" mark_lines="12-13, 16, 19, 22, 25, 28, 31, 33" %}
+{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="8-38" mark_lines="14-15, 18, 21, 24, 27, 30, 33, 35" %}
 
 `Registration` is still `required`. It's the one thing we always know.
 
@@ -77,7 +77,7 @@ The message only needs the ID of the quote request, because everything else is i
 
 .NET already has somewhere to put it. A `Channel<T>` is a queue in memory: one part of our code writes to it, another part reads from it, and neither has to wait for the other. Register one in `Program.cs`, with the two `using` directives it needs:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="1-15" exclude_lines="14" mark_lines="1-2, 13" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="1-17" exclude_lines="16" mark_lines="1-2, 15" %}
 
 It's a singleton because the writer and the reader must share the same channel.
 
@@ -89,7 +89,7 @@ This channel is unbounded: it'll hold as many messages as we have memory for. If
 
 A `BackgroundService` starts when the application starts, and runs until it stops. Ours will read messages from the channel, one after another, and look up each car. It's a new class, `VehicleLookupWorker`:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="1-10" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="1-17" %}
 
 We'll add five methods to it. The first is the one that `BackgroundService` calls for us. This is the simplest version, and we'll improve it later:
 
@@ -105,7 +105,7 @@ protected override async Task ExecuteAsync(CancellationToken stopping) {
 
 Next, `LookUpAsync` deals with one message. It loads the request, finds the car, and saves the result:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="19-32" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="29-46" %}
 
 Two things here are easy to get wrong:
 
@@ -120,7 +120,11 @@ private async Task FindVehicleAsync(QuoteRequest request, CancellationToken stop
 		var vehicle = await GetVehicleAsync(request.Registration, TimeSpan.FromSeconds(5), stopping);
 		SaveVehicle(request, vehicle);
 	} catch (Exception exception) when (!stopping.IsCancellationRequested) {
-		logger.LogWarning("Couldn't look up {Registration}: {Message}", request.Registration, exception.Message);
+		logger.LogWarning(
+			"Couldn't look up {Registration}: {Message}",
+			request.Registration,
+			exception.Message
+		);
 		request.VehicleStatus = VehicleStatus.Unavailable;
 	}
 }
@@ -128,11 +132,11 @@ private async Task FindVehicleAsync(QuoteRequest request, CancellationToken stop
 
 The last two methods are the code we had in `HomeController`, moved here and made asynchronous. One calls the service, and the other copies its answer into our quote request:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="56-82" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="79-110" %}
 
 Finally, tell ASP.NET Core to run it:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="13-15" mark_lines="14" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="15-17" mark_lines="16" %}
 
 The worker starts with the application, and waits. Nobody's sending it any messages yet.
 
@@ -168,7 +172,7 @@ A `<progress>` element with no value means "we're busy, but we don't know how lo
 
 In `QuoteController`, the `Vehicle` action chooses a view to suit the status. A second, tiny action returns the status on its own:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="25-43" exclude_lines="31-32" mark_lines="29-30, 33-34, 37-43" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="30-48" exclude_lines="36-37" mark_lines="34-35, 38-39, 42-48" %}
 
 A short script asks for that status once a second, and reloads the page when it changes:
 
@@ -178,7 +182,7 @@ If a check fails, the script tries again a second later. The lookup is running o
 
 There's one more way in. Somebody could send the email form before we've found the car, and we'd ask for the value of a car with no make or model. The other `Vehicle` action needs to check for that:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="58-66" mark_lines="62" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="63-72" mark_lines="67-68" %}
 
 Look up the car again, with the same four-second delay. We get an answer straight away, something to look at, and then the car, without touching anything.
 
@@ -202,11 +206,11 @@ If the service isn't answering, there's nothing wrong with what they typed, and 
 
 Add both views to the `Vehicle` action:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="25-35" mark_lines="31-32" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="30-40" mark_lines="36-37" %}
 
 The Try Again button puts another message in the channel, so the controller needs the channel too:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="6-8, 17-19, 45-56" mark_lines="6, 8, 18-19, 45-56" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="6-8, 17-24, 50-61" mark_lines="6, 8, 18-24, 50-61" %}
 
 It only does that if the last lookup failed. If the customer clicks twice, the second click finds that we're already looking, and does nothing.
 
@@ -224,7 +228,7 @@ Put the numbers in `appsettings.json`, where we can change them without changing
 
 Then replace `FindVehicleAsync` in the worker with one that has a loop:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="34-54" exclude_lines="37, 50-51" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="48-77" exclude_lines="53-55, 73-74" %}
 
 There are three ways out:
 
@@ -235,7 +239,8 @@ There are three ways out:
 Set the delay to 8000 milliseconds again, and look up a car. This time we find it. Cardinal's console shows what happened:
 
 ```
-Attempt 1 of 3 to look up AB12CDE failed: The request was canceled due to the configured HttpClient.Timeout of 5 seconds elapsing.
+Attempt 1 of 3 to look up AB12CDE failed:
+  The request was canceled due to the configured HttpClient.Timeout of 5 seconds elapsing.
 ```
 
 {: .talk }
@@ -258,7 +263,7 @@ So we'll wait before we try again: one second the first time, then two. Add the 
 
 And use it in `FindVehicleAsync`:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="34-54" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="48-77" %}
 
 The new lines are the ones that use `wait`: one reads the setting, and two at the end of the loop wait, then double it. There's no wait after the last attempt, because there's nothing to wait for.
 
@@ -284,7 +289,7 @@ The second customer waits twice as long as the first. Our worker takes one messa
 
 The worker spends nearly all its time waiting, so it can easily do several lookups at once. Replace `ExecuteAsync`, and add the constant above it:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="12-17" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="19-27" %}
 
 `Parallel.ForEachAsync` reads from the channel, as our `await foreach` did, but works on up to ten messages at a time. Nothing else has to change, because each lookup already has its own scope and its own `DbContext`.
 
@@ -331,15 +336,15 @@ dotnet test
 
 The old tests for `HomeController` checked that it had saved the car. It doesn't do that any more, so they've moved to a new class, `VehicleLookupWorkerTests`. What's left for `HomeController` is to check that the customer doesn't wait:
 
-{% example code/tests/Cardinal.WebApp.Tests/Controllers/HomeControllerTests.cs lines="11-23" %}
+{% example code/tests/Cardinal.WebApp.Tests/Controllers/HomeControllerTests.cs lines="11-28" %}
 
 Background work is harder to test, because the test can't tell when it's finished. Our tests do what the browser does, and keep checking:
 
-{% example code/tests/Cardinal.WebApp.Tests/CardinalApp.cs lines="55-65" %}
+{% example code/tests/Cardinal.WebApp.Tests/CardinalApp.cs lines="64-76" %}
 
 The retry tests count how many requests the service received:
 
-{% example code/tests/Cardinal.WebApp.Tests/Background/VehicleLookupWorkerTests.cs lines="47-76" %}
+{% example code/tests/Cardinal.WebApp.Tests/Background/VehicleLookupWorkerTests.cs lines="59-97" %}
 
 A test that waited five seconds for every timeout would soon get tedious, so `CardinalApp` changes the settings: the first timeout is one second, and there's almost no wait between attempts. That's another good reason to keep those numbers out of the code.
 

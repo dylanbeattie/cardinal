@@ -13,13 +13,15 @@
 	<dt>Colour</dt>
 	<dd>@vehicle.Colour</dd>
 	<dt>Engine</dt>
-	<dd>@(vehicle.EngineSize is null ? vehicle.FuelType : $"{vehicle.EngineSize}cc {vehicle.FuelType}")</dd>
+	<dd>@(vehicle.EngineSize is null ? "" : $"{vehicle.EngineSize}cc ")@vehicle.FuelType</dd>
 	<dt>Body type</dt>
 	<dd>@vehicle.BodyType</dd>
 	<dt>Transmission</dt>
 	<dd>@vehicle.Transmission</dd>
 </dl>
-<p>Not your car? <a asp-controller="Home" asp-action="Index">Try another registration number</a>.</p>
+<p>
+	Not your car? <a asp-controller="Home" asp-action="Index">Try another registration number</a>.
+</p>
 
 <form method="post">
 	<label asp-for="EmailAddress"></label>

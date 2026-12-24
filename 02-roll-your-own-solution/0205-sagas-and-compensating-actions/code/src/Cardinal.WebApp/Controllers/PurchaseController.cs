@@ -8,17 +8,31 @@ using Microsoft.EntityFrameworkCore;
 namespace Cardinal.WebApp.Controllers;
 
 [Route("purchase/{id:guid}/[action]")]
-public class PurchaseController(CardinalDbContext db, IHttpClientFactory http, IConfiguration configuration, IMessageBus bus) : Controller {
-	/// <summary>Sends the customer to pay. The ID here is the quote's; everywhere else it's the purchase's.</summary>
+public class PurchaseController(
+	CardinalDbContext db,
+	IHttpClientFactory http,
+	IConfiguration configuration,
+	IMessageBus bus
+) : Controller {
+	/// <summary>
+	/// Sends the customer to pay. The ID here is the quote's; everywhere else it's the purchase's.
+	/// </summary>
 	[HttpPost("/quote/{id:guid}/buy")]
 	public async Task<IActionResult> Buy(Guid id) {
-		var quote = await db.Quotes.Include(quote => quote.QuoteRequest).SingleOrDefaultAsync(quote => quote.Id == id);
+		var quote = await db.Quotes
+			.Include(quote => quote.QuoteRequest)
+			.SingleOrDefaultAsync(quote => quote.Id == id);
 		if (quote?.AnnualPremium is null) return NotFound();
 
-		// If they've already started, carry on with that one, so that nobody can pay twice for the same policy.
+		// If they've already started, carry on with that one, so that nobody can pay twice for the same
+		// policy.
 		var purchase = await FindLatestPurchase(id);
 		if (purchase is null or { State: PurchaseState.Cancelled or PurchaseState.Refunded }) {
-			purchase = new() { Id = Guid.NewGuid(), QuoteId = id, Attempt = (purchase?.Attempt ?? 0) + 1 };
+			purchase = new() {
+				Id = Guid.NewGuid(),
+				QuoteId = id,
+				Attempt = (purchase?.Attempt ?? 0) + 1
+			};
 			db.Purchases.Add(purchase);
 		}
 		if (purchase.State == PurchaseState.Starting) {
@@ -27,7 +41,8 @@ public class PurchaseController(CardinalDbContext db, IHttpClientFactory http, I
 				var session = await CreatePaymentSession(purchase, quote);
 				purchase.PaymentSessionId = session.Id;
 				purchase.PaymentUrl = session.PaymentUrl;
-				purchase.NextCheckAt = DateTime.UtcNow.AddSeconds(configuration.GetValue("Payments:CheckEverySeconds", 60));
+				var seconds = configuration.GetValue("Payments:CheckEverySeconds", 60);
+				purchase.NextCheckAt = DateTime.UtcNow.AddSeconds(seconds);
 				purchase.MoveTo(PurchaseState.AwaitingPayment);
 				await db.SaveChangesAsync();
 			} catch (DbUpdateException) {
@@ -42,8 +57,9 @@ public class PurchaseController(CardinalDbContext db, IHttpClientFactory http, I
 	}
 
 	/// <summary>
-	/// Where the payment service sends the customer, whether they've paid or changed their mind. Anybody can visit this URL,
-	/// so it proves nothing. We ask the payment service what really happened.
+	/// Where the payment service sends the customer, whether they've paid or changed their mind.
+	/// Anybody can visit this URL, so it proves nothing. We ask the payment service what really
+	/// happened.
 	/// </summary>
 	[HttpGet]
 	public async Task<IActionResult> Return(Guid id) {
@@ -58,7 +74,9 @@ public class PurchaseController(CardinalDbContext db, IHttpClientFactory http, I
 
 	[HttpGet]
 	public async Task<IActionResult> Progress(Guid id) {
-		var purchase = await db.Purchases.Include(purchase => purchase.Quote!.QuoteRequest).SingleOrDefaultAsync(purchase => purchase.Id == id);
+		var purchase = await db.Purchases
+			.Include(purchase => purchase.Quote!.QuoteRequest)
+			.SingleOrDefaultAsync(purchase => purchase.Id == id);
 		if (purchase is null) return NotFound();
 		return View(purchase);
 	}
@@ -72,12 +90,16 @@ public class PurchaseController(CardinalDbContext db, IHttpClientFactory http, I
 	}
 
 	private Task<Purchase?> FindLatestPurchase(Guid quoteId)
-		=> db.Purchases.Where(purchase => purchase.QuoteId == quoteId).OrderByDescending(purchase => purchase.Attempt).FirstOrDefaultAsync();
+		=> db.Purchases
+			.Where(purchase => purchase.QuoteId == quoteId)
+			.OrderByDescending(purchase => purchase.Attempt)
+			.FirstOrDefaultAsync();
 
 	private async Task<PaymentSessionReply> CreatePaymentSession(Purchase purchase, Quote quote) {
 		var returnUrl = Url.Action(nameof(Return), "Purchase", new { purchase.Id }, Request.Scheme);
 		using var client = http.CreateClient();
-		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Payments:Url"]}/v1/sessions") {
+		var url = $"{configuration["Payments:Url"]}/v1/sessions";
+		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, url) {
 			Headers = { Authorization = new("Bearer", configuration["Payments:ApiKey"]) },
 			Content = JsonContent.Create(new {
 				Amount = (long) (quote.AnnualPremium! * 100),

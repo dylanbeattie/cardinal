@@ -84,13 +84,13 @@ Each insurer's service already knows how to talk to its insurer, so activation b
 
 The code comes from `PaymentController`. Here's Aardvark's:
 
-{% example code/src/Cardinal.QuoteService/Insurers/Aardvark.cs lines="2, 12, 19, 70-78, 80-81" mark_lines="2, 12, 19, 70-78, 80-81" %}
+{% example code/src/Cardinal.QuoteService/Insurers/Aardvark.cs lines="2, 17, 25, 77-86, 88-91" mark_lines="2, 17, 25, 77-86, 88-91" %}
 
 Asking for a quote and activating it need the same credentials, so they've moved to a property. `GetQuoteAsync` uses it too. Bullfrog and Capybara are the same idea:
 
-{% example code/src/Cardinal.QuoteService/Insurers/Bullfrog.cs lines="83-95, 97" mark_lines="83-95, 97" %}
+{% example code/src/Cardinal.QuoteService/Insurers/Bullfrog.cs lines="103-122, 124" mark_lines="103-122, 124" %}
 
-{% example code/src/Cardinal.QuoteService/Insurers/Capybara.cs lines="14, 22-26, 75-84, 86-96" mark_lines="14, 24, 26, 75-84, 86-96" %}
+{% example code/src/Cardinal.QuoteService/Insurers/Capybara.cs lines="14, 22-27, 82-93, 95-106" mark_lines="14, 24, 27, 82-93, 95-106" %}
 
 In `Bullfrog.cs`, use `Token` in the two places that used `authorization`, and delete the variable.
 
@@ -141,7 +141,7 @@ Neither of them catches exceptions, unlike all our other services. There's no `R
 
 {% example code/src/Cardinal.PaymentGateway/appsettings.json %}
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="34-36" mark_lines="34-36" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="39-41" mark_lines="39-41" %}
 
 ## Step 4: The Saga's Memory
 
@@ -173,7 +173,7 @@ This class never talks to an insurer or a payment service. It only makes decisio
 
 Register it in `Program.cs`:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="7, 32-36" mark_lines="7, 32-36" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="7, 34-38" mark_lines="7, 34-38" %}
 
 {: .talk }
 
@@ -207,7 +207,7 @@ The words matter here. If something goes wrong, the first thing the customer nee
 
 In `_QuoteList.cshtml`, the button goes somewhere new:
 
-{% example code/src/Cardinal.WebApp/Views/Quote/_QuoteList.cshtml lines="35-37" mark_lines="35" %}
+{% example code/src/Cardinal.WebApp/Views/Quote/_QuoteList.cshtml lines="37-40" mark_lines="38" %}
 
 Now we can delete:
 
@@ -235,7 +235,7 @@ This is where `NextCheckAt` comes in. It's the same idea as the deadline for quo
 
 {% example code/src/Cardinal.WebApp/Purchases/PaymentCheckWorker.cs %}
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="37-38" mark_lines="37-38" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="39-40" mark_lines="39-40" %}
 
 {% example code/src/Cardinal.WebApp/appsettings.json lines="17-21" mark_lines="19-20" %}
 
@@ -300,15 +300,15 @@ dotnet test
 
 The saga only makes decisions, so its tests are simple. Put a purchase in a state, give it a message, and check where it goes and what it asks for:
 
-{% example code/tests/Cardinal.Tests/Purchases/PurchaseSagaTests.cs lines="39-49, 72-79" %}
+{% example code/tests/Cardinal.Tests/Purchases/PurchaseSagaTests.cs lines="41-53, 76-83" %}
 
 This one makes two changes to the same purchase at once:
 
-{% example code/tests/Cardinal.Tests/Purchases/PurchaseSagaTests.cs lines="93-106" %}
+{% example code/tests/Cardinal.Tests/Purchases/PurchaseSagaTests.cs lines="103-120" %}
 
 And if a refund doesn't work, we must never say that it did:
 
-{% example code/tests/Cardinal.Tests/Services/PaymentGatewayTests.cs lines="49-55" %}
+{% example code/tests/Cardinal.Tests/Services/PaymentGatewayTests.cs lines="61-67" %}
 
 0204 had a test called `Refreshing_the_confirmation_page_sends_the_email_again`. It's gone, because now it doesn't.
 

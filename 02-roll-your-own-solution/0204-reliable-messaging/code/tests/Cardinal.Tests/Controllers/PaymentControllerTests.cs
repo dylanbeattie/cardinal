@@ -34,7 +34,12 @@ public sealed class PaymentControllerTests : IDisposable {
 	[InlineData("Aardvark", "AQ-1", FakeExternalServices.AARDVARK_ACTIVATE, "AP-1")]
 	[InlineData("Bullfrog", "BF1", FakeExternalServices.BULLFROG_BIND, "BFP1")]
 	[InlineData("Capybara", "cq_1", FakeExternalServices.CAPYBARA_POLICY, "cp_1")]
-	public async Task Paying_activates_the_policy(string insurer, string reference, string url, string policyNumber) {
+	public async Task Paying_activates_the_policy(
+		string insurer,
+		string reference,
+		string url,
+		string policyNumber
+	) {
 		var id = app.SaveQuote(insurer, reference, quote => quote.PaymentSessionId = "ps_1");
 
 		(await app.CreateController<PaymentController>().Complete(id)).ShouldBeOfType<ViewResult>();
@@ -47,10 +52,15 @@ public sealed class PaymentControllerTests : IDisposable {
 
 	[Fact]
 	public async Task Nothing_is_activated_until_the_customer_has_paid() {
-		app.External.Get(FakeExternalServices.PAYMENT_CHECK, """{ "id": "ps_1", "status": "open", "paymentUrl": "" }""");
+		app.External.Get(
+			FakeExternalServices.PAYMENT_CHECK,
+			"""{ "id": "ps_1", "status": "open", "paymentUrl": "" }"""
+		);
 		var id = app.SaveQuote("Aardvark", "AQ-1", quote => quote.PaymentSessionId = "ps_1");
 
-		(await app.CreateController<PaymentController>().Complete(id)).ShouldBeOfType<RedirectToActionResult>().ActionName.ShouldBe("Quotes");
+		(await app.CreateController<PaymentController>().Complete(id))
+			.ShouldBeOfType<RedirectToActionResult>().ActionName
+			.ShouldBe("Quotes");
 
 		app.External.Requests.ShouldHaveSingleItem().Url.ShouldBe(FakeExternalServices.PAYMENT_CHECK);
 		app.Bus.Emails.ShouldBeEmpty();
@@ -83,10 +93,16 @@ public sealed class PaymentControllerTests : IDisposable {
 
 	[Fact]
 	public async Task If_activation_fails_we_have_no_record_of_the_payment() {
-		app.External.Post(FakeExternalServices.AARDVARK_ACTIVATE, "", HttpStatusCode.InternalServerError);
+		app.External.Post(
+			FakeExternalServices.AARDVARK_ACTIVATE,
+			"",
+			HttpStatusCode.InternalServerError
+		);
 		var id = app.SaveQuote("Aardvark", "AQ-1", quote => quote.PaymentSessionId = "ps_1");
 
-		await Should.ThrowAsync<HttpRequestException>(() => app.CreateController<PaymentController>().Complete(id));
+		await Should.ThrowAsync<HttpRequestException>(
+			() => app.CreateController<PaymentController>().Complete(id)
+		);
 
 		var quote = app.Query(db => db.Quotes.Single());
 		quote.PaymentReference.ShouldBeNull();

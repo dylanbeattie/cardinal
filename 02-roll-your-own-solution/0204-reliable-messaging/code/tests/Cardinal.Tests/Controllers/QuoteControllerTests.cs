@@ -14,7 +14,8 @@ public sealed class QuoteControllerTests : IDisposable {
 	public void The_email_page_saves_the_address() {
 		var id = app.SaveRequest();
 
-		app.CreateController<QuoteController>().Vehicle(id, new VehicleForm { EmailAddress = "sam@example.com" });
+		app.CreateController<QuoteController>()
+			.Vehicle(id, new VehicleForm { EmailAddress = "sam@example.com" });
 
 		app.Query(db => db.QuoteRequests.Single()).EmailAddress.ShouldBe("sam@example.com");
 	}
@@ -38,7 +39,8 @@ public sealed class QuoteControllerTests : IDisposable {
 		controller.Driver(app.SaveRequest(), new DriverForm { DateOfBirth = dateOfBirth });
 
 		controller.ModelState.IsValid.ShouldBe(allowed);
-		app.Query(db => db.QuoteRequests.Single()).DateOfBirth.ShouldBe(allowed ? dateOfBirth : new(1985, 6, 15));
+		app.Query(db => db.QuoteRequests.Single()).DateOfBirth
+			.ShouldBe(allowed ? dateOfBirth : new(1985, 6, 15));
 	}
 
 	[Theory]
@@ -48,7 +50,12 @@ public sealed class QuoteControllerTests : IDisposable {
 		var controller = app.CreateController<QuoteController>();
 		var start = DateOnly.FromDateTime(DateTime.Today).AddDays(days);
 
-		await controller.Cover(app.SaveRequest(), new CoverForm { RoundId = Guid.NewGuid(), CoverType = CoverType.Comprehensive, NoClaimsYears = 5, StartDate = start });
+		await controller.Cover(app.SaveRequest(), new CoverForm {
+			RoundId = Guid.NewGuid(),
+			CoverType = CoverType.Comprehensive,
+			NoClaimsYears = 5,
+			StartDate = start
+		});
 
 		controller.ModelState.ShouldContainKey("StartDate");
 		app.Bus.Messages.ShouldBeEmpty();
@@ -59,7 +66,12 @@ public sealed class QuoteControllerTests : IDisposable {
 		var id = app.SaveRequest();
 
 		var result = await app.CreateController<QuoteController>()
-			.Cover(id, new CoverForm { RoundId = Guid.NewGuid(), CoverType = CoverType.Comprehensive, NoClaimsYears = 5, StartDate = tomorrow });
+			.Cover(id, new CoverForm {
+				RoundId = Guid.NewGuid(),
+				CoverType = CoverType.Comprehensive,
+				NoClaimsYears = 5,
+				StartDate = tomorrow
+			});
 
 		result.ShouldBeOfType<RedirectToActionResult>().ActionName.ShouldBe("Quotes");
 		var round = app.Query(db => db.QuoteRounds.Single());
@@ -74,11 +86,16 @@ public sealed class QuoteControllerTests : IDisposable {
 
 	[Fact]
 	public void Before_there_are_any_quotes_the_customer_has_to_choose_their_cover()
-		=> app.CreateController<QuoteController>().Quotes(app.SaveRequest()).ShouldBeOfType<RedirectToActionResult>().ActionName.ShouldBe("Cover");
+		=> app.CreateController<QuoteController>()
+			.Quotes(app.SaveRequest())
+			.ShouldBeOfType<RedirectToActionResult>().ActionName
+			.ShouldBe("Cover");
 
 	[Fact]
 	public void An_unknown_quote_is_not_found()
-		=> app.CreateController<QuoteController>().Quotes(Guid.NewGuid()).ShouldBeOfType<NotFoundResult>();
+		=> app.CreateController<QuoteController>()
+			.Quotes(Guid.NewGuid())
+			.ShouldBeOfType<NotFoundResult>();
 
 	public void Dispose() => app.Dispose();
 }

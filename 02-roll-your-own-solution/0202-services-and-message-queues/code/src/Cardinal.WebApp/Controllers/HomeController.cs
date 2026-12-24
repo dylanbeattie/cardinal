@@ -31,6 +31,10 @@ public class HomeController(CardinalDbContext db, IMessageBus bus) : Controller 
 	[ResponseCache(NoStore = true)]
 	public IActionResult Error(int statusCode = 500) {
 		var exception = HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
-		return View(new ErrorViewModel(statusCode, Activity.Current?.Id ?? HttpContext.TraceIdentifier, exception));
+		return View(new ErrorViewModel(
+			statusCode,
+			Activity.Current?.Id ?? HttpContext.TraceIdentifier,
+			exception
+		));
 	}
 }

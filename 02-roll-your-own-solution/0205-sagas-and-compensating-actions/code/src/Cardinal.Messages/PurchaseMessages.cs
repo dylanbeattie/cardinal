@@ -5,12 +5,19 @@ public record CheckPayment(Guid PurchaseId, string SessionId) : ICommand;
 
 public record PaymentConfirmed(Guid PurchaseId, string PaymentReference) : IEvent;
 
-/// <summary>The customer cancelled, or ran out of time. They can't pay now, even if they want to.</summary>
+/// <summary>
+/// The customer cancelled, or ran out of time. They can't pay now, even if they want to.
+/// </summary>
 public record PaymentNotMade(Guid PurchaseId) : IEvent;
 
 /// <summary>The customer has paid, so their insurer needs to activate the policy.</summary>
 /// <param name="QuoteReference">The insurer's own ID for the quote.</param>
-public record PolicyPaidFor(Guid PurchaseId, string Insurer, string QuoteReference, string PaymentReference) : IEvent;
+public record PolicyPaidFor(
+	Guid PurchaseId,
+	string Insurer,
+	string QuoteReference,
+	string PaymentReference
+) : IEvent;
 
 public record PolicyActivated(Guid PurchaseId, string PolicyNumber) : IEvent;
 

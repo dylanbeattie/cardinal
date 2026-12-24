@@ -8,14 +8,20 @@ namespace Cardinal.QuoteService.Insurers;
 
 /// <summary>JSON, basic authentication, and litres. Says no with a 422.</summary>
 public class Aardvark(IHttpClientFactory http, IConfiguration configuration) : IInsurer {
-	private record QuoteReply(string QuoteId, decimal? AnnualPremium, decimal? CompulsoryExcess, string? DeclineReason);
+	private record QuoteReply(
+		string QuoteId,
+		decimal? AnnualPremium,
+		decimal? CompulsoryExcess,
+		string? DeclineReason
+	);
 	private record PolicyReply(string PolicyNumber);
 
 	public string Name => "Aardvark";
 
 	public async Task<InsurerQuote> GetQuoteAsync(QuoteRequested request, CancellationToken cancel) {
 		using var client = http.CreateClient();
-		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Aardvark:Url"]}/api/v1/quotes") {
+		var url = $"{configuration["Aardvark:Url"]}/api/v1/quotes";
+		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, url) {
 			Headers = { Authorization = Credentials },
 			Content = JsonContent.Create(new {
 				Driver = new {
@@ -61,7 +67,8 @@ public class Aardvark(IHttpClientFactory http, IConfiguration configuration) : I
 			})
 		}, cancel);
 		// 422 is how Aardvark says no. It's an answer, not an error.
-		if (response.StatusCode != HttpStatusCode.UnprocessableEntity) response.EnsureSuccessStatusCode();
+		var declined = response.StatusCode == HttpStatusCode.UnprocessableEntity;
+		if (!declined) response.EnsureSuccessStatusCode();
 		var reply = await response.Content.ReadFromJsonAsync<QuoteReply>(cancel);
 
 		return new(reply!.QuoteId, reply.AnnualPremium, reply.CompulsoryExcess, reply.DeclineReason);
@@ -69,7 +76,8 @@ public class Aardvark(IHttpClientFactory http, IConfiguration configuration) : I
 
 	public async Task<string> ActivateAsync(PolicyPaidFor policy, CancellationToken cancel) {
 		using var client = http.CreateClient();
-		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Aardvark:Url"]}/api/v1/quotes/{policy.QuoteReference}/activate") {
+		var url = $"{configuration["Aardvark:Url"]}/api/v1/quotes/{policy.QuoteReference}/activate";
+		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, url) {
 			Headers = { Authorization = Credentials },
 			Content = JsonContent.Create(new { policy.PaymentReference })
 		}, cancel);
@@ -78,5 +86,7 @@ public class Aardvark(IHttpClientFactory http, IConfiguration configuration) : I
 	}
 
 	private AuthenticationHeaderValue Credentials
-		=> new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{configuration["Aardvark:Username"]}:{configuration["Aardvark:Password"]}")));
+		=> new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(
+			$"{configuration["Aardvark:Username"]}:{configuration["Aardvark:Password"]}"
+		)));
 }

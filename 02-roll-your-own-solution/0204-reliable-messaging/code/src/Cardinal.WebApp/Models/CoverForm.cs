@@ -5,7 +5,9 @@ using Cardinal.WebApp.Data;
 namespace Cardinal.WebApp.Models;
 
 public class CoverForm {
-	/// <summary>Chosen when we show the form, so if we're sent the same form twice, we can tell.</summary>
+	/// <summary>
+	/// Chosen when we show the form, so if we're sent the same form twice, we can tell.
+	/// </summary>
 	[Required]
 	public Guid? RoundId { get; set; }
 

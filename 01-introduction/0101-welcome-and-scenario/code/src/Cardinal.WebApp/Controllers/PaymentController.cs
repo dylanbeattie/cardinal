@@ -9,20 +9,30 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Cardinal.WebApp.Controllers;
 
-/// <summary>Buying a policy. The ID in these URLs is the quote's, not the quote request's.</summary>
+/// <summary>
+/// Buying a policy. The ID in these URLs is the quote's, not the quote request's.
+/// </summary>
 [Route("payment/{id:guid}/[action]")]
-public class PaymentController(CardinalDbContext db, IHttpClientFactory http, IConfiguration configuration, IMailSender mail) : Controller {
+public class PaymentController(
+	CardinalDbContext db,
+	IHttpClientFactory http,
+	IConfiguration configuration,
+	IMailSender mail
+) : Controller {
 	private static readonly JsonSerializerOptions snakeCase = new(JsonSerializerDefaults.Web) {
 		PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
 	};
 
 	[HttpPost]
 	public IActionResult Start(Guid id) {
-		var quote = db.Quotes.Include(quote => quote.QuoteRequest).SingleOrDefault(quote => quote.Id == id);
+		var quote = db.Quotes
+			.Include(quote => quote.QuoteRequest)
+			.SingleOrDefault(quote => quote.Id == id);
 		if (quote?.AnnualPremium is null) return NotFound();
 
 		using var client = http.CreateClient();
-		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Payments:Url"]}/v1/sessions") {
+		var url = $"{configuration["Payments:Url"]}/v1/sessions";
+		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, url) {
 			Headers = { Authorization = new("Bearer", configuration["Payments:ApiKey"]) },
 			Content = JsonContent.Create(new {
 				Amount = (long) (quote.AnnualPremium * 100),
@@ -34,7 +44,10 @@ public class PaymentController(CardinalDbContext db, IHttpClientFactory http, IC
 			})
 		});
 		response.EnsureSuccessStatusCode();
-		var session = JsonSerializer.Deserialize<PaymentSessionReply>(response.Content.ReadAsStream(), JsonSerializerOptions.Web)!;
+		var session = JsonSerializer.Deserialize<PaymentSessionReply>(
+			response.Content.ReadAsStream(),
+			JsonSerializerOptions.Web
+		)!;
 
 		quote.PaymentSessionId = session.Id;
 		db.SaveChanges();
@@ -44,17 +57,25 @@ public class PaymentController(CardinalDbContext db, IHttpClientFactory http, IC
 	/// <summary>Where the payment service sends the customer after they've paid.</summary>
 	[HttpGet]
 	public IActionResult Complete(Guid id) {
-		var quote = db.Quotes.Include(quote => quote.QuoteRequest).SingleOrDefault(quote => quote.Id == id);
+		var quote = db.Quotes
+			.Include(quote => quote.QuoteRequest)
+			.SingleOrDefault(quote => quote.Id == id);
 		if (quote?.PaymentSessionId is null) return NotFound();
 
 		// Anybody can visit this URL, so ask the payment service whether they've really paid.
 		using var client = http.CreateClient();
-		using var response = client.Send(new HttpRequestMessage(HttpMethod.Get, $"{configuration["Payments:Url"]}/v1/sessions/{quote.PaymentSessionId}") {
+		var url = $"{configuration["Payments:Url"]}/v1/sessions/{quote.PaymentSessionId}";
+		using var response = client.Send(new HttpRequestMessage(HttpMethod.Get, url) {
 			Headers = { Authorization = new("Bearer", configuration["Payments:ApiKey"]) }
 		});
 		response.EnsureSuccessStatusCode();
-		var session = JsonSerializer.Deserialize<PaymentSessionReply>(response.Content.ReadAsStream(), JsonSerializerOptions.Web)!;
-		if (session.Status != "paid") return RedirectToAction("Quotes", "Quote", new { id = quote.QuoteRequestId });
+		var session = JsonSerializer.Deserialize<PaymentSessionReply>(
+			response.Content.ReadAsStream(),
+			JsonSerializerOptions.Web
+		)!;
+		if (session.Status != "paid") return RedirectToAction("Quotes", "Quote", new {
+			id = quote.QuoteRequestId
+		});
 
 		quote.PaymentReference = session.PaymentReference;
 		quote.PolicyNumber = quote.Insurer switch {
@@ -69,7 +90,8 @@ public class PaymentController(CardinalDbContext db, IHttpClientFactory http, IC
 		var body = new StringBuilder();
 		body.AppendLine($"Dear {request.Title} {request.LastName},");
 		body.AppendLine();
-		body.AppendLine($"Your {request.Make} {request.Model}, {request.Registration}, is insured with {quote.Insurer} from {request.StartDate:d MMMM yyyy}.");
+		body.AppendLine($"Your {request.Make} {request.Model}, {request.Registration}, is insured"
+			+ $" with {quote.Insurer} from {request.StartDate:d MMMM yyyy}.");
 		body.AppendLine();
 		body.AppendLine($"* Policy number: {quote.PolicyNumber}");
 		body.AppendLine($"* You paid: £{quote.AnnualPremium:N2}");
@@ -92,31 +114,41 @@ public class PaymentController(CardinalDbContext db, IHttpClientFactory http, IC
 	private string ActivateAardvarkPolicy(Quote quote) {
 		var credentials = $"{configuration["Aardvark:Username"]}:{configuration["Aardvark:Password"]}";
 		using var client = http.CreateClient();
-		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Aardvark:Url"]}/api/v1/quotes/{quote.Reference}/activate") {
-			Headers = { Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials))) },
+		var url = $"{configuration["Aardvark:Url"]}/api/v1/quotes/{quote.Reference}/activate";
+		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, url) {
+			Headers = {
+				Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials)))
+			},
 			Content = JsonContent.Create(new { quote.PaymentReference })
 		});
 		response.EnsureSuccessStatusCode();
-		return JsonSerializer.Deserialize<AardvarkPolicyReply>(response.Content.ReadAsStream(), JsonSerializerOptions.Web)!.PolicyNumber;
+		return JsonSerializer.Deserialize<AardvarkPolicyReply>(
+			response.Content.ReadAsStream(),
+			JsonSerializerOptions.Web
+		)!.PolicyNumber;
 	}
 
 	private string ActivateBullfrogPolicy(Quote quote) {
 		var xml = new XElement("BindRequest", new XElement("PaymentReference", quote.PaymentReference));
 		using var client = http.CreateClient();
-		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Bullfrog:Url"]}/quotes/{quote.Reference}/bind") {
+		var url = $"{configuration["Bullfrog:Url"]}/quotes/{quote.Reference}/bind";
+		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, url) {
 			Headers = { Authorization = new("Bearer", configuration["Bullfrog:Token"]) },
 			Content = new StringContent(xml.ToString(), Encoding.UTF8, "application/xml")
 		});
 		response.EnsureSuccessStatusCode();
 		var reply = XDocument.Load(response.Content.ReadAsStream()).Root!;
 		// Bullfrog's errors come back as 200 OK.
-		if (reply.Attribute("Status")?.Value == "ERROR") throw new InvalidOperationException($"Bullfrog: {reply.Element("Error")?.Value}");
+		if (reply.Attribute("Status")?.Value == "ERROR") throw new InvalidOperationException(
+			$"Bullfrog: {reply.Element("Error")?.Value}"
+		);
 		return reply.Element("PolicyNumber")!.Value;
 	}
 
 	private string ActivateCapybaraPolicy(Quote quote) {
 		using var client = http.CreateClient();
-		using var tokenResponse = client.Send(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Capybara:Url"]}/oauth/token") {
+		var tokenUrl = $"{configuration["Capybara:Url"]}/oauth/token";
+		using var tokenResponse = client.Send(new HttpRequestMessage(HttpMethod.Post, tokenUrl) {
 			Content = new FormUrlEncodedContent([
 				new("grant_type", "client_credentials"),
 				new("client_id", configuration["Capybara:ClientId"]),
@@ -124,13 +156,20 @@ public class PaymentController(CardinalDbContext db, IHttpClientFactory http, IC
 			])
 		});
 		tokenResponse.EnsureSuccessStatusCode();
-		var token = JsonSerializer.Deserialize<CapybaraTokenReply>(tokenResponse.Content.ReadAsStream(), snakeCase)!;
+		var token = JsonSerializer.Deserialize<CapybaraTokenReply>(
+			tokenResponse.Content.ReadAsStream(),
+			snakeCase
+		)!;
 
-		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Capybara:Url"]}/v2/quotations/{quote.Reference}/policy") {
+		var url = $"{configuration["Capybara:Url"]}/v2/quotations/{quote.Reference}/policy";
+		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, url) {
 			Headers = { Authorization = new("Bearer", token.AccessToken) },
 			Content = JsonContent.Create(new { quote.PaymentReference }, options: snakeCase)
 		});
 		response.EnsureSuccessStatusCode();
-		return JsonSerializer.Deserialize<CapybaraReply<CapybaraPolicy>>(response.Content.ReadAsStream(), snakeCase)!.Data.PolicyId;
+		return JsonSerializer.Deserialize<CapybaraReply<CapybaraPolicy>>(
+			response.Content.ReadAsStream(),
+			snakeCase
+		)!.Data.PolicyId;
 	}
 }

@@ -10,7 +10,7 @@ public sealed class QuoteAggregatorTests : IDisposable {
 	private readonly CardinalApp app = new();
 
 	[Fact]
-	public async Task When_every_insurer_has_answered_the_customer_gets_one_email_with_the_cheapest_first() {
+	public async Task When_every_insurer_has_answered_we_send_one_email_with_the_cheapest_first() {
 		var round = app.SaveRound();
 
 		await app.Receive(new QuoteReceived(round.Id, "Aardvark", "AQ-1", 207.52m, 250));
@@ -22,7 +22,8 @@ public sealed class QuoteAggregatorTests : IDisposable {
 		to.ShouldBe("alex@example.com");
 		body.ShouldContain($"/quote/{round.QuoteRequestId}/quotes");
 		body.ShouldContain("Capybara: no quote. Too young.");
-		body.IndexOf("Bullfrog: £161.19", StringComparison.Ordinal).ShouldBeInRange(0, body.IndexOf("Aardvark: £207.52", StringComparison.Ordinal));
+		body.IndexOf("Bullfrog: £161.19", StringComparison.Ordinal)
+			.ShouldBeInRange(0, body.IndexOf("Aardvark: £207.52", StringComparison.Ordinal));
 		app.QuotesFor(round.QuoteRequestId).Count.ShouldBe(3);
 	}
 
@@ -50,7 +51,9 @@ public sealed class QuoteAggregatorTests : IDisposable {
 	public async Task A_late_quote_is_saved_but_doesnt_send_another_email() {
 		var round = app.SaveRound(round => round.CompletedAt = DateTime.UtcNow);
 
-		foreach (var insurer in new[] { "Aardvark", "Bullfrog", "Capybara" }) await app.Receive(new QuoteReceived(round.Id, insurer, "1", 200, 250));
+		foreach (var insurer in new[] { "Aardvark", "Bullfrog", "Capybara" }) {
+			await app.Receive(new QuoteReceived(round.Id, insurer, "1", 200, 250));
+		}
 
 		app.QuotesFor(round.QuoteRequestId).Count.ShouldBe(3);
 		app.Bus.Emails.ShouldBeEmpty();
@@ -98,7 +101,9 @@ public sealed class QuoteAggregatorTests : IDisposable {
 
 	private async Task CompleteOverdueRounds() {
 		await using var scope = app.Services.CreateAsyncScope();
-		await scope.ServiceProvider.GetRequiredService<QuoteAggregator>().CompleteOverdueRoundsAsync(TestContext.Current.CancellationToken);
+		await scope.ServiceProvider
+			.GetRequiredService<QuoteAggregator>()
+			.CompleteOverdueRoundsAsync(TestContext.Current.CancellationToken);
 	}
 
 	public void Dispose() => app.Dispose();

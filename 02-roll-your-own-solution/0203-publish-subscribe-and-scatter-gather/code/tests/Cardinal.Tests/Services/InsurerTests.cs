@@ -9,9 +9,13 @@ namespace Cardinal.Tests.Services;
 
 public sealed class InsurerTests() : ServiceTest(
 	("Retry:TimeoutSeconds", "3"), // Bullfrog makes us wait a second before we ask again.
-	("Aardvark:Url", "http://localhost:5238"), ("Aardvark:Username", "cardinal"), ("Aardvark:Password", "aardvark-demo-password"),
+	("Aardvark:Url", "http://localhost:5238"),
+	("Aardvark:Username", "cardinal"),
+	("Aardvark:Password", "aardvark-demo-password"),
 	("Bullfrog:Url", "http://localhost:5239"), ("Bullfrog:Token", "bullfrog-demo-token"),
-	("Capybara:Url", "http://localhost:5240"), ("Capybara:ClientId", "cardinal"), ("Capybara:ClientSecret", "capybara-demo-secret")) {
+	("Capybara:Url", "http://localhost:5240"),
+	("Capybara:ClientId", "cardinal"),
+	("Capybara:ClientSecret", "capybara-demo-secret")) {
 
 	private readonly QuoteRequested request = new(Guid.NewGuid(),
 		new("AB12CDE", "SEAT", "IBIZA", "Petrol", 2012, 1198, 2125),
@@ -20,7 +24,8 @@ public sealed class InsurerTests() : ServiceTest(
 
 	[Fact]
 	public async Task Aardvark_gets_litres_pounds_and_basic_authentication() {
-		(await Ask<Aardvark>()).ShouldBe(new QuoteReceived(request.RoundId, "Aardvark", "AQ-1", 207.52m, 250));
+		(await Ask<Aardvark>())
+			.ShouldBe(new QuoteReceived(request.RoundId, "Aardvark", "AQ-1", 207.52m, 250));
 
 		var sent = External.RequestTo(FakeExternalServices.AARDVARK_QUOTE);
 		sent.Authorization.ShouldBe("Basic Y2FyZGluYWw6YWFyZHZhcmstZGVtby1wYXNzd29yZA==");
@@ -34,7 +39,8 @@ public sealed class InsurerTests() : ServiceTest(
 
 	[Fact]
 	public async Task Bullfrog_gets_cc_british_dates_and_a_bearer_token() {
-		(await Ask<Bullfrog>()).ShouldBe(new QuoteReceived(request.RoundId, "Bullfrog", "BF1", 161.19m, 300));
+		(await Ask<Bullfrog>())
+			.ShouldBe(new QuoteReceived(request.RoundId, "Bullfrog", "BF1", 161.19m, 300));
 
 		var sent = External.RequestTo(FakeExternalServices.BULLFROG_QUOTE);
 		sent.Authorization.ShouldBe("Bearer bullfrog-demo-token");
@@ -48,10 +54,13 @@ public sealed class InsurerTests() : ServiceTest(
 
 	[Fact]
 	public async Task Capybara_gets_months_pence_and_an_oauth_token() {
-		(await Ask<Capybara>()).ShouldBe(new QuoteReceived(request.RoundId, "Capybara", "cq_1", 218.58m, 200));
+		(await Ask<Capybara>())
+			.ShouldBe(new QuoteReceived(request.RoundId, "Capybara", "cq_1", 218.58m, 200));
 
 		External.RequestTo(FakeExternalServices.CAPYBARA_TOKEN).Body
-			.ShouldBe("grant_type=client_credentials&client_id=cardinal&client_secret=capybara-demo-secret");
+			.ShouldBe(
+				"grant_type=client_credentials&client_id=cardinal&client_secret=capybara-demo-secret"
+			);
 		var sent = External.RequestTo(FakeExternalServices.CAPYBARA_QUOTE);
 		sent.Authorization.ShouldBe("Bearer capybara-token");
 		var body = JsonDocument.Parse(sent.Body).RootElement;
@@ -68,19 +77,27 @@ public sealed class InsurerTests() : ServiceTest(
 	[InlineData("Hybrid Electric (Clean)", "HYBRID", "H", "hybrid")]
 	[InlineData("Electric Diesel", "HYBRID", "H", "hybrid")]
 	[InlineData("LPG", "OTHER", "O", "other")]
-	public async Task Each_insurer_has_its_own_fuel_codes(string fuel, string aardvark, string bullfrog, string capybara) {
+	public async Task Each_insurer_has_its_own_fuel_codes(
+		string fuel,
+		string aardvark,
+		string bullfrog,
+		string capybara
+	) {
 		var car = request.Car with { FuelType = fuel, EngineSize = null };
 		await Ask<Aardvark>(request with { Car = car });
 		await Ask<Bullfrog>(request with { Car = car });
 		await Ask<Capybara>(request with { Car = car });
 
-		var json = JsonDocument.Parse(External.RequestTo(FakeExternalServices.AARDVARK_QUOTE).Body).RootElement.GetProperty("vehicle");
+		var sent = External.RequestTo(FakeExternalServices.AARDVARK_QUOTE).Body;
+		var json = JsonDocument.Parse(sent).RootElement.GetProperty("vehicle");
 		json.GetProperty("fuelType").GetString().ShouldBe(aardvark);
 		json.GetProperty("engineSizeLitres").GetDecimal().ShouldBe(0);
-		var xml = XElement.Parse(External.RequestTo(FakeExternalServices.BULLFROG_QUOTE).Body).Element("Vehicle")!;
+		var xml = XElement.Parse(External.RequestTo(FakeExternalServices.BULLFROG_QUOTE).Body)
+			.Element("Vehicle")!;
 		xml.Element("Fuel")!.Value.ShouldBe(bullfrog);
 		xml.Element("CC")!.Value.ShouldBe("0");
-		json = JsonDocument.Parse(External.RequestTo(FakeExternalServices.CAPYBARA_QUOTE).Body).RootElement.GetProperty("vehicle");
+		sent = External.RequestTo(FakeExternalServices.CAPYBARA_QUOTE).Body;
+		json = JsonDocument.Parse(sent).RootElement.GetProperty("vehicle");
 		json.GetProperty("fuel").GetString().ShouldBe(capybara);
 		json.GetProperty("engine_capacity_cc").GetInt32().ShouldBe(0);
 	}
@@ -88,16 +105,28 @@ public sealed class InsurerTests() : ServiceTest(
 	[Fact]
 	public async Task Aardvark_says_no_with_a_422() {
 		External.Post(FakeExternalServices.AARDVARK_QUOTE,
-			"""{ "quoteId": "AQ-1", "status": "DECLINED", "declineCode": "PROVISIONAL_LICENCE", "declineReason": "No provisional licences." }""",
+			"""
+			{
+				"quoteId": "AQ-1", "status": "DECLINED",
+				"declineCode": "PROVISIONAL_LICENCE", "declineReason": "No provisional licences."
+			}
+			""",
 			HttpStatusCode.UnprocessableEntity);
 
-		(await Ask<Aardvark>()).ShouldBe(new QuoteDeclined(request.RoundId, "Aardvark", "No provisional licences."));
+		(await Ask<Aardvark>())
+			.ShouldBe(new QuoteDeclined(request.RoundId, "Aardvark", "No provisional licences."));
 	}
 
 	[Fact]
 	public async Task Bullfrog_says_no_with_a_200() {
 		External.Get(FakeExternalServices.BULLFROG_POLL,
-			"""<Response Status="DECLINED"><Reference>BF1</Reference><DeclineCode>D01</DeclineCode><DeclineReason>Under 21.</DeclineReason></Response>""");
+			"""
+			<Response Status="DECLINED">
+				<Reference>BF1</Reference>
+				<DeclineCode>D01</DeclineCode>
+				<DeclineReason>Under 21.</DeclineReason>
+			</Response>
+			""");
 
 		(await Ask<Bullfrog>()).ShouldBe(new QuoteDeclined(request.RoundId, "Bullfrog", "Under 21."));
 	}
@@ -105,7 +134,15 @@ public sealed class InsurerTests() : ServiceTest(
 	[Fact]
 	public async Task Capybara_says_no_with_a_201() {
 		External.Post(FakeExternalServices.CAPYBARA_QUOTE,
-			"""{ "data": { "id": "cq_1", "state": "declined", "decline": { "code": "too_young", "message": "Too young." } }, "errors": [] }""",
+			"""
+			{
+				"data": {
+					"id": "cq_1", "state": "declined",
+					"decline": { "code": "too_young", "message": "Too young." }
+				},
+				"errors": []
+			}
+			""",
 			HttpStatusCode.Created);
 
 		(await Ask<Capybara>()).ShouldBe(new QuoteDeclined(request.RoundId, "Capybara", "Too young."));
@@ -115,7 +152,13 @@ public sealed class InsurerTests() : ServiceTest(
 	public async Task Bullfrog_is_asked_again_until_its_quote_is_ready() {
 		External.GetInTurn(FakeExternalServices.BULLFROG_POLL,
 			"""<Response Status="PENDING"><Reference>BF1</Reference></Response>""",
-			"""<Response Status="QUOTED"><Reference>BF1</Reference><PremiumPence>16119</PremiumPence><ExcessPence>30000</ExcessPence></Response>""");
+			"""
+			<Response Status="QUOTED">
+				<Reference>BF1</Reference>
+				<PremiumPence>16119</PremiumPence>
+				<ExcessPence>30000</ExcessPence>
+			</Response>
+			""");
 
 		(await Ask<Bullfrog>()).ShouldBeOfType<QuoteReceived>();
 
@@ -125,7 +168,10 @@ public sealed class InsurerTests() : ServiceTest(
 	[Fact]
 	public async Task An_insurer_that_never_answers_is_a_failure() {
 		// Bullfrog's errors come back as 200 OK.
-		External.Post(FakeExternalServices.BULLFROG_QUOTE, """<Response Status="ERROR"><Error Code="E102">Bad date.</Error></Response>""");
+		External.Post(
+			FakeExternalServices.BULLFROG_QUOTE,
+			"""<Response Status="ERROR"><Error Code="E102">Bad date.</Error></Response>"""
+		);
 
 		(await Ask<Bullfrog>()).ShouldBe(new QuoteFailed(request.RoundId, "Bullfrog"));
 

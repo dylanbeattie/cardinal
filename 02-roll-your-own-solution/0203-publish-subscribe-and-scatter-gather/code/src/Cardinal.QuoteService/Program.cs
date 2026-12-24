@@ -15,7 +15,9 @@ _ = insurer switch {
 	"Aardvark" => builder.Services.AddSingleton<IInsurer, Aardvark>(),
 	"Bullfrog" => builder.Services.AddSingleton<IInsurer, Bullfrog>(),
 	"Capybara" => builder.Services.AddSingleton<IInsurer, Capybara>(),
-	_ => throw new InvalidOperationException($"Unknown insurer: '{insurer}'. Run Cardinal.AppHost, which sets one.")
+	_ => throw new InvalidOperationException(
+		$"Unknown insurer: '{insurer}'. Run Cardinal.AppHost, which sets one."
+	)
 };
 
 builder.Build().Run();

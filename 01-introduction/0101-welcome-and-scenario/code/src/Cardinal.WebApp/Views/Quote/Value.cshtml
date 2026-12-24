@@ -5,7 +5,10 @@
 }
 
 <h1>What's your car worth?</h1>
-<p>We think your @vehicle.YearOfManufacture @vehicle.Make @vehicle.Model is worth about <strong>£@($"{vehicle.EstimatedValue:N0}")</strong>. If that's not right, change it.</p>
+<p>
+	We think your @vehicle.YearOfManufacture @vehicle.Make @vehicle.Model is worth about
+	<strong>£@($"{vehicle.EstimatedValue:N0}")</strong>. If that's not right, change it.
+</p>
 
 <form method="post">
 	<label asp-for="Value"></label>

@@ -30,7 +30,8 @@
 	<label asp-for="DateOfBirth"></label>
 	<input asp-for="DateOfBirth" autocomplete="bday"
 		min="@today.AddYears(-120).ToString("yyyy-MM-dd")" data-msg-min="Check your date of birth."
-		max="@today.AddYears(-16).ToString("yyyy-MM-dd")" data-msg-max="You must be at least 16 years old." />
+		max="@today.AddYears(-16).ToString("yyyy-MM-dd")"
+		data-msg-max="You must be at least 16 years old." />
 	<span asp-validation-for="DateOfBirth"></span>
 
 	<label asp-for="LicenceType"></label>

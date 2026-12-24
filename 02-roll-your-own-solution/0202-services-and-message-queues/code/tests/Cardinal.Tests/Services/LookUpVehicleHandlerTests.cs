@@ -4,16 +4,34 @@ using Cardinal.VehicleService;
 
 namespace Cardinal.Tests.Services;
 
-public sealed class LookUpVehicleHandlerTests() : ServiceTest(("VehicleInformation:Url", "http://localhost:5236")) {
+public sealed class LookUpVehicleHandlerTests()
+	: ServiceTest(("VehicleInformation:Url", "http://localhost:5236")) {
 	private readonly LookUpVehicle command = new(Guid.NewGuid(), "AB12CDE");
 
 	[Fact]
 	public async Task A_car_is_found()
-		=> (await LookUp()).ShouldBe(new VehicleFound(command.QuoteRequestId, "AB12CDE", "SEAT", "IBIZA", "Black", "Petrol", "Hatchback", "Manual", 2012, 1198));
+		=> (await LookUp())
+			.ShouldBe(new VehicleFound(
+				command.QuoteRequestId,
+				"AB12CDE",
+				"SEAT",
+				"IBIZA",
+				"Black",
+				"Petrol",
+				"Hatchback",
+				"Manual",
+				2012,
+				1198
+			));
 
 	[Fact]
 	public async Task Tries_again_after_a_garbage_reply() {
-		External.GetInTurn(FakeExternalServices.VEHICLE, "{ \"registr", "{ \"registr", FakeExternalServices.VEHICLE_REPLY);
+		External.GetInTurn(
+			FakeExternalServices.VEHICLE,
+			"{ \"registr",
+			"{ \"registr",
+			FakeExternalServices.VEHICLE_REPLY
+		);
 
 		(await LookUp()).ShouldBeOfType<VehicleFound>();
 
@@ -22,8 +40,13 @@ public sealed class LookUpVehicleHandlerTests() : ServiceTest(("VehicleInformati
 
 	[Fact]
 	public async Task Waits_longer_each_time() {
-		// Longer than the first timeout, but not the second. ServiceTest sets the first one to a second.
-		External.GetSlowly(FakeExternalServices.VEHICLE, FakeExternalServices.VEHICLE_REPLY, TimeSpan.FromSeconds(1.5));
+		// Longer than the first timeout, but not the second. ServiceTest sets the first one to a
+		// second.
+		External.GetSlowly(
+			FakeExternalServices.VEHICLE,
+			FakeExternalServices.VEHICLE_REPLY,
+			TimeSpan.FromSeconds(1.5)
+		);
 
 		(await LookUp()).ShouldBeOfType<VehicleFound>();
 

@@ -123,7 +123,7 @@ Two attempts, not three, and a longer timeout. Bullfrog needs a few seconds even
 
 Now `AppHost.cs`:
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="30-34, 44-51" mark_lines="30-32, 44-51" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="35-39, 49-57" mark_lines="35-37, 49-57" %}
 
 The names are important. In 0202, three copies of the vehicle service shared a queue, so each message went to one of them. Now we want the opposite: every message has to go to all three. The difference is the name of the queue. Our consumer names it after the application, so we give each copy a different application name.
 
@@ -145,7 +145,7 @@ A quote belongs to a round, and it can now be a failure as well as a price or a 
 
 A quote request now has rounds, instead of a single list of quotes:
 
-{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="69" mark_lines="69" %}
+{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="71" mark_lines="71" %}
 
 {% example code/src/Cardinal.WebApp/Data/CardinalDbContext.cs mark_lines="7" %}
 
@@ -159,11 +159,11 @@ The settings say how many insurers there are, and how long we'll wait:
 
 Now the `Cover` action can save a round, publish one event, and let the customer go:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="136-164" mark_lines="136, 149-157, 159-162" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="151-197" mark_lines="151, 167-175, 177-195" %}
 
 Delete everything that used to follow it: the calls to the insurers, and the email. Delete `GetAardvarkQuote`, `GetBullfrogQuote` and `GetCapybaraQuote` too, and `snakeCase`. The controller doesn't need an `HttpClient` or a mail sender any more, so its constructor gets shorter:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="10-12" mark_lines="11" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="10-16" mark_lines="11-15" %}
 
 That's about 230 lines gone. In `ExternalServiceReplies.cs`, delete the four records that only quotes used: `AardvarkQuoteReply`, `CapybaraQuotation`, `CapybaraMoney` and `CapybaraDecline`.
 
@@ -171,7 +171,7 @@ That's about 230 lines gone. In `ExternalServiceReplies.cs`, delete the four rec
 
 The quotes page has to cope with a round that isn't finished. It shows the latest one:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="167-171, 181-188" mark_lines="168-170, 181-187" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="200-206, 216-223" mark_lines="201-205, 216-222" %}
 
 The table moves to a view of its own, because soon we'll want to fetch it without the rest of the page:
 
@@ -179,7 +179,7 @@ The table moves to a view of its own, because soon we'll want to fetch it withou
 
 What's left in `Quotes.cshtml` is everything around it:
 
-{% example code/src/Cardinal.WebApp/Views/Quote/Quotes.cshtml exclude_lines="15-18" mark_lines="1, 4, 8, 10-13" %}
+{% example code/src/Cardinal.WebApp/Views/Quote/Quotes.cshtml exclude_lines="18-21" mark_lines="1, 4, 8, 10-16" %}
 
 The `<div>` has two `data-` attributes that nothing uses yet. `Url.Action` doesn't need the `QuoteList` action to exist.
 
@@ -197,13 +197,13 @@ A browser calls `Watch` to say which customer's page it's showing, and we put it
 
 Set it up in `Program.cs`:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="6, 15, 46" mark_lines="6, 15, 46" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="6, 17, 50" mark_lines="6, 17, 50" %}
 
 ## Step 5: Gather
 
 Now, the **aggregator**. It collects the answers, and decides when we've got enough. Create a `Quotes` folder:
 
-{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs exclude_lines="27-37" %}
+{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs exclude_lines="41-53" %}
 
 Follow one answer through `AddAsync`:
 
@@ -225,7 +225,7 @@ A handler passes each kind of answer to the aggregator:
 
 And `Program.cs` registers it all:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="7, 22-25" mark_lines="7, 22-25" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="7, 24-27" mark_lines="7, 24-27" %}
 
 Run it, ask for quotes, and keep refreshing the page. The answers arrive one at a time, and Bullfrog is always last. When all three are there, the email appears in Mailpit, at `http://localhost:8025`.
 
@@ -243,13 +243,13 @@ Stop `capybara-quotes` on the Aspire dashboard, and ask for quotes. We get two, 
 
 Every round already has a deadline. Add a method to the aggregator that finds the ones we've missed:
 
-{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="27-37" %}
+{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="41-53" %}
 
 And something to call it:
 
 {% example code/src/Cardinal.WebApp/Quotes/QuoteDeadlineWorker.cs %}
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="26" mark_lines="26" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="28" mark_lines="28" %}
 
 The deadline is in the database, not in a timer in memory. If we restart the web app while a customer's waiting, the round is still there, and so is its deadline.
 
@@ -287,11 +287,11 @@ There's a gap to watch out for. A quote could arrive after we've sent the page, 
 
 Add an action that returns only the table:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="173-179" mark_lines="173-178" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="208-214" mark_lines="208-213" %}
 
 And add the scripts to `Quotes.cshtml`:
 
-{% example code/src/Cardinal.WebApp/Views/Quote/Quotes.cshtml lines="15-18" mark_lines="15-18" %}
+{% example code/src/Cardinal.WebApp/Views/Quote/Quotes.cshtml lines="18-21" mark_lines="18-21" %}
 
 Ask for quotes, and watch them appear.
 
@@ -341,11 +341,11 @@ dotnet test
 
 The old tests checked that `QuoteController` sent each insurer the right thing. They've moved to `InsurerTests`, almost unchanged, because the translators still have to do it. `QuoteController`'s test is now much simpler. It publishes one message:
 
-{% example code/tests/Cardinal.Tests/Controllers/QuoteControllerTests.cs lines="58-73" %}
+{% example code/tests/Cardinal.Tests/Controllers/QuoteControllerTests.cs lines="64-83" %}
 
 The aggregator's tests give it answers, one at a time, and see what it does:
 
-{% example code/tests/Cardinal.Tests/Quotes/QuoteAggregatorTests.cs lines="30-38, 50-57" %}
+{% example code/tests/Cardinal.Tests/Quotes/QuoteAggregatorTests.cs lines="31-39, 51-60" %}
 
 Waiting thirty seconds for a deadline would make a very slow test, so this one saves a round whose deadline has already passed. The test calls `CompleteOverdueRoundsAsync` itself, because `CardinalApp` doesn't start our background workers.
 

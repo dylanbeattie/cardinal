@@ -8,7 +8,11 @@ namespace Cardinal.WebApp.Controllers;
 
 /// <summary>For customers who've lost the link to their quotes.</summary>
 [Route("retrieve")]
-public class RetrieveController(CardinalDbContext db, IConfiguration configuration, IMailSender mail) : Controller {
+public class RetrieveController(
+	CardinalDbContext db,
+	IConfiguration configuration,
+	IMailSender mail
+) : Controller {
 	private const int MAXIMUM_LINKS = 10;
 
 	[HttpGet]
@@ -22,7 +26,13 @@ public class RetrieveController(CardinalDbContext db, IConfiguration configurati
 		var rounds = db.QuoteRounds
 			.Where(round => round.QuoteRequest!.EmailAddress!.ToLower() == email)
 			.OrderByDescending(round => round.StartedAt)
-			.Select(round => new { round.QuoteRequestId, round.StartedAt, Car = $"{round.QuoteRequest!.Make} {round.QuoteRequest.Model}, {round.QuoteRequest.Registration}" })
+			.Select(round => new {
+				round.QuoteRequestId,
+				round.StartedAt,
+				round.QuoteRequest!.Make,
+				round.QuoteRequest.Model,
+				round.QuoteRequest.Registration
+			})
 			.AsEnumerable()
 			.DistinctBy(round => round.QuoteRequestId)
 			.Take(MAXIMUM_LINKS)
@@ -33,12 +43,15 @@ public class RetrieveController(CardinalDbContext db, IConfiguration configurati
 			body.AppendLine("Here are your car insurance quotes:");
 			body.AppendLine();
 			foreach (var round in rounds) {
-				body.AppendLine($"* {round.Car}, {round.StartedAt:d MMMM yyyy}: {configuration["PublicUrl"]}/quote/{round.QuoteRequestId}/quotes");
+				var link = $"{configuration["PublicUrl"]}/quote/{round.QuoteRequestId}/quotes";
+				body.AppendLine($"* {round.Make} {round.Model}, {round.Registration},"
+					+ $" {round.StartedAt:d MMMM yyyy}: {link}");
 			}
 			mail.Send(form.EmailAddress, "Your car insurance quotes", body.ToString());
 		}
 
-		// Say the same thing whether or not we found any, so nobody can use this page to find out who our customers are.
+		// Say the same thing whether or not we found any, so nobody can use this page to find out who
+		// our customers are.
 		return View("Sent", form);
 	}
 }

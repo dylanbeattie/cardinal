@@ -17,14 +17,19 @@ using Microsoft.Extensions.Logging;
 
 namespace Cardinal.Tests;
 
-/// <summary>The real web app, running in memory, with its own database, fake external services and no email.</summary>
+/// <summary>
+/// The real web app, running in memory, with its own database, fake external services and no email.
+/// </summary>
 internal sealed class CardinalApp : WebApplicationFactory<Program> {
 	public FakeExternalServices External { get; } = new();
 	public FakeMailSender Mail { get; } = new();
 	public FakeMessageBus Bus { get; } = new();
 
-	// Tests use a database in memory, which vanishes when its last connection closes, so we hold one open.
-	private readonly SqliteConnection connection = new($"Data Source={Guid.NewGuid()};Mode=Memory;Cache=Shared");
+	// Tests use a database in memory, which vanishes when its last connection closes, so we hold one
+	// open.
+	private readonly SqliteConnection connection = new(
+		$"Data Source={Guid.NewGuid()};Mode=Memory;Cache=Shared"
+	);
 
 	public CardinalApp() => connection.Open();
 
@@ -36,17 +41,23 @@ internal sealed class CardinalApp : WebApplicationFactory<Program> {
 		builder.ConfigureTestServices(services => {
 			services.AddSingleton<IMailSender>(Mail);
 			services.AddSingleton<IMessageBus>(Bus);
-			// Don't start our background work. There's no RabbitMQ here, and tests say when each thing happens.
+			// Don't start our background work. There's no RabbitMQ here, and tests say when each thing
+			// happens.
 			foreach (var worker in services.Where(IsOurBackgroundWork).ToList()) services.Remove(worker);
-			services.ConfigureHttpClientDefaults(http => http.AddHttpMessageHandler(External.Http.CreateHttpMessageHandler));
+			services.ConfigureHttpClientDefaults(
+				http => http.AddHttpMessageHandler(External.Http.CreateHttpMessageHandler)
+			);
 		});
 	}
 
 	private static bool IsOurBackgroundWork(ServiceDescriptor service)
-		=> service.ServiceType == typeof(IHostedService) && service.ImplementationType?.Namespace?.StartsWith("Cardinal.", StringComparison.Ordinal) == true;
+		=> service.ServiceType == typeof(IHostedService)
+			&& service.ImplementationType?.Namespace is { } name
+			&& name.StartsWith("Cardinal.", StringComparison.Ordinal);
 
 	/// <summary>A browser that doesn't follow redirects, so tests can check where they go.</summary>
-	public HttpClient CreateBrowser() => CreateClient(new() { AllowAutoRedirect = false, BaseAddress = new("https://localhost") });
+	public HttpClient CreateBrowser()
+		=> CreateClient(new() { AllowAutoRedirect = false, BaseAddress = new("https://localhost") });
 
 	/// <summary>A controller, ready for a test to call its action methods directly.</summary>
 	public T CreateController<T>() where T : Controller {
@@ -57,7 +68,8 @@ internal sealed class CardinalApp : WebApplicationFactory<Program> {
 		context.Request.Host = new("localhost");
 		context.SetEndpoint(new(null, null, "test")); // so that Url uses endpoint routing
 		controller.ControllerContext = new() { HttpContext = context, RouteData = new() };
-		controller.Url = services.GetRequiredService<IUrlHelperFactory>().GetUrlHelper(controller.ControllerContext);
+		controller.Url = services.GetRequiredService<IUrlHelperFactory>()
+			.GetUrlHelper(controller.ControllerContext);
 		return controller;
 	}
 
@@ -70,7 +82,9 @@ internal sealed class CardinalApp : WebApplicationFactory<Program> {
 	/// <summary>Gives the app a message, as if it had come from RabbitMQ.</summary>
 	public async Task Receive<T>(T message) {
 		await using var scope = Services.CreateAsyncScope();
-		await scope.ServiceProvider.GetRequiredService<IMessageHandler<T>>().HandleAsync(message, TestContext.Current.CancellationToken);
+		await scope.ServiceProvider
+			.GetRequiredService<IMessageHandler<T>>()
+			.HandleAsync(message, TestContext.Current.CancellationToken);
 	}
 
 	/// <summary>Saves a customer who's filled in every page and is ready to ask for quotes.</summary>
@@ -141,7 +155,9 @@ internal sealed class CardinalApp : WebApplicationFactory<Program> {
 	}
 
 	public List<Quote> QuotesFor(Guid requestId)
-		=> Query(db => db.Quotes.AsNoTracking().Where(quote => quote.QuoteRequestId == requestId).ToList());
+		=> Query(
+			db => db.Quotes.AsNoTracking().Where(quote => quote.QuoteRequestId == requestId).ToList()
+		);
 
 	protected override void Dispose(bool disposing) {
 		base.Dispose(disposing);

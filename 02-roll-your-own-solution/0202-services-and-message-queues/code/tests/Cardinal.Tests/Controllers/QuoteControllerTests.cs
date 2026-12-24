@@ -17,7 +17,8 @@ public sealed class QuoteControllerTests : IDisposable {
 	public void The_email_page_saves_the_address() {
 		var id = app.SaveRequest();
 
-		app.CreateController<QuoteController>().Vehicle(id, new VehicleForm { EmailAddress = "sam@example.com" });
+		app.CreateController<QuoteController>()
+			.Vehicle(id, new VehicleForm { EmailAddress = "sam@example.com" });
 
 		app.Query(db => db.QuoteRequests.Single()).EmailAddress.ShouldBe("sam@example.com");
 	}
@@ -41,7 +42,8 @@ public sealed class QuoteControllerTests : IDisposable {
 		controller.Driver(app.SaveRequest(), new DriverForm { DateOfBirth = dateOfBirth });
 
 		controller.ModelState.IsValid.ShouldBe(allowed);
-		app.Query(db => db.QuoteRequests.Single()).DateOfBirth.ShouldBe(allowed ? dateOfBirth : new(1985, 6, 15));
+		app.Query(db => db.QuoteRequests.Single()).DateOfBirth
+			.ShouldBe(allowed ? dateOfBirth : new(1985, 6, 15));
 	}
 
 	[Theory]
@@ -51,7 +53,11 @@ public sealed class QuoteControllerTests : IDisposable {
 		var controller = app.CreateController<QuoteController>();
 		var start = DateOnly.FromDateTime(DateTime.Today).AddDays(days);
 
-		controller.Cover(app.SaveRequest(), new CoverForm { CoverType = CoverType.Comprehensive, NoClaimsYears = 5, StartDate = start });
+		controller.Cover(app.SaveRequest(), new CoverForm {
+			CoverType = CoverType.Comprehensive,
+			NoClaimsYears = 5,
+			StartDate = start
+		});
 
 		controller.ModelState.ShouldContainKey("StartDate");
 		app.External.Requests.ShouldBeEmpty();
@@ -90,7 +96,9 @@ public sealed class QuoteControllerTests : IDisposable {
 		GetQuotes(app.SaveRequest());
 
 		app.External.RequestTo(FakeExternalServices.CAPYBARA_TOKEN).Body
-			.ShouldBe("grant_type=client_credentials&client_id=cardinal&client_secret=capybara-demo-secret");
+			.ShouldBe(
+				"grant_type=client_credentials&client_id=cardinal&client_secret=capybara-demo-secret"
+			);
 		var request = app.External.RequestTo(FakeExternalServices.CAPYBARA_QUOTE);
 		request.Authorization.ShouldBe("Bearer capybara-token");
 		var body = JsonDocument.Parse(request.Body).RootElement;
@@ -120,19 +128,27 @@ public sealed class QuoteControllerTests : IDisposable {
 	[InlineData("Hybrid Electric (Clean)", "HYBRID", "H", "hybrid")]
 	[InlineData("Electric Diesel", "HYBRID", "H", "hybrid")]
 	[InlineData("LPG", "OTHER", "O", "other")]
-	public void Each_insurer_has_its_own_fuel_codes(string fuel, string aardvark, string bullfrog, string capybara) {
+	public void Each_insurer_has_its_own_fuel_codes(
+		string fuel,
+		string aardvark,
+		string bullfrog,
+		string capybara
+	) {
 		GetQuotes(app.SaveRequest(request => {
 			request.FuelType = fuel;
 			request.EngineSize = null;
 		}));
 
-		var json = JsonDocument.Parse(app.External.RequestTo(FakeExternalServices.AARDVARK_QUOTE).Body).RootElement.GetProperty("vehicle");
+		var sent = app.External.RequestTo(FakeExternalServices.AARDVARK_QUOTE).Body;
+		var json = JsonDocument.Parse(sent).RootElement.GetProperty("vehicle");
 		json.GetProperty("fuelType").GetString().ShouldBe(aardvark);
 		json.GetProperty("engineSizeLitres").GetDecimal().ShouldBe(0);
-		var xml = XElement.Parse(app.External.RequestTo(FakeExternalServices.BULLFROG_QUOTE).Body).Element("Vehicle")!;
+		var xml = XElement.Parse(app.External.RequestTo(FakeExternalServices.BULLFROG_QUOTE).Body)
+			.Element("Vehicle")!;
 		xml.Element("Fuel")!.Value.ShouldBe(bullfrog);
 		xml.Element("CC")!.Value.ShouldBe("0");
-		json = JsonDocument.Parse(app.External.RequestTo(FakeExternalServices.CAPYBARA_QUOTE).Body).RootElement.GetProperty("vehicle");
+		sent = app.External.RequestTo(FakeExternalServices.CAPYBARA_QUOTE).Body;
+		json = JsonDocument.Parse(sent).RootElement.GetProperty("vehicle");
 		json.GetProperty("fuel").GetString().ShouldBe(capybara);
 		json.GetProperty("engine_capacity_cc").GetInt32().ShouldBe(0);
 	}
@@ -140,12 +156,31 @@ public sealed class QuoteControllerTests : IDisposable {
 	[Fact]
 	public void Declines_are_saved_with_their_reasons() {
 		app.External.Post(FakeExternalServices.AARDVARK_QUOTE,
-			"""{ "quoteId": "AQ-1", "status": "DECLINED", "declineCode": "PROVISIONAL_LICENCE", "declineReason": "No provisional licences." }""",
+			"""
+			{
+				"quoteId": "AQ-1", "status": "DECLINED",
+				"declineCode": "PROVISIONAL_LICENCE", "declineReason": "No provisional licences."
+			}
+			""",
 			HttpStatusCode.UnprocessableEntity);
 		app.External.Get(FakeExternalServices.BULLFROG_POLL,
-			"""<Response Status="DECLINED"><Reference>BF1</Reference><DeclineCode>D01</DeclineCode><DeclineReason>Under 21.</DeclineReason></Response>""");
+			"""
+			<Response Status="DECLINED">
+				<Reference>BF1</Reference>
+				<DeclineCode>D01</DeclineCode>
+				<DeclineReason>Under 21.</DeclineReason>
+			</Response>
+			""");
 		app.External.Post(FakeExternalServices.CAPYBARA_QUOTE,
-			"""{ "data": { "id": "cq_1", "state": "declined", "decline": { "code": "too_young", "message": "Too young." } }, "errors": [] }""",
+			"""
+			{
+				"data": {
+					"id": "cq_1", "state": "declined",
+					"decline": { "code": "too_young", "message": "Too young." }
+				},
+				"errors": []
+			}
+			""",
 			HttpStatusCode.Created);
 		var id = app.SaveRequest();
 
@@ -153,27 +188,40 @@ public sealed class QuoteControllerTests : IDisposable {
 
 		var quotes = app.QuotesFor(id);
 		quotes.ShouldAllBe(quote => quote.AnnualPremium == null);
-		quotes.Select(quote => quote.DeclineReason).ShouldBe(["No provisional licences.", "Under 21.", "Too young."], ignoreOrder: true);
+		quotes.Select(quote => quote.DeclineReason)
+			.ShouldBe(["No provisional licences.", "Under 21.", "Too young."], ignoreOrder: true);
 	}
 
 	[Fact]
 	public void Bullfrog_is_asked_again_until_its_quote_is_ready() {
 		app.External.GetInTurn(FakeExternalServices.BULLFROG_POLL,
 			"""<Response Status="PENDING"><Reference>BF1</Reference></Response>""",
-			"""<Response Status="QUOTED"><Reference>BF1</Reference><PremiumPence>16119</PremiumPence><ExcessPence>30000</ExcessPence></Response>""");
+			"""
+			<Response Status="QUOTED">
+				<Reference>BF1</Reference>
+				<PremiumPence>16119</PremiumPence>
+				<ExcessPence>30000</ExcessPence>
+			</Response>
+			""");
 		var id = app.SaveRequest();
 
 		GetQuotes(id);
 
-		app.External.Requests.Count(request => request.Url == FakeExternalServices.BULLFROG_POLL).ShouldBe(2);
+		app.External.Requests
+			.Count(request => request.Url == FakeExternalServices.BULLFROG_POLL)
+			.ShouldBe(2);
 		app.QuotesFor(id).ShouldContain(quote => quote.AnnualPremium == 161.19m);
 	}
 
 	[Fact]
 	public void A_Bullfrog_error_is_an_exception_even_though_its_200_OK() {
-		app.External.Post(FakeExternalServices.BULLFROG_QUOTE, """<Response Status="ERROR"><Error Code="E102">Bad date.</Error></Response>""");
+		app.External.Post(
+			FakeExternalServices.BULLFROG_QUOTE,
+			"""<Response Status="ERROR"><Error Code="E102">Bad date.</Error></Response>"""
+		);
 
-		Should.Throw<InvalidOperationException>(() => GetQuotes(app.SaveRequest())).Message.ShouldContain("Bad date.");
+		Should.Throw<InvalidOperationException>(() => GetQuotes(app.SaveRequest())).Message
+			.ShouldContain("Bad date.");
 	}
 
 	[Fact]
@@ -186,16 +234,23 @@ public sealed class QuoteControllerTests : IDisposable {
 		to.ShouldBe("alex@example.com");
 		body.ShouldContain($"https://localhost/quote/{id}/quotes");
 		body.ShouldContain("Bullfrog: £161.19 a year");
-		body.IndexOf("Bullfrog", StringComparison.Ordinal).ShouldBeLessThan(body.IndexOf("Aardvark", StringComparison.Ordinal));
+		body.IndexOf("Bullfrog", StringComparison.Ordinal)
+			.ShouldBeLessThan(body.IndexOf("Aardvark", StringComparison.Ordinal));
 	}
 
 	[Fact]
 	public void An_unknown_quote_is_not_found()
-		=> app.CreateController<QuoteController>().Quotes(Guid.NewGuid()).ShouldBeOfType<NotFoundResult>();
+		=> app.CreateController<QuoteController>()
+			.Quotes(Guid.NewGuid())
+			.ShouldBeOfType<NotFoundResult>();
 
 	private void GetQuotes(Guid id)
 		=> app.CreateController<QuoteController>()
-			.Cover(id, new CoverForm { CoverType = CoverType.Comprehensive, NoClaimsYears = 5, StartDate = tomorrow })
+			.Cover(id, new CoverForm {
+				CoverType = CoverType.Comprehensive,
+				NoClaimsYears = 5,
+				StartDate = tomorrow
+			})
 			.ShouldBeOfType<RedirectToActionResult>().ActionName.ShouldBe("Quotes");
 
 	public void Dispose() => app.Dispose();

@@ -10,7 +10,9 @@ public static class PlumbingExtensions {
 			.AddSingleton<IMessageBus>(provider => provider.GetRequiredService<RabbitMqMessageBus>());
 
 	/// <summary>Starts receiving one type of message, and gives each one to this handler.</summary>
-	public static IServiceCollection AddMessageHandler<TMessage, THandler>(this IServiceCollection services)
+	public static IServiceCollection AddMessageHandler<TMessage, THandler>(
+		this IServiceCollection services
+	)
 		where THandler : class, IMessageHandler<TMessage>
 		=> services
 			.AddScoped<IMessageHandler<TMessage>, THandler>()

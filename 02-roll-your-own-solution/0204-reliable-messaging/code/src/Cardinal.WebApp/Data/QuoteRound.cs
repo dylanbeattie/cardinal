@@ -2,7 +2,10 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Cardinal.WebApp.Data;
 
-/// <summary>One time we asked the insurers for quotes. If the customer changes their cover, that's a new round.</summary>
+/// <summary>
+/// One time we asked the insurers for quotes. If the customer changes their cover, that's a new
+/// round.
+/// </summary>
 public class QuoteRound {
 	public Guid Id { get; set; }
 	public Guid QuoteRequestId { get; set; }

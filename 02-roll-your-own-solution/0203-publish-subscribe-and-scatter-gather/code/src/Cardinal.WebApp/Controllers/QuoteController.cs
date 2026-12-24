@@ -8,7 +8,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Cardinal.WebApp.Controllers;
 
 [Route("quote/{id:guid}/[action]")]
-public class QuoteController(CardinalDbContext db, IConfiguration configuration, IMessageBus bus) : Controller {
+public class QuoteController(
+	CardinalDbContext db,
+	IConfiguration configuration,
+	IMessageBus bus
+) : Controller {
 	[HttpGet]
 	public IActionResult Vehicle(Guid id) {
 		var request = db.QuoteRequests.Find(id);
@@ -54,7 +58,8 @@ public class QuoteController(CardinalDbContext db, IConfiguration configuration,
 	public IActionResult Vehicle(Guid id, VehicleForm form) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		if (request.VehicleStatus != VehicleStatus.Found) return RedirectToAction(nameof(Vehicle), new { id });
+		var found = request.VehicleStatus == VehicleStatus.Found;
+		if (!found) return RedirectToAction(nameof(Vehicle), new { id });
 		if (!ModelState.IsValid) {
 			form.Vehicle = request;
 			return View(form);
@@ -69,8 +74,12 @@ public class QuoteController(CardinalDbContext db, IConfiguration configuration,
 	public IActionResult Value(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		if (request.ValuationStatus == ValuationStatus.LookingUp) return View("ValueLookingUp", request);
-		return View(new ValueForm { Value = request.Value ?? request.EstimatedValue, Vehicle = request });
+		var lookingUp = request.ValuationStatus == ValuationStatus.LookingUp;
+		if (lookingUp) return View("ValueLookingUp", request);
+		return View(new ValueForm {
+			Value = request.Value ?? request.EstimatedValue,
+			Vehicle = request
+		});
 	}
 
 	[HttpPost]
@@ -107,8 +116,14 @@ public class QuoteController(CardinalDbContext db, IConfiguration configuration,
 		if (request is null) return NotFound();
 
 		var today = DateOnly.FromDateTime(DateTime.Today);
-		if (form.DateOfBirth > today.AddYears(-16)) ModelState.AddModelError(nameof(form.DateOfBirth), "You must be at least 16 years old.");
-		if (form.DateOfBirth < today.AddYears(-120)) ModelState.AddModelError(nameof(form.DateOfBirth), "Check your date of birth.");
+		if (form.DateOfBirth > today.AddYears(-16)) ModelState.AddModelError(
+			nameof(form.DateOfBirth),
+			"You must be at least 16 years old."
+		);
+		if (form.DateOfBirth < today.AddYears(-120)) ModelState.AddModelError(
+			nameof(form.DateOfBirth),
+			"Check your date of birth."
+		);
 		if (!ModelState.IsValid) return View(form);
 
 		request.Title = form.Title;
@@ -139,7 +154,10 @@ public class QuoteController(CardinalDbContext db, IConfiguration configuration,
 
 		var today = DateOnly.FromDateTime(DateTime.Today);
 		if (form.StartDate < today || form.StartDate > today.AddDays(60)) {
-			ModelState.AddModelError(nameof(form.StartDate), "Your cover must start in the next 60 days.");
+			ModelState.AddModelError(
+				nameof(form.StartDate),
+				"Your cover must start in the next 60 days."
+			);
 		}
 		if (!ModelState.IsValid) return View(form);
 
@@ -157,8 +175,23 @@ public class QuoteController(CardinalDbContext db, IConfiguration configuration,
 		await db.SaveChangesAsync();
 
 		await bus.PublishAsync(new QuoteRequested(round.Id,
-			new(request.Registration, request.Make!, request.Model!, request.FuelType!, request.YearOfManufacture!.Value, request.EngineSize, request.Value!.Value),
-			new(request.Title!, request.FirstName!, request.LastName!, request.DateOfBirth!.Value, request.LicenceType!.Value, request.LicenceYears!.Value),
+			new(
+				request.Registration,
+				request.Make!,
+				request.Model!,
+				request.FuelType!,
+				request.YearOfManufacture!.Value,
+				request.EngineSize,
+				request.Value!.Value
+			),
+			new(
+				request.Title!,
+				request.FirstName!,
+				request.LastName!,
+				request.DateOfBirth!.Value,
+				request.LicenceType!.Value,
+				request.LicenceYears!.Value
+			),
 			new(form.CoverType!.Value, form.NoClaimsYears!.Value, form.StartDate!.Value)));
 		return RedirectToAction(nameof(Quotes), new { id });
 	}
@@ -166,7 +199,9 @@ public class QuoteController(CardinalDbContext db, IConfiguration configuration,
 	[HttpGet]
 	public IActionResult Quotes(Guid id) {
 		var round = FindLatestRound(id);
-		if (round is null) return db.QuoteRequests.Any(request => request.Id == id) ? RedirectToAction(nameof(Cover), new { id }) : NotFound();
+		if (round is null) return db.QuoteRequests.Any(request => request.Id == id)
+			? RedirectToAction(nameof(Cover), new { id })
+			: NotFound();
 		return View(round);
 	}
 

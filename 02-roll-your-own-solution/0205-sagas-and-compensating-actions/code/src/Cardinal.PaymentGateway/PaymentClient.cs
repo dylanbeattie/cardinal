@@ -16,15 +16,26 @@ public class PaymentClient(IHttpClientFactory http, IConfiguration configuration
 	public Task RefundAsync(string id, CancellationToken stopping)
 		=> retry.RunAsync($"refund payment session {id}", async cancel => {
 			using var response = await SendAsync(HttpMethod.Post, $"{id}/refund", cancel);
-			// 409 means that this session can't be refunded. If that's because it already has been, we've got what we wanted.
-			if (response.StatusCode == HttpStatusCode.Conflict && (await GetSessionAsync(id, cancel)).Status == "refunded") return true;
+			if (response.StatusCode == HttpStatusCode.Conflict) {
+				// This session can't be refunded. If that's because it already has been, we've got what
+				// we wanted.
+				var session = await GetSessionAsync(id, cancel);
+				if (session.Status == "refunded") return true;
+			}
 			response.EnsureSuccessStatusCode();
 			return true;
 		}, stopping);
 
-	private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, CancellationToken cancel) {
+	private async Task<HttpResponseMessage> SendAsync(
+		HttpMethod method,
+		string path,
+		CancellationToken cancel
+	) {
 		using var client = http.CreateClient();
-		using var request = new HttpRequestMessage(method, $"{configuration["Payments:Url"]}/v1/sessions/{path}") {
+		using var request = new HttpRequestMessage(
+			method,
+			$"{configuration["Payments:Url"]}/v1/sessions/{path}"
+		) {
 			Headers = { Authorization = new("Bearer", configuration["Payments:ApiKey"]) }
 		};
 		return await client.SendAsync(request, cancel);

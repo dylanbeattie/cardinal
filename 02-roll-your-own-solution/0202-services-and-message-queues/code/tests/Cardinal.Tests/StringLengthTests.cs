@@ -23,11 +23,15 @@ public sealed class StringLengthTests : IDisposable {
 	[InlineData(typeof(VehicleForm))]
 	[InlineData(typeof(DriverForm))]
 	public void Forms_have_the_same_limits_as_the_database(Type form) {
-		var fields = form.GetProperties().Where(property => property.PropertyType == typeof(string)).ToList();
+		var fields = form.GetProperties()
+			.Where(property => property.PropertyType == typeof(string))
+			.ToList();
 
 		fields.ShouldNotBeEmpty();
 		foreach (var field in fields) {
-			var column = typeof(QuoteRequest).GetProperty(field.Name)!.GetCustomAttribute<MaxLengthAttribute>()!;
+			var column = typeof(QuoteRequest)
+				.GetProperty(field.Name)!
+				.GetCustomAttribute<MaxLengthAttribute>()!;
 			var limit = field.GetCustomAttribute<StringLengthAttribute>().ShouldNotBeNull(field.Name);
 			limit.MaximumLength.ShouldBe(column.Length, field.Name);
 		}

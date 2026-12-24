@@ -3,7 +3,9 @@ using System.Text.RegularExpressions;
 
 namespace Cardinal.WebApp.Tests.Http;
 
-/// <summary>Real HTTP requests, through routing, model binding, validation, the controllers and the views.</summary>
+/// <summary>
+/// Real HTTP requests, through routing, model binding, validation, the controllers and the views.
+/// </summary>
 public sealed partial class JourneyTests : IAsyncLifetime {
 	private static readonly Dictionary<string, string> cover = new() {
 		["CoverType"] = "Comprehensive",
@@ -19,8 +21,12 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		browser = app.CreateBrowser();
 	}
 
-	/// <summary>Every form has a hidden antiforgery token. One token works for all of them, so take it from the home page.</summary>
-	public async ValueTask InitializeAsync() => antiforgeryToken = TokenField().Match(await GetPage("/")).Groups[1].Value;
+	/// <summary>
+	/// Every form has a hidden antiforgery token. One token works for all of them, so take it from
+	/// the home page.
+	/// </summary>
+	public async ValueTask InitializeAsync()
+		=> antiforgeryToken = TokenField().Match(await GetPage("/")).Groups[1].Value;
 
 	private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -67,7 +73,8 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		var response = await Post("/", new() { ["Registration"] = "AB12CDE" });
 
 		response.StatusCode.ShouldBe(HttpStatusCode.OK);
-		(await response.Content.ReadAsStringAsync(Cancel)).ShouldContain("recognise that registration number");
+		(await response.Content.ReadAsStringAsync(Cancel))
+			.ShouldContain("recognise that registration number");
 	}
 
 	[Fact]
@@ -107,7 +114,11 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 
 	[Fact]
 	public async Task If_activation_fails_after_payment_the_customer_gets_an_error() {
-		app.External.Post(FakeExternalServices.AARDVARK_ACTIVATE, "", HttpStatusCode.InternalServerError);
+		app.External.Post(
+			FakeExternalServices.AARDVARK_ACTIVATE,
+			"",
+			HttpStatusCode.InternalServerError
+		);
 		var id = app.SaveQuote("Aardvark", "AQ-1", quote => quote.PaymentSessionId = "ps_1");
 
 		var response = await browser.GetAsync($"/payment/{id}/complete?session_id=ps_1", Cancel);
@@ -148,7 +159,9 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		var details = html[html.IndexOf("<details", StringComparison.Ordinal)..];
 		details.ShouldContain("Show error details");
 		details.ShouldContain("System.Net.Http.HttpRequestException");
-		details.ShouldMatch("<span class=\"our-code\">[^<]*GetAardvarkQuote[^<]*QuoteController.cs:line \\d+</span>");
+		details.ShouldMatch(
+			"<span class=\"our-code\">[^<]*GetAardvarkQuote[^<]*QuoteController.cs:line \\d+</span>"
+		);
 	}
 
 	[Fact]
@@ -165,7 +178,11 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 	public async Task A_form_without_our_token_is_rejected() {
 		var id = app.SaveRequest();
 
-		var response = await browser.PostAsync($"/quote/{id}/value", new FormUrlEncodedContent([new("Value", "1")]), Cancel);
+		var response = await browser.PostAsync(
+			$"/quote/{id}/value",
+			new FormUrlEncodedContent([new("Value", "1")]),
+			Cancel
+		);
 
 		response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 		(await response.Content.ReadAsStringAsync(Cancel)).ShouldContain("Sorry, something went wrong");
@@ -173,12 +190,19 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 	}
 
 	private Task<HttpResponseMessage> Post(string url, Dictionary<string, string> form)
-		=> browser.PostAsync(url, new FormUrlEncodedContent([.. form, new("__RequestVerificationToken", antiforgeryToken)]), Cancel);
+		=> browser.PostAsync(
+			url,
+			new FormUrlEncodedContent([.. form, new("__RequestVerificationToken", antiforgeryToken)]),
+			Cancel
+		);
 
 	/// <summary>Submits a form, and returns the URL it redirects to.</summary>
 	private async Task<string> Submit(string url, Dictionary<string, string> form) {
 		var response = await Post(url, form);
-		response.StatusCode.ShouldBe(HttpStatusCode.Redirect, await response.Content.ReadAsStringAsync(Cancel));
+		response.StatusCode.ShouldBe(
+			HttpStatusCode.Redirect,
+			await response.Content.ReadAsStringAsync(Cancel)
+		);
 		return response.Headers.Location!.ToString();
 	}
 

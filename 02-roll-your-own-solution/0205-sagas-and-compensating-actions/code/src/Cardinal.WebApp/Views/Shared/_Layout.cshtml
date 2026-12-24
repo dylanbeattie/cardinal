@@ -24,7 +24,9 @@
 		@RenderBody()
 	</main>
 	<footer>
-		Cardinal is a demo application for Dylan Beattie's distributed systems tutorials. &bull; Copyright &copy; @DateTime.UtcNow.Year dylanbeattie.net &bull; <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+		Cardinal is a demo application for Dylan Beattie's distributed systems tutorials. &bull;
+		Copyright &copy; @DateTime.UtcNow.Year dylanbeattie.net &bull;
+		<a asp-controller="Home" asp-action="Privacy">Privacy</a>
 	</footer>
 	<script src="~/js/site.js" asp-append-version="true"></script>
 	@await RenderSectionAsync("Scripts", required: false)

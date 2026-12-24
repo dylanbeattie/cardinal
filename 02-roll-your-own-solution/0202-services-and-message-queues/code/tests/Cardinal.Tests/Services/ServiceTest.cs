@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Cardinal.Tests.Services;
 
-/// <summary>Runs a service's message handler, with fake external services and a fake message bus.</summary>
+/// <summary>
+/// Runs a service's message handler, with fake external services and a fake message bus.
+/// </summary>
 public abstract class ServiceTest : IAsyncDisposable {
 	private readonly ServiceProvider services;
 
@@ -20,16 +22,23 @@ public abstract class ServiceTest : IAsyncDisposable {
 		services = new ServiceCollection()
 			.AddLogging()
 			.AddHttpClient()
-			.ConfigureHttpClientDefaults(http => http.AddHttpMessageHandler(External.Http.CreateHttpMessageHandler))
+			.ConfigureHttpClientDefaults(
+				http => http.AddHttpMessageHandler(External.Http.CreateHttpMessageHandler)
+			)
 			.AddSingleton<IConfiguration>(configuration)
 			.AddSingleton<IMessageBus>(Bus)
 			.AddSingleton<Retry>()
 			.BuildServiceProvider();
 	}
 
-	/// <summary>Gives a message to a handler, and returns the one message it sends in reply.</summary>
-	internal async Task<object> Handle<THandler, TMessage>(TMessage message) where THandler : IMessageHandler<TMessage> {
-		await ActivatorUtilities.CreateInstance<THandler>(services).HandleAsync(message, TestContext.Current.CancellationToken);
+	/// <summary>
+	/// Gives a message to a handler, and returns the one message it sends in reply.
+	/// </summary>
+	internal async Task<object> Handle<THandler, TMessage>(
+		TMessage message
+	) where THandler : IMessageHandler<TMessage> {
+		await ActivatorUtilities.CreateInstance<THandler>(services)
+			.HandleAsync(message, TestContext.Current.CancellationToken);
 		return Bus.Messages.ShouldHaveSingleItem();
 	}
 

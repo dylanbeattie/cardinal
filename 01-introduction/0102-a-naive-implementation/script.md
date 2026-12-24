@@ -158,7 +158,7 @@ So, first request. The customer types in their registration number, clicks Find 
 
 Cardinal can't answer that on its own, so before it can reply, it sends a request of its own, over to the vehicle information service: "hey, what's A B one two, C D E?" In the code, that's this line here:
 
-{% example code/src/Cardinal.WebApp/Controllers/HomeController.cs lines="22" %}
+{% example code/src/Cardinal.WebApp/Controllers/HomeController.cs lines="28" %}
 
 Client dot send. We call send, and the thread that's handling this request stops, right there, and nothing on the next line can happen until the other end replies. We call that a *blocking* call. This is the line that blew up when we ran Cardinal on its own. And look at the diagram: we've got two solid lines and no dashed ones. Cardinal's waiting for the vehicle service, and the customer's waiting for Cardinal.
 

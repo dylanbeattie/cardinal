@@ -7,7 +7,10 @@
 <h1>Your quotes</h1>
 <p>For your @request.YearOfManufacture @request.Make @request.Model, @request.Registration.</p>
 
-<div id="quotes" data-quote-request-id="@request.Id" data-list-url="@Url.Action("QuoteList", new { request.Id })" aria-live="polite">
+<div id="quotes"
+	data-quote-request-id="@request.Id"
+	data-list-url="@Url.Action("QuoteList", new { request.Id })"
+	aria-live="polite">
 	<partial name="_QuoteList" model="Model" />
 </div>
 <p><a asp-controller="Quote" asp-action="Cover" asp-route-id="@request.Id">Change your cover</a></p>

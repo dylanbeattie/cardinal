@@ -36,8 +36,10 @@ builder.Services.AddFailureSimulation(builder.Configuration);
 var app = builder.Build();
 app.UseFailureSimulation();
 
-app.MapGet("/vehicles/{registration}", GetVehicle).WithFailureSimulation();   // or a whole route group
-app.MapFailureSimulationDashboard();                                         // the dashboard, at /failures
+// One endpoint, or a whole route group:
+app.MapGet("/vehicles/{registration}", GetVehicle).WithFailureSimulation();
+// The dashboard, at /failures:
+app.MapFailureSimulationDashboard();
 ```
 
 MVC controllers and actions use the `[SimulateFailures]` attribute instead of `.WithFailureSimulation()`.

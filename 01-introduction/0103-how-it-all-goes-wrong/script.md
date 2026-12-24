@@ -119,7 +119,7 @@ So we waited three seconds, and we got nothing. And you know what those three se
 
 Here's the code.
 
-{% example ../0102-a-naive-implementation/code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="139-146" %}
+{% example ../0102-a-naive-implementation/code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="160-167" %}
 
 Remember I asked you to keep something in mind, last time? That we don't save the quotes until all three insurers have replied? This is why. Aardvark's quote is here, in memory. Bullfrog's quote is here, in memory. Then the call to Capybara throws an exception, we never get as far as the database, and two perfectly good quotes vanish into thin air.
 
@@ -193,7 +193,7 @@ Well, *we* can find out. If I go back to that payment page...
 
 "This payment session is paid." So yes, you've paid. Are you insured? No. The payment provider's done its job, they've got the money, everything's fine as far as they're concerned. Bullfrog's never heard of you. They got a request, they fell over. And Cardinal, the one system in the middle that's supposed to know about both of those things... what does Cardinal know?
 
-{% example ../0102-a-naive-implementation/code/src/Cardinal.WebApp/Controllers/PaymentController.cs lines="59-66" %}
+{% example ../0102-a-naive-implementation/code/src/Cardinal.WebApp/Controllers/PaymentController.cs lines="80-87" %}
 
 We asked the payment provider "have they paid?", they said yes, and they gave us a payment reference. And we put it here, on the quote. In memory. Then we call Bullfrog, Bullfrog goes bang, and we never get to SaveChanges. There is nothing in our database that says this person has paid us.
 

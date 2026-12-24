@@ -6,7 +6,10 @@ namespace Cardinal.Plumbing;
 
 public class RabbitMqMessageBus(RabbitMqConnection connection) : IMessageBus {
 	// With confirmations on, publishing doesn't finish until RabbitMQ says it has the message.
-	private static readonly CreateChannelOptions options = new(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true);
+	private static readonly CreateChannelOptions options = new(
+		publisherConfirmationsEnabled: true,
+		publisherConfirmationTrackingEnabled: true
+	);
 
 	public async Task SendAsync<T>(T command, CancellationToken cancel = default) where T : ICommand {
 		await using var channel = await connection.CreateChannelAsync(options, cancel);
@@ -21,7 +24,13 @@ public class RabbitMqMessageBus(RabbitMqConnection connection) : IMessageBus {
 		await PublishAsync(channel, exchange, routingKey: "", @event, cancel);
 	}
 
-	private static async Task PublishAsync<T>(IChannel channel, string exchange, string routingKey, T message, CancellationToken cancel) {
+	private static async Task PublishAsync<T>(
+		IChannel channel,
+		string exchange,
+		string routingKey,
+		T message,
+		CancellationToken cancel
+	) {
 		var properties = new BasicProperties {
 			MessageId = Guid.NewGuid().ToString(),
 			Type = typeof(T).Name,
@@ -29,6 +38,13 @@ public class RabbitMqMessageBus(RabbitMqConnection connection) : IMessageBus {
 			Persistent = true
 		};
 		var body = JsonSerializer.SerializeToUtf8Bytes(message, JsonSerializerOptions.Web);
-		await channel.BasicPublishAsync(exchange, routingKey, mandatory: false, properties, body, cancel);
+		await channel.BasicPublishAsync(
+			exchange,
+			routingKey,
+			mandatory: false,
+			properties,
+			body,
+			cancel
+		);
 	}
 }

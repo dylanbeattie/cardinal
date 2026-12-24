@@ -20,17 +20,20 @@ public class Capybara(IHttpClientFactory http, IConfiguration configuration) : I
 
 	public async Task<InsurerQuote> GetQuoteAsync(QuoteRequested request, CancellationToken cancel) {
 		using var client = http.CreateClient();
-		using var tokenResponse = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Capybara:Url"]}/oauth/token") {
+		var tokenUrl = $"{configuration["Capybara:Url"]}/oauth/token";
+		using var tokenRequest = new HttpRequestMessage(HttpMethod.Post, tokenUrl) {
 			Content = new FormUrlEncodedContent([
 				new("grant_type", "client_credentials"),
 				new("client_id", configuration["Capybara:ClientId"]),
 				new("client_secret", configuration["Capybara:ClientSecret"])
 			])
-		}, cancel);
+		};
+		using var tokenResponse = await client.SendAsync(tokenRequest, cancel);
 		tokenResponse.EnsureSuccessStatusCode();
 		var token = await tokenResponse.Content.ReadFromJsonAsync<TokenReply>(snakeCase, cancel);
 
-		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Capybara:Url"]}/v2/quotations") {
+		var url = $"{configuration["Capybara:Url"]}/v2/quotations";
+		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, url) {
 			Headers = { Authorization = new("Bearer", token!.AccessToken) },
 			Content = JsonContent.Create(new {
 				Policyholder = new {
@@ -75,8 +78,14 @@ public class Capybara(IHttpClientFactory http, IConfiguration configuration) : I
 			}, options: snakeCase)
 		}, cancel);
 		response.EnsureSuccessStatusCode();
-		var quotation = (await response.Content.ReadFromJsonAsync<Reply<Quotation>>(snakeCase, cancel))!.Data;
+		var reply = await response.Content.ReadFromJsonAsync<Reply<Quotation>>(snakeCase, cancel);
+		var quotation = reply!.Data;
 
-		return new(quotation.Id, quotation.Premium?.AmountMinor / 100m, quotation.Excess?.AmountMinor / 100m, quotation.Decline?.Message);
+		return new(
+			quotation.Id,
+			quotation.Premium?.AmountMinor / 100m,
+			quotation.Excess?.AmountMinor / 100m,
+			quotation.Decline?.Message
+		);
 	}
 }

@@ -5,7 +5,9 @@ using Cardinal.WebApp.Data;
 
 namespace Cardinal.Tests.Http;
 
-/// <summary>Real HTTP requests, through routing, model binding, validation, the controllers and the views.</summary>
+/// <summary>
+/// Real HTTP requests, through routing, model binding, validation, the controllers and the views.
+/// </summary>
 public sealed partial class JourneyTests : IAsyncLifetime {
 	private static readonly Dictionary<string, string> cover = new() {
 		["RoundId"] = Guid.NewGuid().ToString(),
@@ -22,8 +24,12 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		browser = app.CreateBrowser();
 	}
 
-	/// <summary>Every form has a hidden antiforgery token. One token works for all of them, so take it from the home page.</summary>
-	public async ValueTask InitializeAsync() => antiforgeryToken = TokenField().Match(await GetPage("/")).Groups[1].Value;
+	/// <summary>
+	/// Every form has a hidden antiforgery token. One token works for all of them, so take it from
+	/// the home page.
+	/// </summary>
+	public async ValueTask InitializeAsync()
+		=> antiforgeryToken = TokenField().Match(await GetPage("/")).Groups[1].Value;
 
 	private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -32,7 +38,18 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		(await GetPage("/")).ShouldContain("Registration number");
 
 		var page = await Submit("/", new() { ["Registration"] = "AB12CDE" });
-		await app.Receive(new VehicleFound(IdFrom(page), "AB12CDE", "SEAT", "IBIZA", "Black", "Petrol", "Hatchback", "Manual", 2012, 1198));
+		await app.Receive(new VehicleFound(
+			IdFrom(page),
+			"AB12CDE",
+			"SEAT",
+			"IBIZA",
+			"Black",
+			"Petrol",
+			"Hatchback",
+			"Manual",
+			2012,
+			1198
+		));
 		(await GetPage(page)).ShouldContain("2012 SEAT IBIZA");
 		await app.Receive(new VehicleValued(IdFrom(page), 2125));
 
@@ -59,7 +76,8 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		var round = app.Query(db => db.QuoteRounds.Single()).Id;
 		await app.Receive(new QuoteReceived(round, "Aardvark", "AQ-1", 207.52m, 250));
 		await app.Receive(new QuoteReceived(round, "Bullfrog", "BF1", 161.19m, 300));
-		(await GetPage(page.Replace("/quotes", "/quotelist"))).ShouldContain("Waiting for 1 of our 3 insurers.");
+		(await GetPage(page.Replace("/quotes", "/quotelist")))
+			.ShouldContain("Waiting for 1 of our 3 insurers.");
 		await app.Receive(new QuoteReceived(round, "Capybara", "cq_1", 218.58m, 200));
 		var quotes = await GetPage(page);
 		quotes.ShouldContain("161.19");
@@ -78,7 +96,8 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		var page = await Submit("/", new() { ["Registration"] = "AB12CDE" });
 
 		(await GetPage(page)).ShouldContain("Finding your car");
-		(await GetPage(page)).ShouldContain($"data-status-url=\"{page.Replace("/vehicle", "/status")}\"");
+		(await GetPage(page))
+			.ShouldContain($"data-status-url=\"{page.Replace("/vehicle", "/status")}\"");
 		(await GetPage(page.Replace("/vehicle", "/status"))).ShouldBe("""{"status":"LookingUp"}""");
 		(await Submit(page, new() { ["EmailAddress"] = "alex@example.com" })).ShouldBe(page);
 	}
@@ -110,12 +129,14 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 			request.ValuationStatus = ValuationStatus.LookingUp;
 			request.EstimatedValue = request.Value = null;
 		});
-		(await GetPage($"/quote/{id}/value")).ShouldContain($"data-status-url=\"/quote/{id}/valuation\"");
+		(await GetPage($"/quote/{id}/value"))
+			.ShouldContain($"data-status-url=\"/quote/{id}/valuation\"");
 
 		await app.Receive(new VehicleValuationFailed(id));
 
 		(await GetPage($"/quote/{id}/value")).ShouldContain("What do you think?");
-		(await Submit($"/quote/{id}/value", new() { ["Value"] = "3000" })).ShouldBe($"/quote/{id}/driver");
+		(await Submit($"/quote/{id}/value", new() { ["Value"] = "3000" }))
+			.ShouldBe($"/quote/{id}/driver");
 	}
 
 	[Fact]
@@ -145,19 +166,28 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		await Submit(url, cover);
 		await Submit(url, new(cover) { ["NoClaimsYears"] = "3" });
 
-		app.Bus.Messages.OfType<QuoteRequested>().Select(message => message.Cover.NoClaimsYears).ShouldBe([5, 3]);
+		app.Bus.Messages
+			.OfType<QuoteRequested>()
+			.Select(message => message.Cover.NoClaimsYears)
+			.ShouldBe([5, 3]);
 	}
 
 	[Fact]
 	public async Task Every_cover_form_is_a_new_round() {
 		var url = $"/quote/{app.SaveRequest()}/cover";
 
-		RoundIdField().Match(await GetPage(url)).Groups[1].Value.ShouldNotBe(RoundIdField().Match(await GetPage(url)).Groups[1].Value);
+		RoundIdField()
+			.Match(await GetPage(url)).Groups[1].Value
+			.ShouldNotBe(RoundIdField().Match(await GetPage(url)).Groups[1].Value);
 	}
 
 	[Fact]
 	public async Task If_activation_fails_after_payment_the_customer_gets_an_error() {
-		app.External.Post(FakeExternalServices.AARDVARK_ACTIVATE, "", HttpStatusCode.InternalServerError);
+		app.External.Post(
+			FakeExternalServices.AARDVARK_ACTIVATE,
+			"",
+			HttpStatusCode.InternalServerError
+		);
 		var id = app.SaveQuote("Aardvark", "AQ-1", quote => quote.PaymentSessionId = "ps_1");
 
 		var response = await browser.GetAsync($"/payment/{id}/complete?session_id=ps_1", Cancel);
@@ -198,7 +228,9 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		var details = html[html.IndexOf("<details", StringComparison.Ordinal)..];
 		details.ShouldContain("Show error details");
 		details.ShouldContain("System.Net.Http.HttpRequestException");
-		details.ShouldMatch("<span class=\"our-code\">[^<]*Start[^<]*PaymentController.cs:line \\d+</span>");
+		details.ShouldMatch(
+			"<span class=\"our-code\">[^<]*Start[^<]*PaymentController.cs:line \\d+</span>"
+		);
 	}
 
 	[Fact]
@@ -215,7 +247,11 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 	public async Task A_form_without_our_token_is_rejected() {
 		var id = app.SaveRequest();
 
-		var response = await browser.PostAsync($"/quote/{id}/value", new FormUrlEncodedContent([new("Value", "1")]), Cancel);
+		var response = await browser.PostAsync(
+			$"/quote/{id}/value",
+			new FormUrlEncodedContent([new("Value", "1")]),
+			Cancel
+		);
 
 		response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 		(await response.Content.ReadAsStringAsync(Cancel)).ShouldContain("Sorry, something went wrong");
@@ -223,12 +259,19 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 	}
 
 	private Task<HttpResponseMessage> Post(string url, Dictionary<string, string> form)
-		=> browser.PostAsync(url, new FormUrlEncodedContent([.. form, new("__RequestVerificationToken", antiforgeryToken)]), Cancel);
+		=> browser.PostAsync(
+			url,
+			new FormUrlEncodedContent([.. form, new("__RequestVerificationToken", antiforgeryToken)]),
+			Cancel
+		);
 
 	/// <summary>Submits a form, and returns the URL it redirects to.</summary>
 	private async Task<string> Submit(string url, Dictionary<string, string> form) {
 		var response = await Post(url, form);
-		response.StatusCode.ShouldBe(HttpStatusCode.Redirect, await response.Content.ReadAsStringAsync(Cancel));
+		response.StatusCode.ShouldBe(
+			HttpStatusCode.Redirect,
+			await response.Content.ReadAsStringAsync(Cancel)
+		);
 		return response.Headers.Location!.ToString();
 	}
 

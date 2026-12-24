@@ -7,7 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllersWithViews(options => options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>());
+builder.Services.AddControllersWithViews(
+	options => options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>()
+);
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddHttpClient();
 builder.Services.AddMessaging();
@@ -18,7 +20,9 @@ builder.Services.AddMessageHandler<VehicleValued, ValuationHandler>();
 builder.Services.AddMessageHandler<VehicleValuationFailed, ValuationHandler>();
 builder.Services.AddScoped<IMailSender, MailKitMailSender>();
 builder.Services.AddDbContext<CardinalDbContext>((services, options)
-	=> options.UseSqlite(services.GetRequiredService<IConfiguration>().GetConnectionString("Cardinal")));
+	=> options.UseSqlite(
+		services.GetRequiredService<IConfiguration>().GetConnectionString("Cardinal")
+	));
 #if DEBUG
 if (builder.Environment.IsDevelopment()) builder.Services.AddSassCompiler();
 #endif

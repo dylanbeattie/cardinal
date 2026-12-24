@@ -8,7 +8,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Cardinal.WebApp.Controllers;
 
-public class HomeController(CardinalDbContext db, IHttpClientFactory http, IConfiguration configuration) : Controller {
+public class HomeController(
+	CardinalDbContext db,
+	IHttpClientFactory http,
+	IConfiguration configuration
+) : Controller {
 	[HttpGet]
 	public IActionResult Index() => View(new RegistrationForm());
 
@@ -18,14 +22,22 @@ public class HomeController(CardinalDbContext db, IHttpClientFactory http, IConf
 
 		using var client = http.CreateClient();
 		client.Timeout = TimeSpan.FromSeconds(5);
-		var url = $"{configuration["VehicleInformation:Url"]}/v1/trade/vehicles/registration/{Uri.EscapeDataString(form.Registration!)}";
+		var registration = Uri.EscapeDataString(form.Registration!);
+		var url = $"{configuration["VehicleInformation:Url"]}"
+			+ $"/v1/trade/vehicles/registration/{registration}";
 		using var response = client.Send(new HttpRequestMessage(HttpMethod.Get, url));
 		if (response.StatusCode == HttpStatusCode.BadRequest) {
-			ModelState.AddModelError(nameof(form.Registration), "We don't recognise that registration number. Check it, and try again.");
+			ModelState.AddModelError(
+				nameof(form.Registration),
+				"We don't recognise that registration number. Check it, and try again."
+			);
 			return View(form);
 		}
 		response.EnsureSuccessStatusCode();
-		var vehicle = JsonSerializer.Deserialize<VehicleReply>(response.Content.ReadAsStream(), JsonSerializerOptions.Web)!;
+		var vehicle = JsonSerializer.Deserialize<VehicleReply>(
+			response.Content.ReadAsStream(),
+			JsonSerializerOptions.Web
+		)!;
 
 		var request = new QuoteRequest {
 			Registration = vehicle.Registration,
@@ -51,6 +63,10 @@ public class HomeController(CardinalDbContext db, IHttpClientFactory http, IConf
 	[ResponseCache(NoStore = true)]
 	public IActionResult Error(int statusCode = 500) {
 		var exception = HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
-		return View(new ErrorViewModel(statusCode, Activity.Current?.Id ?? HttpContext.TraceIdentifier, exception));
+		return View(new ErrorViewModel(
+			statusCode,
+			Activity.Current?.Id ?? HttpContext.TraceIdentifier,
+			exception
+		));
 	}
 }

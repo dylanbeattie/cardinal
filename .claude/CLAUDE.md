@@ -172,6 +172,8 @@ payment provider (see `OVERVIEW.md`). Each one lives **once**, in `external-serv
   body is one statement goes on one line with no braces: `if (thing is null) return NotFound();`. Multi-line
   bodies follow the brace style in `.editorconfig`.
 - Use the current language and framework features that the workshop targets.
+- Lines of code should be no longer than 100 characters. This is to ensure we don't end up with horizontal scrolling
+  on embedded code snippets. A tab counts as 2. Showing a longer line with `{% example %}` is a build error.
 
 ## Exercises
 

@@ -16,7 +16,9 @@ public sealed class PurchaseSagaTests : IDisposable {
 		await app.Receive(new PaymentConfirmed(id, "pay_1"));
 
 		StateOf(id).ShouldBe(PurchaseState.Activating);
-		app.Bus.Messages.ShouldHaveSingleItem().ShouldBe(new PolicyPaidFor(id, "Aardvark", "AQ-1", "pay_1"));
+		app.Bus.Messages
+			.ShouldHaveSingleItem()
+			.ShouldBe(new PolicyPaidFor(id, "Aardvark", "AQ-1", "pay_1"));
 	}
 
 	[Fact]
@@ -45,7 +47,9 @@ public sealed class PurchaseSagaTests : IDisposable {
 
 		await app.Receive(new PaymentRefunded(id));
 		StateOf(id).ShouldBe(PurchaseState.Refunded);
-		app.Bus.Emails.ShouldHaveSingleItem().Body.ShouldContain("YOU ARE NOT INSURED. We've refunded your £207.52.");
+		app.Bus.Emails
+			.ShouldHaveSingleItem().Body
+			.ShouldContain("YOU ARE NOT INSURED. We've refunded your £207.52.");
 	}
 
 	[Fact]
@@ -80,8 +84,14 @@ public sealed class PurchaseSagaTests : IDisposable {
 
 	[Fact]
 	public async Task If_we_havent_heard_about_a_payment_we_ask_again() {
-		var overdue = app.SavePurchase(PurchaseState.AwaitingPayment, purchase => purchase.NextCheckAt = DateTime.UtcNow.AddSeconds(-1));
-		app.SavePurchase(PurchaseState.AwaitingPayment, purchase => purchase.NextCheckAt = DateTime.UtcNow.AddSeconds(60));
+		var overdue = app.SavePurchase(
+			PurchaseState.AwaitingPayment,
+			purchase => purchase.NextCheckAt = DateTime.UtcNow.AddSeconds(-1)
+		);
+		app.SavePurchase(
+			PurchaseState.AwaitingPayment,
+			purchase => purchase.NextCheckAt = DateTime.UtcNow.AddSeconds(60)
+		);
 
 		await CheckOverduePayments();
 		await CheckOverduePayments();
@@ -96,11 +106,15 @@ public sealed class PurchaseSagaTests : IDisposable {
 		using var second = app.Services.CreateScope();
 		var firstDb = first.ServiceProvider.GetRequiredService<CardinalDbContext>();
 		var secondDb = second.ServiceProvider.GetRequiredService<CardinalDbContext>();
-		(await firstDb.Purchases.FindAsync([id], TestContext.Current.CancellationToken))!.MoveTo(PurchaseState.Activating);
-		(await secondDb.Purchases.FindAsync([id], TestContext.Current.CancellationToken))!.MoveTo(PurchaseState.Cancelled);
+		(await firstDb.Purchases.FindAsync([id], TestContext.Current.CancellationToken))!
+			.MoveTo(PurchaseState.Activating);
+		(await secondDb.Purchases.FindAsync([id], TestContext.Current.CancellationToken))!
+			.MoveTo(PurchaseState.Cancelled);
 
 		await firstDb.SaveChangesAsync(TestContext.Current.CancellationToken);
-		await Should.ThrowAsync<DbUpdateConcurrencyException>(() => secondDb.SaveChangesAsync(TestContext.Current.CancellationToken));
+		await Should.ThrowAsync<DbUpdateConcurrencyException>(
+			() => secondDb.SaveChangesAsync(TestContext.Current.CancellationToken)
+		);
 
 		StateOf(id).ShouldBe(PurchaseState.Activating);
 	}
@@ -109,7 +123,9 @@ public sealed class PurchaseSagaTests : IDisposable {
 
 	private async Task CheckOverduePayments() {
 		await using var scope = app.Services.CreateAsyncScope();
-		await scope.ServiceProvider.GetRequiredService<PaymentChecker>().CheckOverduePaymentsAsync(TestContext.Current.CancellationToken);
+		await scope.ServiceProvider
+			.GetRequiredService<PaymentChecker>()
+			.CheckOverduePaymentsAsync(TestContext.Current.CancellationToken);
 	}
 
 	public void Dispose() => app.Dispose();

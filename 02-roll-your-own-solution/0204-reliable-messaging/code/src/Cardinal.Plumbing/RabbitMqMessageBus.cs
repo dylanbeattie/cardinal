@@ -6,7 +6,10 @@ namespace Cardinal.Plumbing;
 
 public class RabbitMqMessageBus(RabbitMqConnection connection) : IMessageBus {
 	// With confirmations on, publishing doesn't finish until RabbitMQ says it has the message.
-	private static readonly CreateChannelOptions options = new(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true);
+	private static readonly CreateChannelOptions options = new(
+		publisherConfirmationsEnabled: true,
+		publisherConfirmationTrackingEnabled: true
+	);
 
 	public Task SendAsync<T>(T command, CancellationToken cancel = default) where T : ICommand
 		=> SendAsync(MessageEnvelope.For(command), cancel);
@@ -25,11 +28,26 @@ public class RabbitMqMessageBus(RabbitMqConnection connection) : IMessageBus {
 		var body = Encoding.UTF8.GetBytes(message.Body);
 		if (message.IsEvent) {
 			var exchange = await Topology.DeclareEventExchangeAsync(channel, message.Type, cancel);
-			await channel.BasicPublishAsync(exchange, routingKey: "", mandatory: false, properties, body, cancel);
+			await channel.BasicPublishAsync(
+				exchange,
+				routingKey: "",
+				mandatory: false,
+				properties,
+				body,
+				cancel
+			);
 		} else {
 			var queue = await Topology.DeclareCommandQueueAsync(channel, message.Type, cancel);
-			// RabbitMQ's default exchange, "", delivers to the queue with the same name as the routing key.
-			await channel.BasicPublishAsync(exchange: "", routingKey: queue, mandatory: false, properties, body, cancel);
+			// RabbitMQ's default exchange, "", delivers to the queue with the same name as the routing
+			// key.
+			await channel.BasicPublishAsync(
+				exchange: "",
+				routingKey: queue,
+				mandatory: false,
+				properties,
+				body,
+				cancel
+			);
 		}
 	}
 }

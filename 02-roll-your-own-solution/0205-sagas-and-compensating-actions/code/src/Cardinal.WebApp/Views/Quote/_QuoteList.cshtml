@@ -2,7 +2,8 @@
 
 @if (Model.StillWaitingFor > 0) {
 	<p>Waiting for @Model.StillWaitingFor of our @Model.InsurersAsked insurers.</p>
-	<progress max="@Model.InsurersAsked" value="@Model.Quotes.Count" aria-label="Getting your quotes"></progress>
+	<progress max="@Model.InsurersAsked" value="@Model.Quotes.Count"
+		aria-label="Getting your quotes"></progress>
 } else if (Model.Quotes.Any(quote => quote.AnnualPremium is not null)) {
 	<p>We've emailed these to @Model.QuoteRequest!.EmailAddress too.</p>
 } else {
@@ -20,7 +21,8 @@
 			</tr>
 		</thead>
 		<tbody>
-			@foreach (var quote in Model.Quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue)) {
+			@{ var quotes = Model.Quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue); }
+			@foreach (var quote in quotes) {
 				<tr>
 					<th scope="row">@quote.Insurer</th>
 					@if (quote.Status == QuoteStatus.Declined) {
@@ -32,7 +34,8 @@
 						<td>£@($"{quote.Excess:N2}")</td>
 						<td>
 							@if (quote.PolicyNumber is null) {
-								<form method="post" asp-controller="Purchase" asp-action="Buy" asp-route-id="@quote.Id">
+								<form method="post"
+									asp-controller="Purchase" asp-action="Buy" asp-route-id="@quote.Id">
 									<button type="submit">Buy This Policy</button>
 								</form>
 							} else {

@@ -4,7 +4,10 @@
 }
 
 <h1>Your quotes</h1>
-<p>For your @Model.YearOfManufacture @Model.Make @Model.Model, @Model.Registration. We've emailed these to @Model.EmailAddress too.</p>
+<p>
+	For your @Model.YearOfManufacture @Model.Make @Model.Model, @Model.Registration. We've emailed
+	these to @Model.EmailAddress too.
+</p>
 
 <table class="quotes">
 	<thead>
@@ -16,7 +19,8 @@
 		</tr>
 	</thead>
 	<tbody>
-		@foreach (var quote in Model.Quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue)) {
+		@{ var quotes = Model.Quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue); }
+		@foreach (var quote in quotes) {
 			<tr>
 				<th scope="row">@quote.Insurer</th>
 				@if (quote.AnnualPremium is null) {
@@ -26,7 +30,8 @@
 					<td>£@($"{quote.Excess:N2}")</td>
 					<td>
 						@if (quote.PolicyNumber is null) {
-							<form method="post" asp-controller="Payment" asp-action="Start" asp-route-id="@quote.Id">
+							<form method="post"
+								asp-controller="Payment" asp-action="Start" asp-route-id="@quote.Id">
 								<button type="submit">Buy This Policy</button>
 							</form>
 						} else {

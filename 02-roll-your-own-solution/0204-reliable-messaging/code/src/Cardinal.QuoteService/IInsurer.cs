@@ -9,5 +9,12 @@ public interface IInsurer {
 	Task<InsurerQuote> GetQuoteAsync(QuoteRequested request, CancellationToken cancel);
 }
 
-/// <summary>What every insurer's reply is turned into: a price, or a reason for saying no.</summary>
-public record InsurerQuote(string Reference, decimal? AnnualPremium, decimal? Excess, string? DeclineReason);
+/// <summary>
+/// What every insurer's reply is turned into: a price, or a reason for saying no.
+/// </summary>
+public record InsurerQuote(
+	string Reference,
+	decimal? AnnualPremium,
+	decimal? Excess,
+	string? DeclineReason
+);

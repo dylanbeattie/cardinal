@@ -4,8 +4,13 @@
 }
 
 <h1>Valuing your car</h1>
-<p>We're finding out what your @Model.Make @Model.Model is worth. This usually takes a moment, but it can take up to a minute. You don't need to do anything.</p>
-<progress id="vehicle-lookup" data-status-url="@Url.Action("Valuation", new { Model.Id })" aria-label="Valuing your car"></progress>
+<p>
+	We're finding out what your @Model.Make @Model.Model is worth. This usually takes a moment, but it
+	can take up to a minute. You don't need to do anything.
+</p>
+<progress id="vehicle-lookup"
+	data-status-url="@Url.Action("Valuation", new { Model.Id })"
+	aria-label="Valuing your car"></progress>
 <noscript>
 	<p><a asp-action="Value">Check again</a></p>
 </noscript>

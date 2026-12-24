@@ -23,20 +23,27 @@ public sealed class PurchaseControllerTests : IDisposable {
 		var body = JsonDocument.Parse(request.Body).RootElement;
 		body.GetProperty("amount").GetInt64().ShouldBe(20752);
 		body.GetProperty("reference").GetGuid().ShouldBe(purchase.Id);
-		body.GetProperty("successUrl").GetString().ShouldBe($"https://localhost/purchase/{purchase.Id}/return");
-		body.GetProperty("cancelUrl").GetString().ShouldBe($"https://localhost/purchase/{purchase.Id}/return");
+		body.GetProperty("successUrl")
+			.GetString()
+			.ShouldBe($"https://localhost/purchase/{purchase.Id}/return");
+		body.GetProperty("cancelUrl")
+			.GetString()
+			.ShouldBe($"https://localhost/purchase/{purchase.Id}/return");
 	}
 
 	[Fact]
 	public async Task A_declined_quote_cannot_be_bought()
-		=> (await Buy(app.SaveQuote("Aardvark", "AQ-1", quote => quote.AnnualPremium = null))).ShouldBeOfType<NotFoundResult>();
+		=> (await Buy(app.SaveQuote("Aardvark", "AQ-1", quote => quote.AnnualPremium = null)))
+			.ShouldBeOfType<NotFoundResult>();
 
 	[Fact]
 	public async Task Clicking_twice_goes_to_the_same_payment_page() {
 		var quote = app.SaveQuote("Aardvark", "AQ-1");
 
 		await Buy(quote);
-		(await Buy(quote)).ShouldBeOfType<RedirectResult>().Url.ShouldBe(FakeExternalServices.PAYMENT_PAGE);
+		(await Buy(quote))
+			.ShouldBeOfType<RedirectResult>().Url
+			.ShouldBe(FakeExternalServices.PAYMENT_PAGE);
 
 		app.External.Requests.ShouldHaveSingleItem();
 		ThePurchase().Attempt.ShouldBe(1);
@@ -49,7 +56,9 @@ public sealed class PurchaseControllerTests : IDisposable {
 	public async Task A_customer_who_has_paid_cant_pay_again(PurchaseState state) {
 		app.SavePurchase(state);
 
-		(await Buy(ThePurchase().QuoteId)).ShouldBeOfType<RedirectToActionResult>().ActionName.ShouldBe("Progress");
+		(await Buy(ThePurchase().QuoteId))
+			.ShouldBeOfType<RedirectToActionResult>().ActionName
+			.ShouldBe("Progress");
 
 		app.External.Requests.ShouldBeEmpty();
 	}
@@ -63,7 +72,8 @@ public sealed class PurchaseControllerTests : IDisposable {
 
 		(await Buy(quote)).ShouldBeOfType<RedirectResult>();
 
-		app.Query(db => db.Purchases.Select(purchase => purchase.Attempt).ToList()).ShouldBe([1, 2], ignoreOrder: true);
+		app.Query(db => db.Purchases.Select(purchase => purchase.Attempt).ToList())
+			.ShouldBe([1, 2], ignoreOrder: true);
 	}
 
 	[Fact]
@@ -73,7 +83,10 @@ public sealed class PurchaseControllerTests : IDisposable {
 		await Should.ThrowAsync<HttpRequestException>(() => Buy(quote));
 		ThePurchase().State.ShouldBe(PurchaseState.Starting);
 
-		app.External.Post(FakeExternalServices.PAYMENT_CREATE, """{ "id": "ps_1", "paymentUrl": "http://localhost:5241/pay/ps_1" }""");
+		app.External.Post(
+			FakeExternalServices.PAYMENT_CREATE,
+			"""{ "id": "ps_1", "paymentUrl": "http://localhost:5241/pay/ps_1" }"""
+		);
 		(await Buy(quote)).ShouldBeOfType<RedirectResult>();
 
 		ThePurchase().State.ShouldBe(PurchaseState.AwaitingPayment);
@@ -83,13 +96,16 @@ public sealed class PurchaseControllerTests : IDisposable {
 	public async Task Coming_back_from_the_payment_page_only_asks_a_question() {
 		var id = app.SavePurchase(PurchaseState.AwaitingPayment);
 
-		(await app.CreateController<PurchaseController>().Return(id)).ShouldBeOfType<RedirectToActionResult>().ActionName.ShouldBe("Progress");
+		(await app.CreateController<PurchaseController>().Return(id))
+			.ShouldBeOfType<RedirectToActionResult>().ActionName
+			.ShouldBe("Progress");
 
 		app.Bus.Messages.ShouldHaveSingleItem().ShouldBe(new CheckPayment(id, "ps_1"));
 		ThePurchase().State.ShouldBe(PurchaseState.AwaitingPayment);
 	}
 
-	private Task<IActionResult> Buy(Guid quoteId) => app.CreateController<PurchaseController>().Buy(quoteId);
+	private Task<IActionResult> Buy(Guid quoteId)
+		=> app.CreateController<PurchaseController>().Buy(quoteId);
 
 	private Purchase ThePurchase() => app.Query(db => db.Purchases.Single());
 

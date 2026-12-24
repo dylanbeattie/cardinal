@@ -10,9 +10,14 @@ public sealed class HomeControllerTests : IDisposable {
 
 	[Fact]
 	public void The_customer_doesnt_wait_for_the_lookup() {
-		app.External.GetSlowly(FakeExternalServices.VEHICLE, FakeExternalServices.VEHICLE_REPLY, TimeSpan.FromSeconds(4));
+		app.External.GetSlowly(
+			FakeExternalServices.VEHICLE,
+			FakeExternalServices.VEHICLE_REPLY,
+			TimeSpan.FromSeconds(4)
+		);
 
-		var result = app.CreateController<HomeController>().Index(new RegistrationForm { Registration = "AB12CDE" });
+		var result = app.CreateController<HomeController>()
+			.Index(new RegistrationForm { Registration = "AB12CDE" });
 
 		var redirect = result.ShouldBeOfType<RedirectToActionResult>();
 		redirect.ActionName.ShouldBe("Vehicle");

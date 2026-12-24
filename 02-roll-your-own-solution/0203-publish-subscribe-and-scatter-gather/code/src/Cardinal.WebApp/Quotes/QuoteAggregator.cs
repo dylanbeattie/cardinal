@@ -8,12 +8,26 @@ using Microsoft.EntityFrameworkCore;
 namespace Cardinal.WebApp.Quotes;
 
 /// <summary>Collects the insurers' answers, and decides when we've waited long enough.</summary>
-public class QuoteAggregator(CardinalDbContext db, IMailSender mail, IHubContext<QuotesHub> hub, IConfiguration configuration) {
-	public async Task AddAsync(Guid roundId, string insurer, Action<Quote> update, CancellationToken cancel) {
+public class QuoteAggregator(
+	CardinalDbContext db,
+	IMailSender mail,
+	IHubContext<QuotesHub> hub,
+	IConfiguration configuration
+) {
+	public async Task AddAsync(
+		Guid roundId,
+		string insurer,
+		Action<Quote> update,
+		CancellationToken cancel
+	) {
 		var round = await db.QuoteRounds.FindAsync([roundId], cancel);
 		if (round is null) return;
 
-		var quote = new Quote { QuoteRequestId = round.QuoteRequestId, QuoteRoundId = roundId, Insurer = insurer };
+		var quote = new Quote {
+			QuoteRequestId = round.QuoteRequestId,
+			QuoteRoundId = roundId,
+			Insurer = insurer
+		};
 		update(quote);
 		db.Quotes.Add(quote);
 		await db.SaveChangesAsync(cancel);
@@ -24,7 +38,9 @@ public class QuoteAggregator(CardinalDbContext db, IMailSender mail, IHubContext
 		await hub.Clients.Group(round.QuoteRequestId.ToString()).SendAsync("QuotesChanged", cancel);
 	}
 
-	/// <summary>Completes every round that's past its deadline, whether or not all the insurers have answered.</summary>
+	/// <summary>
+	/// Completes every round that's past its deadline, whether or not all the insurers have answered.
+	/// </summary>
 	public async Task CompleteOverdueRoundsAsync(CancellationToken cancel) {
 		var overdue = await db.QuoteRounds
 			.Where(round => round.CompletedAt == null && round.Deadline < DateTime.UtcNow)
@@ -37,14 +53,20 @@ public class QuoteAggregator(CardinalDbContext db, IMailSender mail, IHubContext
 	}
 
 	private async Task CompleteAsync(Guid roundId, CancellationToken cancel) {
-		// Two answers can arrive at the same moment, or one just as we reach the deadline. Only one of them changes this row.
+		// Two answers can arrive at the same moment, or one just as we reach the deadline. Only one of
+		// them changes this row.
 		var changed = await db.QuoteRounds
 			.Where(round => round.Id == roundId && round.CompletedAt == null)
 			.ExecuteUpdateAsync(round => round.SetProperty(r => r.CompletedAt, DateTime.UtcNow), cancel);
 		if (changed == 0) return;
 
-		var request = await db.QuoteRequests.AsNoTracking().SingleAsync(request => request.Rounds.Any(round => round.Id == roundId), cancel);
-		var quotes = await db.Quotes.AsNoTracking().Where(quote => quote.QuoteRoundId == roundId).ToListAsync(cancel);
+		var request = await db.QuoteRequests
+			.AsNoTracking()
+			.SingleAsync(request => request.Rounds.Any(round => round.Id == roundId), cancel);
+		var quotes = await db.Quotes
+			.AsNoTracking()
+			.Where(quote => quote.QuoteRoundId == roundId)
+			.ToListAsync(cancel);
 		mail.Send(request.EmailAddress!, "Your car insurance quotes", WriteEmail(request, quotes));
 	}
 
@@ -53,13 +75,17 @@ public class QuoteAggregator(CardinalDbContext db, IMailSender mail, IHubContext
 		body.AppendLine($"Dear {request.Title} {request.LastName},");
 		body.AppendLine();
 		if (quotes.All(quote => quote.AnnualPremium is null)) {
-			body.AppendLine($"We're sorry, but we couldn't get you a quote for your {request.Make} {request.Model}, {request.Registration}.");
+			body.AppendLine("We're sorry, but we couldn't get you a quote for your"
+				+ $" {request.Make} {request.Model}, {request.Registration}.");
 			body.AppendLine();
-			body.AppendLine($"To change your cover and try again, visit {configuration["PublicUrl"]}/quote/{request.Id}/cover");
+			body.AppendLine("To change your cover and try again,"
+				+ $" visit {configuration["PublicUrl"]}/quote/{request.Id}/cover");
 			return body.ToString();
 		}
 
-		body.AppendLine($"Here are your quotes to insure your {request.Make} {request.Model}, {request.Registration}:");
+		body.AppendLine(
+			$"Here are your quotes to insure your {request.Make} {request.Model}, {request.Registration}:"
+		);
 		body.AppendLine();
 		foreach (var quote in quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue)) {
 			body.AppendLine(quote.Status switch {
@@ -69,7 +95,8 @@ public class QuoteAggregator(CardinalDbContext db, IMailSender mail, IHubContext
 			});
 		}
 		body.AppendLine();
-		body.AppendLine($"To buy one of these policies, visit {configuration["PublicUrl"]}/quote/{request.Id}/quotes");
+		body.AppendLine("To buy one of these policies,"
+			+ $" visit {configuration["PublicUrl"]}/quote/{request.Id}/quotes");
 		return body.ToString();
 	}
 }

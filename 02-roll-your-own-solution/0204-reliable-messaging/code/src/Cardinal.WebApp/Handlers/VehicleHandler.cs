@@ -6,7 +6,9 @@ namespace Cardinal.WebApp.Handlers;
 
 /// <summary>Saves whatever the vehicle service found out about the customer's car.</summary>
 public class VehicleHandler(CardinalDbContext db)
-	: IMessageHandler<VehicleFound>, IMessageHandler<VehicleNotRecognised>, IMessageHandler<VehicleLookupFailed> {
+	: IMessageHandler<VehicleFound>,
+		IMessageHandler<VehicleNotRecognised>,
+		IMessageHandler<VehicleLookupFailed> {
 
 	public Task HandleAsync(VehicleFound vehicle, CancellationToken cancel)
 		=> UpdateAsync(vehicle.QuoteRequestId, request => {
@@ -23,10 +25,18 @@ public class VehicleHandler(CardinalDbContext db)
 		}, cancel);
 
 	public Task HandleAsync(VehicleNotRecognised message, CancellationToken cancel)
-		=> UpdateAsync(message.QuoteRequestId, request => request.VehicleStatus = VehicleStatus.NotRecognised, cancel);
+		=> UpdateAsync(
+			message.QuoteRequestId,
+			request => request.VehicleStatus = VehicleStatus.NotRecognised,
+			cancel
+		);
 
 	public Task HandleAsync(VehicleLookupFailed message, CancellationToken cancel)
-		=> UpdateAsync(message.QuoteRequestId, request => request.VehicleStatus = VehicleStatus.Unavailable, cancel);
+		=> UpdateAsync(
+			message.QuoteRequestId,
+			request => request.VehicleStatus = VehicleStatus.Unavailable,
+			cancel
+		);
 
 	private async Task UpdateAsync(Guid id, Action<QuoteRequest> update, CancellationToken cancel) {
 		var request = await db.QuoteRequests.FindAsync([id], cancel);

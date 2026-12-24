@@ -1,6 +1,7 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-// The simulated external services. Build their images first, with "docker compose build" in external-services/code.
+// The simulated external services. Build their images first, with "docker compose build" in
+// external-services/code.
 AddExternalService("vehicle-information", 5236);
 AddExternalService("vehicle-valuation", 5237);
 AddExternalService("aardvark", 5238);
@@ -14,7 +15,11 @@ builder.AddContainer("mailpit", "axllent/mailpit", "v1.35.1")
 
 var rabbitmq = builder.AddRabbitMQ("rabbitmq").WithManagementPlugin();
 
-builder.AddDotnetProject("webapp", "../Cardinal.WebApp", options => options.LaunchProfileName = "http")
+builder.AddDotnetProject(
+	"webapp",
+	"../Cardinal.WebApp",
+	options => options.LaunchProfileName = "http"
+)
 	.WithReference(rabbitmq)
 	.WaitFor(rabbitmq);
 

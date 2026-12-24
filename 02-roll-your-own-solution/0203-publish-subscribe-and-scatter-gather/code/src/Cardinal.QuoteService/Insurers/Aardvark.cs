@@ -7,15 +7,23 @@ namespace Cardinal.QuoteService.Insurers;
 
 /// <summary>JSON, basic authentication, and litres. Says no with a 422.</summary>
 public class Aardvark(IHttpClientFactory http, IConfiguration configuration) : IInsurer {
-	private record QuoteReply(string QuoteId, decimal? AnnualPremium, decimal? CompulsoryExcess, string? DeclineReason);
+	private record QuoteReply(
+		string QuoteId,
+		decimal? AnnualPremium,
+		decimal? CompulsoryExcess,
+		string? DeclineReason
+	);
 
 	public string Name => "Aardvark";
 
 	public async Task<InsurerQuote> GetQuoteAsync(QuoteRequested request, CancellationToken cancel) {
 		var credentials = $"{configuration["Aardvark:Username"]}:{configuration["Aardvark:Password"]}";
 		using var client = http.CreateClient();
-		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Aardvark:Url"]}/api/v1/quotes") {
-			Headers = { Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials))) },
+		var url = $"{configuration["Aardvark:Url"]}/api/v1/quotes";
+		using var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, url) {
+			Headers = {
+				Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials)))
+			},
 			Content = JsonContent.Create(new {
 				Driver = new {
 					request.Driver.Title,
@@ -60,7 +68,8 @@ public class Aardvark(IHttpClientFactory http, IConfiguration configuration) : I
 			})
 		}, cancel);
 		// 422 is how Aardvark says no. It's an answer, not an error.
-		if (response.StatusCode != HttpStatusCode.UnprocessableEntity) response.EnsureSuccessStatusCode();
+		var declined = response.StatusCode == HttpStatusCode.UnprocessableEntity;
+		if (!declined) response.EnsureSuccessStatusCode();
 		var reply = await response.Content.ReadFromJsonAsync<QuoteReply>(cancel);
 
 		return new(reply!.QuoteId, reply.AnnualPremium, reply.CompulsoryExcess, reply.DeclineReason);

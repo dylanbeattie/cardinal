@@ -30,6 +30,8 @@
 #   folder) and, if any lines are marked, data-line (the first marked line in the
 #   file), and data-lines (the file line number of each line shown, 0 for a gap).
 #   The script in _includes/footer_custom.html uses them to link to the file in VS Code.
+# - Showing a line longer than MAX_LINE_LENGTH is a build error, because the
+#   reader would have to scroll sideways to see the end of it.
 # - Any other file is included as-is, like include_relative.
 
 require "cgi"
@@ -63,6 +65,11 @@ module Handbook
       ".css" => "css",
       ".scss" => "scss",
     }.freeze
+
+    # The longest line that fits in a code block, with tabs as wide as they are on the page.
+    # The width of a tab is tab-size in _sass/custom/custom.scss.
+    MAX_LINE_LENGTH = 100
+    TAB_WIDTH = 2
 
     OPTIONS = %w[mark_lines exclude_lines lines].freeze
 
@@ -162,11 +169,21 @@ module Handbook
         raise ArgumentError, "{% example #{path} %}: mark_lines includes #{hidden.join(', ')}, which isn't shown"
       end
 
+      too_long = entries.grep(Integer).select { |number| width(source_lines[number - 1]) > MAX_LINE_LENGTH }
+      unless too_long.empty?
+        raise ArgumentError, "{% example #{path} %}: line #{too_long.join(', ')} is longer than #{MAX_LINE_LENGTH} characters"
+      end
+
       gap = GAP_MARKERS.fetch(language, "...")
       indent = common_indent(entries.grep(Integer).map { |number| source_lines[number - 1] })
       code = entries.map { |entry| entry == :gap ? gap : source_lines[entry - 1].delete_prefix(indent) }.join("\n")
       positions = entries.each_index.select { |i| marked.include?(entries[i]) }.map { |i| i + 1 }
       [code, positions, marked.first, entries.map { |entry| entry == :gap ? 0 : entry }]
+    end
+
+    # How many characters wide a line is on the page.
+    def width(line)
+      line.each_char.reduce(0) { |column, char| column + (char == "\t" ? TAB_WIDTH - (column % TAB_WIDTH) : 1) }
     end
 
     # The leading whitespace shared by every line that isn't blank: "" if any of them isn't indented.

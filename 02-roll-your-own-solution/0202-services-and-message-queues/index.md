@@ -60,12 +60,16 @@ docker compose build
 
 Then describe the system, in `AppHost.cs`:
 
-{% example code/src/Cardinal.AppHost/AppHost.cs exclude_lines="15-29" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs exclude_lines="16-34" %}
 
 And the web app, just before `builder.Build()`:
 
 ```csharp
-builder.AddDotnetProject("webapp", "../Cardinal.WebApp", options => options.LaunchProfileName = "http");
+builder.AddDotnetProject(
+	"webapp",
+	"../Cardinal.WebApp",
+	options => options.LaunchProfileName = "http"
+);
 ```
 
 Three things to notice:
@@ -94,7 +98,7 @@ In 0201 we used a database file to show what a restart does. We'll keep it. In `
 
 In `Program.cs`, delete the two lines that held a connection open, and their comment. They kept the in-memory database alive, and a file doesn't need that. Delete `using Microsoft.Data.Sqlite;` too. Here's what's left:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="26-30" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="30-34" %}
 
 And keep the database out of Git, in the web app's `.gitignore`:
 
@@ -117,7 +121,7 @@ dotnet add src/Cardinal.AppHost package Aspire.Hosting.RabbitMQ
 
 In `AppHost.cs`, add RabbitMQ, and tell the web app about it:
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="15-19" mark_lines="15, 18-19" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="16-24" mark_lines="16, 23-24" %}
 
 `WithReference` gives the web app a connection string called `rabbitmq`, with the address and password that Aspire chose. `WaitFor` doesn't start the web app until RabbitMQ is ready.
 
@@ -268,7 +272,7 @@ What happens to a message that we can never handle, because there's a bug in our
 
 Add a method to `PlumbingExtensions` that connects a message to its handler:
 
-{% example code/src/Cardinal.Plumbing/PlumbingExtensions.cs lines="11-16" %}
+{% example code/src/Cardinal.Plumbing/PlumbingExtensions.cs lines="11-18" %}
 
 ## Step 7: The Vehicle Service
 
@@ -309,7 +313,7 @@ Its settings come from the web app's `appsettings.json`:
 
 And tell Aspire to run it, in `AppHost.cs`:
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="21-24" exclude_lines="22" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="26-29" exclude_lines="27" %}
 
 ## Step 8: Connect the Web App
 
@@ -325,7 +329,7 @@ dotnet add src/Cardinal.WebApp reference src/Cardinal.Messages src/Cardinal.Plum
 
 It looks almost the same, but `SendAsync` doesn't finish until RabbitMQ has the message. The Try Again button in `QuoteController` does it too:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="7-8, 18-19, 53-64" mark_lines="7-8, 19, 55, 60-61" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="7-8, 18-24, 58-69" mark_lines="7-8, 23, 60, 65-66" %}
 
 Delete `using System.Threading.Channels;` and `using Cardinal.WebApp.Background;` from both.
 
@@ -337,7 +341,7 @@ One class handles all three events, because all three do the same thing: find th
 
 In `Program.cs`, replace the channel and the worker with these:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="1-2, 5, 13-16" mark_lines="1-2, 5, 13-16" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="1-2, 5, 15-18" mark_lines="1-2, 5, 15-18" %}
 
 Then delete:
 
@@ -392,7 +396,7 @@ Delete `Worker.cs`, and add the handler. The request it sends comes from `QuoteC
 
 {% example code/src/Cardinal.ValuationService/appsettings.json %}
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="26-28" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="31-33" %}
 
 We haven't changed the vehicle service. It published an event before, and it publishes the same event now. It has no idea that somebody else is listening. That's what events are for.
 
@@ -402,7 +406,7 @@ The web app needs to know how far we've got, just as it does for the car:
 
 {% example code/src/Cardinal.WebApp/Data/ValuationStatus.cs %}
 
-{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="41-44" mark_lines="41" %}
+{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="43-46" mark_lines="43" %}
 
 Another handler saves the result:
 
@@ -410,7 +414,7 @@ Another handler saves the result:
 
 Register it in `Program.cs`:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="17-18" mark_lines="17-18" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="19-20" mark_lines="19-20" %}
 
 {: .note }
 
@@ -422,15 +426,15 @@ If the customer gets to the value page first, they need something to look at. It
 
 If we never get a value, they can still carry on. They probably have a good idea what their car's worth:
 
-{% example code/src/Cardinal.WebApp/Views/Quote/Value.cshtml lines="7-12" mark_lines="8-12" %}
+{% example code/src/Cardinal.WebApp/Views/Quote/Value.cshtml lines="7-18" mark_lines="8-18" %}
 
 In `QuoteController`, add an action for the script, and choose the right view:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="45-51, 82-87" mark_lines="45-51, 85" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="50-56, 88-97" mark_lines="50-56, 91-92" %}
 
 And now the `Vehicle` action only has to save an email address:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="67-79" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="72-85" %}
 
 Delete `ValuationReply` from `ExternalServiceReplies.cs`, and the `VehicleValuation` settings from the web app's `appsettings.json`. There's a new column, so delete `cardinal.db` too.
 
@@ -440,7 +444,7 @@ Try it. By the time we've typed an email address, the value is there. Then make 
 
 One copy of the vehicle service does ten lookups at a time. If that isn't enough, run some more:
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="21-24" mark_lines="22" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="26-29" mark_lines="27" %}
 
 That's all. The three copies share the `LookUpVehicle` queue, and RabbitMQ gives each message to one of them. These are called **competing consumers**. Look up a few cars, and watch the three logs in the Aspire dashboard.
 
@@ -502,15 +506,15 @@ There's more than one project to test now, so `Cardinal.WebApp.Tests` has become
 
 `CardinalApp` puts it in place of the real one, and removes the consumers. When a test needs a message to arrive, it gives one to the handler:
 
-{% example code/tests/Cardinal.Tests/CardinalApp.cs lines="69-73" %}
+{% example code/tests/Cardinal.Tests/CardinalApp.cs lines="80-86" %}
 
 So nothing happens in the background, and no test has to wait to see whether something has finished:
 
-{% example code/tests/Cardinal.Tests/Http/JourneyTests.cs lines="78-84" %}
+{% example code/tests/Cardinal.Tests/Http/JourneyTests.cs lines="96-102" %}
 
 **The services' tests** give a handler one message, and check what it sends in reply:
 
-{% example code/tests/Cardinal.Tests/Services/LookUpVehicleHandlerTests.cs lines="34-40" %}
+{% example code/tests/Cardinal.Tests/Services/LookUpVehicleHandlerTests.cs lines="57-63" %}
 
 **The plumbing's tests use a real RabbitMQ**, because a fake one would only tell us whether RabbitMQ works the way we think it does. [Testcontainers](https://dotnet.testcontainers.org/) starts one, and removes it afterwards:
 

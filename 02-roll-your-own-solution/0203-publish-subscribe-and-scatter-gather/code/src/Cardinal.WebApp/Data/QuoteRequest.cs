@@ -3,7 +3,9 @@ using Cardinal.Messages;
 
 namespace Cardinal.WebApp.Data;
 
-/// <summary>Everything the customer tells us. Each page of the journey fills in a few more properties.</summary>
+/// <summary>
+/// Everything the customer tells us. Each page of the journey fills in a few more properties.
+/// </summary>
 public class QuoteRequest {
 	public Guid Id { get; set; }
 

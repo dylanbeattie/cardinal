@@ -24,7 +24,9 @@
 	<span asp-validation-for="NoClaimsYears"></span>
 
 	<label asp-for="StartDate"></label>
-	<input asp-for="StartDate" min="@today.ToString("yyyy-MM-dd")" max="@today.AddDays(60).ToString("yyyy-MM-dd")" />
+	<input asp-for="StartDate"
+		min="@today.ToString("yyyy-MM-dd")"
+		max="@today.AddDays(60).ToString("yyyy-MM-dd")" />
 	<span asp-validation-for="StartDate"></span>
 
 	<button type="submit">Get My Quotes</button>

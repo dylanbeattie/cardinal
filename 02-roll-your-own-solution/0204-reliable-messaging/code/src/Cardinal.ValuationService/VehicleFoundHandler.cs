@@ -4,13 +4,22 @@ using Cardinal.Plumbing;
 
 namespace Cardinal.ValuationService;
 
-public class VehicleFoundHandler(IMessageBus bus, Retry retry, IHttpClientFactory http, IConfiguration configuration) : IMessageHandler<VehicleFound> {
+public class VehicleFoundHandler(
+	IMessageBus bus,
+	Retry retry,
+	IHttpClientFactory http,
+	IConfiguration configuration
+) : IMessageHandler<VehicleFound> {
 	private record ValuationReply(int EstimatedValue);
 
 	public async Task HandleAsync(VehicleFound vehicle, CancellationToken stopping) {
 		int value;
 		try {
-			value = await retry.RunAsync($"value {vehicle.Registration}", cancel => GetValueAsync(vehicle, cancel), stopping);
+			value = await retry.RunAsync(
+				$"value {vehicle.Registration}",
+				cancel => GetValueAsync(vehicle, cancel),
+				stopping
+			);
 		} catch (Exception) when (!stopping.IsCancellationRequested) {
 			await bus.PublishAsync(new VehicleValuationFailed(vehicle.QuoteRequestId), stopping);
 			return;
@@ -20,7 +29,8 @@ public class VehicleFoundHandler(IMessageBus bus, Retry retry, IHttpClientFactor
 
 	private async Task<int> GetValueAsync(VehicleFound vehicle, CancellationToken cancel) {
 		using var client = http.CreateClient();
-		using var response = await client.PostAsJsonAsync($"{configuration["VehicleValuation:Url"]}/v1/valuations", new {
+		var url = $"{configuration["VehicleValuation:Url"]}/v1/valuations";
+		using var response = await client.PostAsJsonAsync(url, new {
 			vehicle.Registration,
 			vehicle.Make,
 			vehicle.Model,

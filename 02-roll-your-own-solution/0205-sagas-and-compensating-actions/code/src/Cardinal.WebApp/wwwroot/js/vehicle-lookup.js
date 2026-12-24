@@ -1,5 +1,6 @@
-// Asks the server once a second whether we've found the customer's car. When there's an answer, reloads
-// the page to show it. If a check fails, we just try again: the lookup carries on without us.
+// Asks the server once a second whether we've found the customer's car. When there's an answer,
+// reloads the page to show it. If a check fails, we just try again: the lookup carries on without
+// us.
 const progress = document.getElementById("vehicle-lookup");
 
 const check = async () => {

@@ -15,8 +15,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Cardinal.WebApp.Controllers;
 
 [Route("quote/{id:guid}/[action]")]
-public class QuoteController(CardinalDbContext db, IHttpClientFactory http, IConfiguration configuration, IMailSender mail,
-	IMessageBus bus) : Controller {
+public class QuoteController(
+	CardinalDbContext db,
+	IHttpClientFactory http,
+	IConfiguration configuration,
+	IMailSender mail,
+	IMessageBus bus
+) : Controller {
 
 	private static readonly JsonSerializerOptions snakeCase = new(JsonSerializerDefaults.Web) {
 		PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
@@ -67,7 +72,8 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 	public IActionResult Vehicle(Guid id, VehicleForm form) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		if (request.VehicleStatus != VehicleStatus.Found) return RedirectToAction(nameof(Vehicle), new { id });
+		var found = request.VehicleStatus == VehicleStatus.Found;
+		if (!found) return RedirectToAction(nameof(Vehicle), new { id });
 		if (!ModelState.IsValid) {
 			form.Vehicle = request;
 			return View(form);
@@ -82,8 +88,12 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 	public IActionResult Value(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		if (request.ValuationStatus == ValuationStatus.LookingUp) return View("ValueLookingUp", request);
-		return View(new ValueForm { Value = request.Value ?? request.EstimatedValue, Vehicle = request });
+		var lookingUp = request.ValuationStatus == ValuationStatus.LookingUp;
+		if (lookingUp) return View("ValueLookingUp", request);
+		return View(new ValueForm {
+			Value = request.Value ?? request.EstimatedValue,
+			Vehicle = request
+		});
 	}
 
 	[HttpPost]
@@ -120,8 +130,14 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 		if (request is null) return NotFound();
 
 		var today = DateOnly.FromDateTime(DateTime.Today);
-		if (form.DateOfBirth > today.AddYears(-16)) ModelState.AddModelError(nameof(form.DateOfBirth), "You must be at least 16 years old.");
-		if (form.DateOfBirth < today.AddYears(-120)) ModelState.AddModelError(nameof(form.DateOfBirth), "Check your date of birth.");
+		if (form.DateOfBirth > today.AddYears(-16)) ModelState.AddModelError(
+			nameof(form.DateOfBirth),
+			"You must be at least 16 years old."
+		);
+		if (form.DateOfBirth < today.AddYears(-120)) ModelState.AddModelError(
+			nameof(form.DateOfBirth),
+			"Check your date of birth."
+		);
 		if (!ModelState.IsValid) return View(form);
 
 		request.Title = form.Title;
@@ -152,7 +168,10 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 
 		var today = DateOnly.FromDateTime(DateTime.Today);
 		if (form.StartDate < today || form.StartDate > today.AddDays(60)) {
-			ModelState.AddModelError(nameof(form.StartDate), "Your cover must start in the next 60 days.");
+			ModelState.AddModelError(
+				nameof(form.StartDate),
+				"Your cover must start in the next 60 days."
+			);
 		}
 		if (!ModelState.IsValid) return View(form);
 
@@ -173,7 +192,9 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 		var body = new StringBuilder();
 		body.AppendLine($"Dear {request.Title} {request.LastName},");
 		body.AppendLine();
-		body.AppendLine($"Here are your quotes to insure your {request.Make} {request.Model}, {request.Registration}:");
+		body.AppendLine(
+			$"Here are your quotes to insure your {request.Make} {request.Model}, {request.Registration}:"
+		);
 		body.AppendLine();
 		foreach (var quote in quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue)) {
 			body.AppendLine(quote.AnnualPremium is null
@@ -181,7 +202,8 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 				: $"* {quote.Insurer}: £{quote.AnnualPremium:N2} a year");
 		}
 		body.AppendLine();
-		body.AppendLine($"To buy one of these policies, visit {Url.Action(nameof(Quotes), "Quote", new { id }, Request.Scheme)}");
+		var link = Url.Action(nameof(Quotes), "Quote", new { id }, Request.Scheme);
+		body.AppendLine($"To buy one of these policies, visit {link}");
 		mail.Send(request.EmailAddress!, "Your car insurance quotes", body.ToString());
 
 		return RedirectToAction(nameof(Quotes), new { id });
@@ -189,7 +211,9 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 
 	[HttpGet]
 	public IActionResult Quotes(Guid id) {
-		var request = db.QuoteRequests.Include(request => request.Quotes).SingleOrDefault(request => request.Id == id);
+		var request = db.QuoteRequests
+			.Include(request => request.Quotes)
+			.SingleOrDefault(request => request.Id == id);
 		if (request is null) return NotFound();
 		return View(request);
 	}
@@ -197,8 +221,11 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 	private Quote GetAardvarkQuote(QuoteRequest request) {
 		var credentials = $"{configuration["Aardvark:Username"]}:{configuration["Aardvark:Password"]}";
 		using var client = http.CreateClient();
-		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Aardvark:Url"]}/api/v1/quotes") {
-			Headers = { Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials))) },
+		var url = $"{configuration["Aardvark:Url"]}/api/v1/quotes";
+		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, url) {
+			Headers = {
+				Authorization = new("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials)))
+			},
 			Content = JsonContent.Create(new {
 				Driver = new {
 					request.Title,
@@ -243,8 +270,12 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 			})
 		});
 		// 422 is how Aardvark says no. It's an answer, not an error.
-		if (response.StatusCode != HttpStatusCode.UnprocessableEntity) response.EnsureSuccessStatusCode();
-		var reply = JsonSerializer.Deserialize<AardvarkQuoteReply>(response.Content.ReadAsStream(), JsonSerializerOptions.Web)!;
+		var declined = response.StatusCode == HttpStatusCode.UnprocessableEntity;
+		if (!declined) response.EnsureSuccessStatusCode();
+		var reply = JsonSerializer.Deserialize<AardvarkQuoteReply>(
+			response.Content.ReadAsStream(),
+			JsonSerializerOptions.Web
+		)!;
 
 		return new() {
 			QuoteRequestId = request.Id,
@@ -263,7 +294,10 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 				new XElement("Title", request.Title),
 				new XElement("Forename", request.FirstName),
 				new XElement("Surname", request.LastName),
-				new XElement("DateOfBirth", request.DateOfBirth!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)),
+				new XElement(
+					"DateOfBirth",
+					request.DateOfBirth!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+				),
 				new XElement("LicenceCode", request.LicenceType switch {
 					LicenceType.FullUk => "F",
 					LicenceType.FullUkAutomatic => "A",
@@ -296,29 +330,38 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 					CoverType.ThirdPartyFireAndTheft => "TPFT",
 					_ => "TPO"
 				}),
-				new XAttribute("StartDate", request.StartDate!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
+				new XAttribute(
+					"StartDate",
+					request.StartDate!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+				)
 			)
 		);
 
 		using var client = http.CreateClient();
-		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Bullfrog:Url"]}/quotes") {
+		var url = $"{configuration["Bullfrog:Url"]}/quotes";
+		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, url) {
 			Headers = { Authorization = authorization },
 			Content = new StringContent(xml.ToString(), Encoding.UTF8, "application/xml")
 		});
 		response.EnsureSuccessStatusCode();
 		var reply = XDocument.Load(response.Content.ReadAsStream()).Root!;
 		// Bullfrog's errors come back as 200 OK.
-		if (reply.Attribute("Status")?.Value == "ERROR") throw new InvalidOperationException($"Bullfrog: {reply.Element("Error")?.Value}");
+		if (reply.Attribute("Status")?.Value == "ERROR") throw new InvalidOperationException(
+			$"Bullfrog: {reply.Element("Error")?.Value}"
+		);
 		var reference = reply.Element("Reference")!.Value;
 
 		// Bullfrog takes a few seconds to work out a price, so keep asking until it's ready.
 		while (true) {
-			using var poll = client.Send(new HttpRequestMessage(HttpMethod.Get, $"{configuration["Bullfrog:Url"]}/quotes/{reference}") {
+			var pollUrl = $"{configuration["Bullfrog:Url"]}/quotes/{reference}";
+			using var poll = client.Send(new HttpRequestMessage(HttpMethod.Get, pollUrl) {
 				Headers = { Authorization = authorization }
 			});
 			poll.EnsureSuccessStatusCode();
 			reply = XDocument.Load(poll.Content.ReadAsStream()).Root!;
-			if (reply.Attribute("Status")?.Value == "ERROR") throw new InvalidOperationException($"Bullfrog: {reply.Element("Error")?.Value}");
+			if (reply.Attribute("Status")?.Value == "ERROR") throw new InvalidOperationException(
+				$"Bullfrog: {reply.Element("Error")?.Value}"
+			);
 			if (reply.Attribute("Status")?.Value != "PENDING") break;
 			Thread.Sleep(TimeSpan.FromSeconds(1));
 		}
@@ -335,7 +378,8 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 
 	private Quote GetCapybaraQuote(QuoteRequest request) {
 		using var client = http.CreateClient();
-		using var tokenResponse = client.Send(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Capybara:Url"]}/oauth/token") {
+		var tokenUrl = $"{configuration["Capybara:Url"]}/oauth/token";
+		using var tokenResponse = client.Send(new HttpRequestMessage(HttpMethod.Post, tokenUrl) {
 			Content = new FormUrlEncodedContent([
 				new("grant_type", "client_credentials"),
 				new("client_id", configuration["Capybara:ClientId"]),
@@ -343,9 +387,13 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 			])
 		});
 		tokenResponse.EnsureSuccessStatusCode();
-		var token = JsonSerializer.Deserialize<CapybaraTokenReply>(tokenResponse.Content.ReadAsStream(), snakeCase)!;
+		var token = JsonSerializer.Deserialize<CapybaraTokenReply>(
+			tokenResponse.Content.ReadAsStream(),
+			snakeCase
+		)!;
 
-		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, $"{configuration["Capybara:Url"]}/v2/quotations") {
+		var url = $"{configuration["Capybara:Url"]}/v2/quotations";
+		using var response = client.Send(new HttpRequestMessage(HttpMethod.Post, url) {
 			Headers = { Authorization = new("Bearer", token.AccessToken) },
 			Content = JsonContent.Create(new {
 				Policyholder = new {
@@ -390,7 +438,10 @@ public class QuoteController(CardinalDbContext db, IHttpClientFactory http, ICon
 			}, options: snakeCase)
 		});
 		response.EnsureSuccessStatusCode();
-		var quotation = JsonSerializer.Deserialize<CapybaraReply<CapybaraQuotation>>(response.Content.ReadAsStream(), snakeCase)!.Data;
+		var quotation = JsonSerializer.Deserialize<CapybaraReply<CapybaraQuotation>>(
+			response.Content.ReadAsStream(),
+			snakeCase
+		)!.Data;
 
 		return new() {
 			QuoteRequestId = request.Id,
