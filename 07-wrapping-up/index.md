@@ -2,6 +2,7 @@
 title: "Chapter 7: Wrapping Up"
 nav_order: 7
 has_children: true
+body_class: draft
 ---
 
 # Chapter 7: Wrapping Up

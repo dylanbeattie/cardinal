@@ -4,6 +4,7 @@ summary: "We ask every insurer for a quote at the same time, gather the answers,
 nav_order: 203
 parent: "Chapter 2: Roll Your Own"
 has_children: true
+body_class: draft
 ---
 
 # 0203: Publish/Subscribe and Scatter-Gather

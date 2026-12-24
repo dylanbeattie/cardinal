@@ -4,6 +4,7 @@ summary: "Four ways to build the same system, compared: the code, and everything
 nav_order: 701
 parent: "Chapter 7: Wrapping Up"
 has_children: true
+body_class: draft
 ---
 
 # 0701: Choosing an Approach

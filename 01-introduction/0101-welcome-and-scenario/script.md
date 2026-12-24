@@ -3,6 +3,7 @@ title: Video Script
 parent: "0101: Welcome and Scenario"
 grand_parent: "Chapter 1: Introduction"
 nav_order: 1
+body_class: draft
 ---
 
 # Video Script

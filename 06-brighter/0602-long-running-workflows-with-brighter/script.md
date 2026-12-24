@@ -3,6 +3,7 @@ title: Video Script
 parent: "0602: Long-Running Workflows with Brighter"
 grand_parent: "Chapter 6: Brighter"
 nav_order: 1
+body_class: draft
 ---
 
 # Video Script

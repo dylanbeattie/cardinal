@@ -4,6 +4,7 @@ summary: "The payment workflow with Brighter, and what it gives us (or doesn't) 
 nav_order: 602
 parent: "Chapter 6: Brighter"
 has_children: true
+body_class: draft
 ---
 
 # 0602: Long-Running Workflows with Brighter

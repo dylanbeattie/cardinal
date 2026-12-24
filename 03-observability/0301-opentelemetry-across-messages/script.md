@@ -3,6 +3,7 @@ title: Video Script
 parent: "0301: OpenTelemetry Across Messages"
 grand_parent: "Chapter 3: Observability"
 nav_order: 1
+body_class: draft
 ---
 
 # Video Script

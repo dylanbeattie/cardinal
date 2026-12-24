@@ -3,6 +3,7 @@ title: Video Script
 parent: "0502: MassTransit State Machines"
 grand_parent: "Chapter 5: MassTransit"
 nav_order: 1
+body_class: draft
 ---
 
 # Video Script

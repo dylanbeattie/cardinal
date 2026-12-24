@@ -2,6 +2,7 @@
 title: "Chapter 5: MassTransit"
 nav_order: 5
 has_children: true
+body_class: draft
 ---
 
 # Chapter 5: MassTransit

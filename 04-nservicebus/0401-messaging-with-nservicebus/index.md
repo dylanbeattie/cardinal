@@ -4,6 +4,7 @@ summary: "We rebuild Chapter 2's messaging with NServiceBus, and see how much ha
 nav_order: 401
 parent: "Chapter 4: NServiceBus"
 has_children: true
+body_class: draft
 ---
 
 # 0401: Messaging with NServiceBus

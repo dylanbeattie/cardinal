@@ -3,6 +3,7 @@ title: Video Script
 parent: "0701: Choosing an Approach"
 grand_parent: "Chapter 7: Wrapping Up"
 nav_order: 1
+body_class: draft
 ---
 
 # Video Script

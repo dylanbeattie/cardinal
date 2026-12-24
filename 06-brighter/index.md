@@ -2,6 +2,7 @@
 title: "Chapter 6: Brighter"
 nav_order: 6
 has_children: true
+body_class: draft
 ---
 
 # Chapter 6: Brighter

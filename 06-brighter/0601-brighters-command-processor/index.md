@@ -4,6 +4,7 @@ summary: "We rebuild Chapter 2's messaging with Brighter, which starts from comm
 nav_order: 601
 parent: "Chapter 6: Brighter"
 has_children: true
+body_class: draft
 ---
 
 # 0601: Brighter's Command Processor

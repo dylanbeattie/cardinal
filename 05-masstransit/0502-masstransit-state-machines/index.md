@@ -4,6 +4,7 @@ summary: "The payment workflow as a MassTransit state machine, and compensation 
 nav_order: 502
 parent: "Chapter 5: MassTransit"
 has_children: true
+body_class: draft
 ---
 
 # 0502: MassTransit State Machines

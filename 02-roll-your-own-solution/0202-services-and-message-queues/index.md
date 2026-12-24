@@ -4,6 +4,7 @@ summary: "We split Cardinal into services, run them with Aspire, and connect the
 nav_order: 202
 parent: "Chapter 2: Roll Your Own"
 has_children: true
+body_class: draft
 ---
 
 # 0202: Services and Message Queues

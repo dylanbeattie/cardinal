@@ -4,6 +4,7 @@ summary: "We rebuild Chapter 2's messaging with MassTransit."
 nav_order: 501
 parent: "Chapter 5: MassTransit"
 has_children: true
+body_class: draft
 ---
 
 # 0501: Messaging with MassTransit

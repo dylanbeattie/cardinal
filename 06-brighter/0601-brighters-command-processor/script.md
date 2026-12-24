@@ -3,6 +3,7 @@ title: Video Script
 parent: "0601: Brighter's Command Processor"
 grand_parent: "Chapter 6: Brighter"
 nav_order: 1
+body_class: draft
 ---
 
 # Video Script

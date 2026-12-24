@@ -4,6 +4,7 @@ summary: "The payment workflow as an NServiceBus saga, plus the tools for runnin
 nav_order: 402
 parent: "Chapter 4: NServiceBus"
 has_children: true
+body_class: draft
 ---
 
 # 0402: NServiceBus Sagas and Operations

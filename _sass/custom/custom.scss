@@ -121,3 +121,21 @@ html.mermaid-open {
     border: 0;
     // border-radius: 4px;
 }
+div.draft {
+	display: none;
+	body.draft & {
+		display: block;
+		border: 2px solid #f00;
+		background: #f006;
+		color: #fff;
+		text-align: center;
+		padding: 1em;
+		margin-block: 1em;
+		font-weight: bold;
+	}
+}
+
+body.draft main {
+	background-image: url(/images/draft-stamp.svg);
+
+}

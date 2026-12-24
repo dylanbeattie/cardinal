@@ -3,6 +3,7 @@ title: Video Script
 parent: "0205: Sagas and Compensating Actions"
 grand_parent: "Chapter 2: Roll Your Own"
 nav_order: 1
+body_class: draft
 ---
 
 # Video Script

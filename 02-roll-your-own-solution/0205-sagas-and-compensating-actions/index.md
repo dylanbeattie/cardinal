@@ -4,6 +4,7 @@ summary: "We build the payment workflow as a long-running process, including wha
 nav_order: 205
 parent: "Chapter 2: Roll Your Own"
 has_children: true
+body_class: draft
 ---
 
 # 0205: Sagas and Compensating Actions

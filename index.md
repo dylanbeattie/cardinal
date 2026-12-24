@@ -2,6 +2,7 @@
 title: Home
 layout: home
 nav_order: 0
+body_class: draft
 ---
 
 # Cardinal: A Distributed Systems Tutorial Series

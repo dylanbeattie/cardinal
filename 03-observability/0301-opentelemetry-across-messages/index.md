@@ -4,6 +4,7 @@ summary: "We trace a quote request from the browser, through RabbitMQ, to every 
 nav_order: 301
 parent: "Chapter 3: Observability"
 has_children: true
+body_class: draft
 ---
 
 # 0301: OpenTelemetry Across Messages

@@ -2,6 +2,7 @@
 title: "Chapter 3: Observability"
 nav_order: 3
 has_children: true
+body_class: draft
 ---
 
 # Chapter 3: Observability

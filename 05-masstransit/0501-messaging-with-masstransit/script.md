@@ -3,6 +3,7 @@ title: Video Script
 parent: "0501: Messaging with MassTransit"
 grand_parent: "Chapter 5: MassTransit"
 nav_order: 1
+body_class: draft
 ---
 
 # Video Script

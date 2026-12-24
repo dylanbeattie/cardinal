@@ -4,6 +4,7 @@ summary: "Messages get lost, duplicated and stuck. We fix each of these by hand,
 nav_order: 204
 parent: "Chapter 2: Roll Your Own"
 has_children: true
+body_class: draft
 ---
 
 # 0204: Reliable Messaging

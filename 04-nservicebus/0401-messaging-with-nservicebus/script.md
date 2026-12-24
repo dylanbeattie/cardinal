@@ -3,6 +3,7 @@ title: Video Script
 parent: "0401: Messaging with NServiceBus"
 grand_parent: "Chapter 4: NServiceBus"
 nav_order: 1
+body_class: draft
 ---
 
 # Video Script
