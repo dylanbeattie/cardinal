@@ -50,13 +50,13 @@ public class QuoteController(
 	public async Task<IActionResult> Lookup(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		if (request.VehicleLookupStatus == VehicleLookupStatus.Failed) {
-			request.VehicleLookupStatus = VehicleLookupStatus.Pending;
-			await bus.Send(new LookUpVehicle(id, request.Registration));
-			var seconds = configuration.GetValue("Vehicles:DeadlineSeconds", 15);
-			await bus.Send(new StopWaitingForVehicle(id), Deadline.In(seconds));
-			await db.SaveChangesAsync();
-		}
+		if (request.VehicleLookupStatus != VehicleLookupStatus.Failed)
+			return RedirectToAction(nameof(Vehicle), new { id });
+		request.VehicleLookupStatus = VehicleLookupStatus.Pending;
+		await bus.Send(new LookUpVehicle(id, request.Registration));
+		var seconds = configuration.GetValue("Vehicles:DeadlineSeconds", 15);
+		await bus.Send(new StopWaitingForVehicle(id), Deadline.In(seconds));
+		await db.SaveChangesAsync();
 		return RedirectToAction(nameof(Vehicle), new { id });
 	}
 

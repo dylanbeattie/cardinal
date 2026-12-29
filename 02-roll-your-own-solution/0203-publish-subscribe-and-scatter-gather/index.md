@@ -166,7 +166,7 @@ Delete everything that used to follow it: the calls to the insurers, and the ema
 
 {% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="10-16" mark_lines="11-15" %}
 
-That's about 230 lines gone. In `ExternalServiceReplies.cs`, delete the four records that only quotes used: `AardvarkQuoteReply`, `CapybaraQuotation`, `CapybaraMoney` and `CapybaraDecline`.
+That's about 230 lines gone. In the `Models` folder, delete the four records that only quotes used: `AardvarkQuoteReply`, `CapybaraQuotation`, `CapybaraMoney` and `CapybaraDecline`.
 
 ### Show What We've Got
 

@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Channels;
 using System.Xml.Linq;
 using Cardinal.WebApp.Background;
 using Cardinal.WebApp.Data;
@@ -20,7 +19,7 @@ public class QuoteController(
 	IHttpClientFactory http,
 	IConfiguration configuration,
 	IMailSender mail,
-	Channel<VehicleLookupRequest> lookups
+	VehicleLookupQueue lookups
 ) : Controller {
 
 	private static readonly JsonSerializerOptions snakeCase = new(JsonSerializerDefaults.Web) {
@@ -52,11 +51,11 @@ public class QuoteController(
 	public IActionResult Lookup(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		if (request.VehicleLookupStatus == VehicleLookupStatus.Failed) {
-			request.VehicleLookupStatus = VehicleLookupStatus.Pending;
-			db.SaveChanges();
-			lookups.Writer.TryWrite(new(id));
-		}
+		if (request.VehicleLookupStatus != VehicleLookupStatus.Failed)
+			return RedirectToAction(nameof(Vehicle), new { id });
+		request.VehicleLookupStatus = VehicleLookupStatus.Pending;
+		db.SaveChanges();
+		lookups.Enqueue(new(id));
 		return RedirectToAction(nameof(Vehicle), new { id });
 	}
 

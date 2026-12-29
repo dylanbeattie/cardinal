@@ -267,7 +267,7 @@ There's a lot here, so take it from the top.
 
 **`ExecuteAsync`** opens a channel, declares the queue, and starts consuming. It looks for `IEvent` to decide which kind of queue it needs. A subscriber's queue is named after the application, so the web app's is `Cardinal.WebApp.VehicleFound`.
 
-**Prefetch** is how many messages RabbitMQ will give us before we've finished any. Without a limit, it would give one program the whole queue. Ten at once is the same limit we chose in 0201, for the same reason.
+**Prefetch** is how many messages RabbitMQ will give us before we've finished any. Without a limit, it would give one program the whole queue. Ten is a guess: enough that one slow message doesn't hold up all the others, but not so many that we swamp a service that's already struggling.
 
 **`ReceiveAsync`** turns the bytes back into a message, creates a scope, and calls the handler. Then it sends an **acknowledgement**. This is what we've been missing. RabbitMQ keeps the message until we say we've finished with it. If our program crashes or loses its connection first, RabbitMQ gives the message to somebody else.
 
@@ -300,7 +300,7 @@ Delete `Worker.cs`. We've already written what this service does: it's in `Vehic
 
 It's the same loop: three attempts, each more patient than the last, with a longer gap after each failure. Now it doesn't know what it's trying to do. If every attempt fails, it throws the last exception, and the caller decides what that means.
 
-Copy `VehicleReply` out of the web app's `ExternalServiceReplies.cs`:
+Copy `VehicleReply.cs` from the web app's `Models` folder, and change its namespace:
 
 {% example code/src/Cardinal.VehicleService/VehicleReply.cs %}
 
@@ -332,15 +332,15 @@ The web app needs both libraries:
 dotnet add src/Cardinal.WebApp reference src/Cardinal.Messages src/Cardinal.Plumbing
 ```
 
-`HomeController` sends a command, instead of writing to a channel:
+`HomeController` sends a command, instead of adding a message to our own queue:
 
 {% example code/src/Cardinal.WebApp/Controllers/HomeController.cs mark_lines="2-3, 11, 16, 21-22" %}
 
 It looks almost the same, but `SendAsync` doesn't finish until RabbitMQ has the message. The Try Again button in `QuoteController` does it too:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="7-8, 18-24, 58-69" mark_lines="7-8, 23, 60, 65-66" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="7-8, 18-24, 58-69" mark_lines="7-8, 23, 60, 66-67" %}
 
-Delete `using System.Threading.Channels;` and `using Cardinal.WebApp.Background;` from both.
+Delete `using Cardinal.WebApp.Background;` from both.
 
 When the answer comes back, the web app saves it. Create a `Handlers` folder:
 
@@ -350,14 +350,14 @@ One class handles all three events, because all three do the same thing: find th
 
 {% example code/src/Cardinal.WebApp/Handlers/VehicleHandlerExtensions.cs %}
 
-In `Program.cs`, replace the channel and the worker with these:
+In `Program.cs`, replace the queue and the worker with these:
 
 {% example code/src/Cardinal.WebApp/Program.cs lines="1, 4, 14-15" mark_lines="1, 4, 14-15" %}
 
 Then delete:
 
 - the whole `Background` folder
-- `VehicleReply`, from `ExternalServiceReplies.cs`
+- `VehicleReply.cs`, from the `Models` folder
 - the `VehicleInformation` settings, from `appsettings.json`
 
 The web app doesn't know that the Vehicle Information Service exists any more.
@@ -449,7 +449,7 @@ And now the `Vehicle` action only has to save an email address:
 
 {% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="72-85" %}
 
-Delete `ValuationReply` from `ExternalServiceReplies.cs`, and the `VehicleValuation` settings from the web app's `appsettings.json`. There's a new column, so delete `cardinal.db` too.
+Delete `ValuationReply.cs`, and the `VehicleValuation` settings from the web app's `appsettings.json`. There's a new column, so delete `cardinal.db` too.
 
 Try it. By the time we've typed an email address, the value is there. Then make the Vehicle Valuation Service fail every time, on its dashboard at `http://localhost:5237/failures`, and look up another car.
 

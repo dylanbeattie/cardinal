@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Threading.Channels;
 using Cardinal.WebApp.Background;
 using Cardinal.WebApp.Data;
 using Cardinal.WebApp.Models;
@@ -10,7 +9,7 @@ namespace Cardinal.WebApp.Controllers;
 
 public class HomeController(
 	CardinalDbContext db,
-	Channel<VehicleLookupRequest> lookups
+	VehicleLookupQueue lookups
 ) : Controller {
 	[HttpGet]
 	public IActionResult Index() => View(new RegistrationForm());
@@ -22,7 +21,7 @@ public class HomeController(
 		var request = new QuoteRequest { Registration = form.Registration! };
 		db.QuoteRequests.Add(request);
 		db.SaveChanges();
-		lookups.Writer.TryWrite(new(request.Id));
+		lookups.Enqueue(new(request.Id));
 		return RedirectToAction("Vehicle", "Quote", new { id = request.Id });
 	}
 

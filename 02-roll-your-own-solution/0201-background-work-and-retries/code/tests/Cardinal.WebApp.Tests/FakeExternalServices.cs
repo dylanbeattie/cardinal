@@ -160,5 +160,3 @@ internal sealed class FakeExternalServices {
 		));
 	}
 }
-
-internal sealed record SentRequest(string Url, string? Authorization, string Body);

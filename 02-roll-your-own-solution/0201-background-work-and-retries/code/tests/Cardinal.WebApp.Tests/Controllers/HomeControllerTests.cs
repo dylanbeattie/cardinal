@@ -9,7 +9,7 @@ public sealed class HomeControllerTests : IDisposable {
 	private readonly CardinalApp app = new();
 
 	[Fact]
-	public void The_customer_doesnt_wait_for_the_lookup() {
+	public void The_customer_does_not_wait_for_the_lookup() {
 		app.External.GetSlowly(
 			FakeExternalServices.VEHICLE,
 			FakeExternalServices.VEHICLE_REPLY,

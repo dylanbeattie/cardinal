@@ -63,7 +63,7 @@ public sealed class LookUpVehicleHandlerTests()
 	}
 
 	[Fact]
-	public async Task Doesnt_try_again_if_the_registration_isnt_valid() {
+	public async Task Does_not_try_again_if_the_registration_isnt_valid() {
 		External.Get(FakeExternalServices.VEHICLE, "", HttpStatusCode.BadRequest);
 
 		(await LookUp()).ShouldBe(new VehicleNotRecognised(command.QuoteRequestId));

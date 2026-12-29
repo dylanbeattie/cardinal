@@ -48,7 +48,7 @@ public sealed class RoundTests : IDisposable {
 	}
 
 	[Fact]
-	public async Task A_late_quote_is_saved_but_doesnt_send_another_email() {
+	public async Task A_late_quote_is_saved_but_does_not_send_another_email() {
 		var round = app.SaveRound(round => round.CompletedAt = DateTime.UtcNow);
 
 		await app.Receive(new QuoteReceived(round.Id, "Aardvark", "AQ-1", 207.52m, 250));

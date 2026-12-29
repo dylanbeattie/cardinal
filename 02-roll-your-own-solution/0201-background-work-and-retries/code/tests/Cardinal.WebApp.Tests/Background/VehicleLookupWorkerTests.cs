@@ -1,5 +1,4 @@
 using System.Net;
-using System.Threading.Channels;
 using Cardinal.WebApp.Background;
 using Cardinal.WebApp.Data;
 using Microsoft.Extensions.DependencyInjection;
@@ -83,7 +82,7 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 	}
 
 	[Fact]
-	public async Task Doesnt_try_again_if_the_registration_isnt_valid() {
+	public async Task Does_not_try_again_if_the_registration_isnt_valid() {
 		app.External.Get(
 			FakeExternalServices.VEHICLE,
 			"""{ "title": "Invalid registration number" }""",
@@ -94,22 +93,6 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 
 		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.InvalidRegistration);
 		app.External.Requests.Count.ShouldBe(1);
-	}
-
-	[Fact]
-	public async Task A_slow_lookup_doesnt_hold_up_the_next_one() {
-		app.External.GetSlowly(
-			FakeExternalServices.VEHICLE.Replace("AB12CDE", "LK68XYZ"),
-			FakeExternalServices.VEHICLE_REPLY,
-			TimeSpan.FromSeconds(4)
-		);
-		var slow = LookUp("LK68XYZ");
-
-		var request = await app.WaitForVehicle(LookUp("AB12CDE"));
-
-		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
-		app.Query(db => db.QuoteRequests.Single(other => other.Id == slow)).VehicleLookupStatus
-			.ShouldBe(VehicleLookupStatus.Pending);
 	}
 
 	[Theory]
@@ -138,8 +121,7 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 			return db.SaveChanges();
 		});
 		app.Services
-			.GetRequiredService<Channel<VehicleLookupRequest>>().Writer
-			.TryWrite(new(request.Id))
+			.GetRequiredService<VehicleLookupQueue>().Enqueue(new(request.Id))
 			.ShouldBeTrue();
 		return request.Id;
 	}

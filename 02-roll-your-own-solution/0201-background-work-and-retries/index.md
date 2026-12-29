@@ -76,37 +76,37 @@ The message only needs the ID of the quote request, because everything else is i
 
 {% example code/src/Cardinal.WebApp/Background/VehicleLookupRequest.cs %}
 
-.NET already has somewhere to put it. A `Channel<T>` is a queue in memory: one part of our code writes to it, another part reads from it, and neither has to wait for the other. Register one in `Program.cs`, with the two `using` directives it needs:
+.NET already has somewhere to put it. A `Channel<T>` is a queue in memory: one part of our code writes to it, another part reads from it, and neither has to wait for the other. We'll put one inside a class of our own, so the rest of the code only has to know that it's a queue:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="1-17" exclude_lines="16" mark_lines="1-2, 15" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupQueue.cs %}
 
-It's a singleton because the writer and the reader must share the same channel.
+Register it in `Program.cs`:
+
+{% example code/src/Cardinal.WebApp/Program.cs lines="1-16" exclude_lines="15" mark_lines="1, 14" %}
+
+It's a singleton because the code that writes to the queue and the code that reads from it must share the same one.
 
 {: .talk }
 
-This channel is unbounded: it'll hold as many messages as we have memory for. If customers arrive faster than we can look up their cars, the queue grows forever. A bounded channel has a limit, but then we have to decide what happens when it's full. Should the customer wait? Should we turn them away?
+This queue holds a hundred messages. When it's full, `Enqueue` returns `false`, and nothing in our code checks. What would the customer see? Should they wait, or should we turn them away? An unbounded channel would never be full, but what would happen if customers kept arriving faster than we could look up their cars?
 
 ## Step 3: Something to Do the Work
 
-A `BackgroundService` starts when the application starts, and runs until it stops. Ours will read messages from the channel, one after another, and look up each car. It's a new class, `VehicleLookupWorker`:
+A `BackgroundService` starts when the application starts, and runs until it stops. Ours will read messages from the queue, one after another, and look up each car. It's a new class, `VehicleLookupWorker`:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="1-17" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="1-16" %}
 
-We'll add five methods to it. The first is the one that `BackgroundService` calls for us. This is the simplest version, and we'll improve it later:
+We'll add five methods to it. The first is the one that `BackgroundService` calls for us:
 
-```csharp
-protected override async Task ExecuteAsync(CancellationToken stopping) {
-	await foreach (var lookup in channel.Reader.ReadAllAsync(stopping)) {
-		await LookUpAsync(lookup, stopping);
-	}
-}
-```
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="18-22" %}
 
-`ReadAllAsync` never finishes. When the channel is empty, it waits for the next message, without using a thread. `stopping` is cancelled when the application shuts down.
+This loop never finishes. When the queue is empty, it waits for the next message, without using a thread. `stopping` is cancelled when the application shuts down.
+
+It looks up one car at a time, on purpose. We're assuming that the Vehicle Information Service is one big program: while one request is delayed, the others are stuck behind it. Asking about several cars at once wouldn't get us any answers sooner.
 
 Next, `LookUpAsync` deals with one message. It loads the request, finds the car, and saves the result:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="29-49" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="24-44" %}
 
 Two things here are easy to get wrong:
 
@@ -133,11 +133,11 @@ private async Task FindVehicleAsync(QuoteRequest request, CancellationToken stop
 
 The last two methods are the code we had in `HomeController`, moved here and made asynchronous. One calls the service, and the other copies its answer into our quote request:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="82-119" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="77-114" %}
 
 Finally, tell ASP.NET Core to run it:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="15-17" mark_lines="16" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="14-16" mark_lines="15" %}
 
 The worker starts with the application, and waits. Nobody's sending it any messages yet.
 
@@ -147,9 +147,9 @@ In 0102, we said that `async` wouldn't fix the design. So why are we using it he
 
 ## Step 4: Let the Customer Go
 
-Now `HomeController` doesn't need to call the service. It saves what the customer told us, puts a message in the channel, and sends them to the next page:
+Now `HomeController` doesn't need to call the service. It saves what the customer told us, puts a message in the queue, and sends them to the next page:
 
-{% example code/src/Cardinal.WebApp/Controllers/HomeController.cs lines="1-27" mark_lines="2-3, 13, 22, 25" %}
+{% example code/src/Cardinal.WebApp/Controllers/HomeController.cs lines="1-26" mark_lines="2, 12, 21, 24" %}
 
 The code that called the service has gone, and so has everything it needed: `IHttpClientFactory`, `IConfiguration` and two `using` directives.
 
@@ -173,7 +173,7 @@ A `<progress>` element with no value means "we're busy, but we don't know how lo
 
 In `QuoteController`, the `Vehicle` action chooses a view to suit the status. A second, tiny action returns the status on its own:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="30-48" exclude_lines="36-37" mark_lines="34-35, 38-39, 42-48" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="29-47" exclude_lines="35-36" mark_lines="33-34, 37-38, 41-47" %}
 
 A short script asks for that status once a second, and reloads the page when it changes:
 
@@ -183,7 +183,7 @@ If a check fails, the script tries again a second later. The lookup is running o
 
 There's one more way in. Somebody could send the email form before we've found the car, and we'd ask for the value of a car with no make or model. The other `Vehicle` action needs to check for that:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="63-72" mark_lines="67-68" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="62-71" mark_lines="66-67" %}
 
 Look up the car again, with the same four-second delay. We get an answer straight away, something to look at, and then the car, without touching anything.
 
@@ -207,11 +207,11 @@ If the service isn't answering, there's nothing wrong with what they typed, and 
 
 Add both views to the `Vehicle` action:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="30-40" mark_lines="36-37" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="29-39" mark_lines="35-36" %}
 
-The Try Again button puts another message in the channel, so the controller needs the channel too:
+The Try Again button puts another message in the queue, so the controller needs the queue too:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="6-8, 17-24, 50-61" mark_lines="6, 8, 18-24, 50-61" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="7, 16-23, 49-60" mark_lines="7, 21-22, 49-60" %}
 
 It only does that if the last lookup failed. If the customer clicks twice, the second click finds that we're already looking, and does nothing.
 
@@ -229,7 +229,7 @@ Put the numbers in `appsettings.json`, where we can change them without changing
 
 Then replace `FindVehicleAsync` in the worker with one that has a loop:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="51-80" exclude_lines="56-58, 76-77" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="46-75" exclude_lines="51-53, 71-72" %}
 
 There are three ways out:
 
@@ -264,7 +264,7 @@ So we'll wait before we try again: one second the first time, then two. Add the 
 
 And use it in `FindVehicleAsync`:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="51-80" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="46-75" %}
 
 The new lines are the ones that use `wait`: one reads the setting, and two at the end of the loop wait, then double it. There's no wait after the last attempt, because there's nothing to wait for.
 
@@ -282,24 +282,6 @@ If the service goes down while a hundred customers are waiting, all hundred will
 
 We don't normally write this by hand. [`Microsoft.Extensions.Http.Resilience`](https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience) adds retries, backoff, jitter and more to an `HttpClient` in a few lines. We're building our own so we can see what it's doing.
 
-## Step 9: Don't Hold Up the Queue
-
-There's a problem we can't see with only one customer. Set the server errors to 0%, and the delay to 8000 milliseconds. Look up a car in two browser tabs, one straight after the other.
-
-The second customer waits twice as long as the first. Our worker takes one message at a time, and doesn't look at the next one until it's finished. In the worst case, one unlucky customer holds up everybody behind them for 38 seconds. In 0102, slow lookups didn't queue behind each other, so we've made this worse.
-
-The worker spends nearly all its time waiting, so it can easily do several lookups at once. Replace `ExecuteAsync`, and add the constant above it:
-
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="19-27" %}
-
-`Parallel.ForEachAsync` reads from the channel, as our `await foreach` did, but works on up to ten messages at a time. Nothing else has to change, because each lookup already has its own scope and its own `DbContext`.
-
-Try the two tabs again. Now they both take the same time.
-
-{: .talk }
-
-Why ten? With no limit, a thousand customers would mean a thousand requests at once to a service that may already be struggling. With a limit of one, everybody queues. How would you choose the right number, and who would you ask?
-
 ## What We've Lost
 
 The customer isn't kept waiting, we don't lose them, and we don't give up after one failure. All three problems are solved. Now let's restart the server.
@@ -315,7 +297,7 @@ dotnet run --project src/Cardinal.WebApp -- --ConnectionStrings:Cardinal="Data S
 3. Set the delay back to 0%, and start Cardinal again with the same command.
 4. Go back to the browser.
 
-It still says "Finding your car", and it always will. The database says we're looking for it. The message that told us to look was in the channel, the channel was in memory, and it's gone. Nobody is looking for this car, and nothing in our system knows that.
+It still says "Finding your car", and it always will. The database says we're looking for it. The message that told us to look was in the queue, the queue was in memory, and it's gone. Nobody is looking for this car, and nothing in our system knows that.
 
 The old version was slow, and it failed, but it never did this. When it failed, the customer knew.
 
@@ -345,7 +327,7 @@ Background work is harder to test, because the test can't tell when it's finishe
 
 The retry tests count how many requests the service received:
 
-{% example code/tests/Cardinal.WebApp.Tests/Background/VehicleLookupWorkerTests.cs lines="59-97" %}
+{% example code/tests/Cardinal.WebApp.Tests/Background/VehicleLookupWorkerTests.cs lines="58-96" %}
 
 A test that waited five seconds for every timeout would soon get tedious, so `CardinalApp` changes the settings: the first timeout is one second, and there's almost no wait between attempts. That's another good reason to keep those numbers out of the code.
 
@@ -357,7 +339,7 @@ Move that call into the background, with retries, and a page to look at while it
 
 ### Hints
 
-- Start with the same pieces: a message, a channel, a `BackgroundService` and a status. `Channel<T>` is registered by its type, so a new type of message gets a channel of its own.
+- Start with the same pieces: a message, a queue, a `BackgroundService` and a status. The new message needs a queue of its own. You could copy `VehicleLookupQueue`, or make it generic.
 - Save the email address before you do anything else.
 - `EstimatedValue` is null while we're waiting, and also when we've given up, so it can't tell you which. Use a separate status.
 - `vehicle-lookup.js` doesn't know anything about cars. It finds the element with the ID `vehicle-lookup`, checks the URL in its `data-status-url`, and waits for a `status` that isn't `Pending`. You can use it as it is.

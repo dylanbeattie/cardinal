@@ -52,7 +52,7 @@ public sealed class QuoteAggregatorTests : IDisposable {
 	}
 
 	[Fact]
-	public async Task A_late_quote_is_saved_but_doesnt_send_another_email() {
+	public async Task A_late_quote_is_saved_but_does_not_send_another_email() {
 		var round = app.SaveRound(round => round.CompletedAt = DateTime.UtcNow);
 
 		foreach (var insurer in new[] { "Aardvark", "Bullfrog", "Capybara" }) {

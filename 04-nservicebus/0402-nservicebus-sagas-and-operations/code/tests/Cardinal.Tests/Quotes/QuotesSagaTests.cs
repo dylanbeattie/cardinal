@@ -45,7 +45,7 @@ public sealed class QuotesSagaTests {
 	}
 
 	[Fact]
-	public async Task The_same_insurers_second_answer_doesnt_count() {
+	public async Task The_same_insurers_second_answer_does_not_count() {
 		await Start();
 
 		await saga.Handle(Quote("Aardvark"));

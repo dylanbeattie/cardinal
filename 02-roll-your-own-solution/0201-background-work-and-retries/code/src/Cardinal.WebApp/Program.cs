@@ -1,4 +1,3 @@
-using System.Threading.Channels;
 using Cardinal.WebApp.Background;
 using Cardinal.WebApp.Data;
 using Cardinal.WebApp.Email;
@@ -12,7 +11,7 @@ builder.Services.AddControllersWithViews(
 );
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddHttpClient();
-builder.Services.AddSingleton(Channel.CreateUnbounded<VehicleLookupRequest>());
+builder.Services.AddSingleton<VehicleLookupQueue>();
 builder.Services.AddHostedService<VehicleLookupWorker>();
 builder.Services.AddScoped<IMailSender, MailKitMailSender>();
 builder.Services.AddDbContext<CardinalDbContext>((services, options)

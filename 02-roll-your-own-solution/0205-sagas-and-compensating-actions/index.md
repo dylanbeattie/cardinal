@@ -198,7 +198,9 @@ If they click twice, or come back later and click again, they get the same payme
 
 **`Progress`** and **`State`** are the same idea as "Finding your car".
 
-{% example code/src/Cardinal.WebApp/Models/PaymentSessionReply.cs %}
+The web app doesn't check payments any more, so it needs less of the payment service's reply:
+
+{% example code/src/Cardinal.WebApp/Models/PaymentSessionReply.cs mark_lines="3-4" %}
 
 One view covers every state:
 
@@ -215,7 +217,7 @@ In `_QuoteList.cshtml`, the button goes somewhere new:
 Now we can delete:
 
 - `PaymentController.cs`, and the `Views/Payment` folder
-- `ExternalServiceReplies.cs`
+- `AardvarkPolicyReply.cs`, `CapybaraTokenReply.cs`, `CapybaraReply.cs` and `CapybaraPolicy.cs`, from the `Models` folder
 - the `Aardvark`, `Bullfrog` and `Capybara` settings from the web app's `appsettings.json`
 
 The web app doesn't know any insurer's password any more.

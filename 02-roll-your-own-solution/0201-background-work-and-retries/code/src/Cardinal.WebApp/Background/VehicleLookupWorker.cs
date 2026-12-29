@@ -1,5 +1,4 @@
 using System.Net;
-using System.Threading.Channels;
 using Cardinal.WebApp.Data;
 using Cardinal.WebApp.Models;
 
@@ -9,24 +8,20 @@ namespace Cardinal.WebApp.Background;
 /// Looks up cars in the background, so that no customer's request has to wait for it.
 /// </summary>
 public class VehicleLookupWorker(
-	Channel<VehicleLookupRequest> channel,
+	VehicleLookupQueue queue,
 	IServiceScopeFactory scopes,
 	IHttpClientFactory http,
 	IConfiguration configuration,
 	ILogger<VehicleLookupWorker> logger
 ) : BackgroundService {
 
-	private const int LOOKUPS_AT_ONCE = 10;
-
-	protected override Task ExecuteAsync(CancellationToken stopping) {
-		var options = new ParallelOptions {
-			MaxDegreeOfParallelism = LOOKUPS_AT_ONCE,
-			CancellationToken = stopping
-		};
-		return Parallel.ForEachAsync(channel.Reader.ReadAllAsync(stopping), options, LookUpAsync);
+	protected override async Task ExecuteAsync(CancellationToken stopping) {
+		await foreach (var request in queue.Dequeue(stopping)) {
+			await LookUpAsync(request, stopping);
+		}
 	}
 
-	private async ValueTask LookUpAsync(
+	private async Task LookUpAsync(
 		VehicleLookupRequest lookupRequest,
 		CancellationToken stopping
 	) {

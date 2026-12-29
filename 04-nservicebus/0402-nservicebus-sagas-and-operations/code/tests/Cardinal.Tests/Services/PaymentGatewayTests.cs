@@ -60,7 +60,7 @@ public sealed class PaymentGatewayTests()
 	}
 
 	[Fact]
-	public async Task A_refund_that_doesnt_work_is_never_reported_as_done() {
+	public async Task A_refund_that_does_not_work_is_never_reported_as_done() {
 		External.Post(FakeExternalServices.PAYMENT_REFUND, "", HttpStatusCode.InternalServerError);
 
 		await Should.ThrowAsync<HttpRequestException>(Refund);

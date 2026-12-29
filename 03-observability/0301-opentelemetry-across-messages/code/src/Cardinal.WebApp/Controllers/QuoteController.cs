@@ -48,11 +48,11 @@ public class QuoteController(
 	public async Task<IActionResult> Lookup(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		if (request.VehicleLookupStatus == VehicleLookupStatus.Failed) {
-			request.VehicleLookupStatus = VehicleLookupStatus.Pending;
-			await bus.SendAsync(new LookUpVehicle(id, request.Registration));
-			await db.SaveChangesAsync();
-		}
+		if (request.VehicleLookupStatus != VehicleLookupStatus.Failed)
+			return RedirectToAction(nameof(Vehicle), new { id });
+		request.VehicleLookupStatus = VehicleLookupStatus.Pending;
+		await bus.SendAsync(new LookUpVehicle(id, request.Registration));
+		await db.SaveChangesAsync();
 		return RedirectToAction(nameof(Vehicle), new { id });
 	}
 

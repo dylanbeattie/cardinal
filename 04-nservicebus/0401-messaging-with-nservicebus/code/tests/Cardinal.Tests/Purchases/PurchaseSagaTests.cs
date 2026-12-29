@@ -65,7 +65,7 @@ public sealed class PurchaseSagaTests : IDisposable {
 	}
 
 	[Fact]
-	public async Task If_the_customer_doesnt_pay_thats_the_end_of_it() {
+	public async Task If_the_customer_does_not_pay_thats_the_end_of_it() {
 		var id = app.SavePurchase(PurchaseState.AwaitingPayment);
 
 		await app.Receive(new PaymentNotMade(id));
