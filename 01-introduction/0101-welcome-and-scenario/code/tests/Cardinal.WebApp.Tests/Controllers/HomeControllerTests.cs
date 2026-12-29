@@ -97,5 +97,26 @@ public sealed class HomeControllerTests : IDisposable {
 		);
 	}
 
+	[Fact]
+	public void The_registration_number_is_saved_in_capitals_without_spaces() {
+		app.External.Get(FakeExternalServices.VEHICLE, """
+			{
+				"registration": "ab12 cde",
+				"make": "SEAT",
+				"model": "IBIZA",
+				"primaryColour": "Black",
+				"fuelType": "Petrol",
+				"engineSize": 1198,
+				"manufactureDate": "2012-05-14",
+				"bodyType": "Hatchback",
+				"transmission": "Manual"
+			}
+			""");
+
+		app.CreateController<HomeController>().Index(new RegistrationForm { Registration = "AB12CDE" });
+
+		app.Query(db => db.QuoteRequests.Single()).Registration.ShouldBe("AB12CDE");
+	}
+
 	public void Dispose() => app.Dispose();
 }

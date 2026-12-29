@@ -72,6 +72,8 @@ One row in the database holds everything the customer has told us. Each page fil
 
 {% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs %}
 
+There's more than one way to write a registration number: `AB12CDE`, `AB12 CDE` or `ab12 cde`. `Registration` tidies up whatever we give it, so we only ever save capital letters with no spaces. `field` is the value that the property stores, so we don't have to declare a field of our own.
+
 The row's ID is in the URL of every page. There's no session and no cookie to keep track of, and the link in the customer's email works in any browser.
 
 Each insurer's answer is a `Quote`:

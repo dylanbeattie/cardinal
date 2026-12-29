@@ -56,11 +56,9 @@ But if they're missing, we need to know why. Are we still looking? Did the looku
 
 `Pending` comes first, so it's the default: that's where every new request starts.
 
-Now add it to `QuoteRequest`, and change `Registration`:
+Now add it to `QuoteRequest`:
 
-{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="8-21" mark_lines="12-15, 17-18" %}
-
-Until now, we saved the registration number that the service sent back. Soon we'll be saving what the customer typed, which could be `ab12 cde`, so the property tidies it up: capital letters, and no spaces. `field` is the value that the property stores, so we don't have to declare a field of our own.
+{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="8-21" mark_lines="17-18" %}
 
 Nothing looks different when we run this. We've only made it possible to say why we don't have a car.
 

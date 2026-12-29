@@ -8,10 +8,13 @@ namespace Cardinal.WebApp.Data;
 public class QuoteRequest {
 	public Guid Id { get; set; }
 
-	// From the Vehicle Information Service
 	[MaxLength(10)]
-	public string Registration { get; set; } = "";
+	public string Registration {
+		get;
+		set => field = value.ToUpperInvariant().Replace(" ", "", StringComparison.Ordinal);
+	} = "";
 
+	// From the Vehicle Information Service
 	[MaxLength(50)]
 	public string? Make { get; set; }
 
