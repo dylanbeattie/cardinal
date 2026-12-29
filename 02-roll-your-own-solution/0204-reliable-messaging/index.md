@@ -67,7 +67,7 @@ Aspire runs it in a container, like RabbitMQ, and gives the web app its address:
 
 In the web app's `Program.cs`, change `UseSqlite` to `UseNpgsql`, and use the name that we gave the database in the AppHost:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="33-36" mark_lines="34-35" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="28-31" mark_lines="29-30" %}
 
 Entity Framework does the rest. None of our queries have to change.
 
@@ -212,7 +212,7 @@ The news for the browser can be a message too. This one's an event, and the web 
 
 {% example code/src/Cardinal.WebApp/Handlers/QuotesChangedHandler.cs %}
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="30" mark_lines="30" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="1, 25" mark_lines="1, 25" %}
 
 That looks like a long way round. The reason for it is in the next step: we're about to wrap each handler in a transaction. If we told the browser straight away, it would ask for the list before we'd committed, and it wouldn't see the new quote.
 
@@ -432,7 +432,7 @@ Get-ChildItem src/Cardinal.Plumbing, src/Cardinal.WebApp/Messaging -Recurse -Fil
 	Get-Content | Where-Object { $_.Trim() } | Measure-Object
 ```
 
-That's 489 lines. For comparison, the three services that know about cars and insurers have about 460 lines between them, and the web app's handlers and aggregator have about 230. So well over a third of the code that runs behind the website has nothing to do with insurance.
+That's 489 lines. For comparison, the three services that know about cars and insurers have about 460 lines between them, and the web app's handlers and aggregator have about 240. So well over a third of the code that runs behind the website has nothing to do with insurance.
 
 489 lines isn't many. But look at what kind of code it is. Nearly every line exists because of something that hardly ever happens. Most of it would look fine if it were wrong. We changed one word, "nack", and without that change, the dead letters would have looked finished and never worked.
 

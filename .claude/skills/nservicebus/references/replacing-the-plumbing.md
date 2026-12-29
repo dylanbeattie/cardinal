@@ -21,7 +21,8 @@ a number on a page.
 
 That's about 600 lines. Take off the shared configuration, the database setup and the `[SendsMessages]` attribute that
 we add. Also gone: `Cardinal.Messages`' own `ICommand` and `IEvent`, the `AddMessageHandler` list in every
-`Program.cs`, the `ProcessedMessage` and `OutboxMessage` entities, and the tests for all of it.
+`Program.cs`, the web app's four `...Extensions` classes that call it, the `ProcessedMessage` and `OutboxMessage`
+entities, and the tests for all of it.
 
 ## What Changes
 
@@ -62,7 +63,7 @@ Lines of C# in `src`, including blank ones. Count again if the code changes, bec
 | | 0301 | 0401 | 0402 |
 |---|---|---|---|
 | `Cardinal.Plumbing` | 607 | 87 | 106 |
-| `Cardinal.WebApp` | 1,569 | 1,507 | 1,582 |
-| Everything | 3,130 | 2,463 | 2,574 |
+| `Cardinal.WebApp` | 1,613 | 1,507 | 1,582 |
+| Everything | 3,174 | 2,463 | 2,574 |
 
 0402 has more code than 0401: splitting a saga into decisions and work adds classes and messages. The page says so.

@@ -1,4 +1,3 @@
-using Cardinal.Messages;
 using Cardinal.Plumbing;
 using Cardinal.WebApp.Data;
 using Cardinal.WebApp.Email;
@@ -13,11 +12,8 @@ builder.Services.AddControllersWithViews(
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddHttpClient();
 builder.Services.AddMessaging();
-builder.Services.AddMessageHandler<VehicleFound, VehicleHandler>();
-builder.Services.AddMessageHandler<VehicleNotRecognised, VehicleHandler>();
-builder.Services.AddMessageHandler<VehicleLookupFailed, VehicleHandler>();
-builder.Services.AddMessageHandler<VehicleValued, ValuationHandler>();
-builder.Services.AddMessageHandler<VehicleValuationFailed, ValuationHandler>();
+builder.Services.AddVehicleMessageHandlers();
+builder.Services.AddValuationMessageHandlers();
 builder.Services.AddScoped<IMailSender, MailKitMailSender>();
 builder.Services.AddDbContext<CardinalDbContext>((services, options)
 	=> options.UseSqlite(

@@ -172,9 +172,11 @@ Each method is one arrow, and they all do the same four things: find the purchas
 
 This class never talks to an insurer or a payment service. It only makes decisions.
 
-Register it in `Program.cs`:
+It handles five messages. Register them all, and call that from `Program.cs`:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="7, 34-38" mark_lines="7, 34-38" %}
+{% example code/src/Cardinal.WebApp/Purchases/PurchaseSagaExtensions.cs %}
+
+{% example code/src/Cardinal.WebApp/Program.cs lines="7, 29" mark_lines="7, 29" %}
 
 {: .talk }
 
@@ -236,7 +238,7 @@ This is where `NextCheckAt` comes in. It's the same idea as the deadline for quo
 
 {% example code/src/Cardinal.WebApp/Purchases/PaymentCheckWorker.cs %}
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="39-40" mark_lines="39-40" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="30-31" mark_lines="30-31" %}
 
 {% example code/src/Cardinal.WebApp/appsettings.json lines="14-18" mark_lines="16-17" %}
 

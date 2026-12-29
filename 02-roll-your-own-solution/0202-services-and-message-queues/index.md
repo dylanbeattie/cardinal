@@ -101,7 +101,7 @@ In 0201 we used a database file to show what a restart does. We'll keep it. In `
 
 In `Program.cs`, delete the two lines that held a connection open, and their comment. They kept the in-memory database alive, and a file doesn't need that. Delete `using Microsoft.Data.Sqlite;` too. Here's what's left:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="30-34" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="26-30" %}
 
 And keep the database out of Git, in the web app's `.gitignore`:
 
@@ -344,11 +344,13 @@ When the answer comes back, the web app saves it. Create a `Handlers` folder:
 
 {% example code/src/Cardinal.WebApp/Handlers/VehicleHandler.cs %}
 
-One class handles all three events, because all three do the same thing: find the quote request, change it, and save.
+One class handles all three events, because all three do the same thing: find the quote request, change it, and save. But each message has to be registered separately. That's three lines that belong together, so we'll keep them next to the handler:
+
+{% example code/src/Cardinal.WebApp/Handlers/VehicleHandlerExtensions.cs %}
 
 In `Program.cs`, replace the channel and the worker with these:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="1-2, 5, 15-18" mark_lines="1-2, 5, 15-18" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="1, 4, 14-15" mark_lines="1, 4, 14-15" %}
 
 Then delete:
 
@@ -419,9 +421,11 @@ Another handler saves the result:
 
 {% example code/src/Cardinal.WebApp/Handlers/ValuationHandler.cs %}
 
+{% example code/src/Cardinal.WebApp/Handlers/ValuationHandlerExtensions.cs %}
+
 Register it in `Program.cs`:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="19-20" mark_lines="19-20" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="16" mark_lines="16" %}
 
 {: .note }
 

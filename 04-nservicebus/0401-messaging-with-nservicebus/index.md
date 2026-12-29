@@ -152,7 +152,7 @@ Then the web app needs to know where to send its commands. An event goes to anyb
 
 {% example code/src/Cardinal.WebApp/Program.cs lines="26-38" mark_lines="30-38" %}
 
-Those twelve lines replace thirty. Every `AddMessageHandler` has gone.
+Those twelve lines replace seventeen. We don't need `AddMessageHandler` any more, so delete the four files that used it too: `VehicleHandlerExtensions`, `ValuationHandlerExtensions`, `QuoteHandlerExtensions` and `PurchaseSagaExtensions`.
 
 ### Controllers
 
@@ -280,8 +280,8 @@ Here's every line of C# in `src`, including the blank ones:
 | | Before | After |
 |---|---|---|
 | `Cardinal.Plumbing` | 607 | 87 |
-| `Cardinal.WebApp` | 1,569 | 1,507 |
-| Everything | 3,130 | 2,463 |
+| `Cardinal.WebApp` | 1,613 | 1,507 |
+| Everything | 3,174 | 2,463 |
 
 The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the session attribute, the locks and the deadlines took up most of the space.
 

@@ -198,7 +198,7 @@ A browser calls `Watch` to say which customer's page it's showing, and we put it
 
 Set it up in `Program.cs`:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="6, 17, 50" mark_lines="6, 17, 50" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="5, 16, 44" mark_lines="5, 16, 44" %}
 
 ## Step 5: Gather
 
@@ -224,9 +224,11 @@ A handler passes each kind of answer to the aggregator:
 
 {% example code/src/Cardinal.WebApp/Handlers/QuoteHandler.cs %}
 
+{% example code/src/Cardinal.WebApp/Handlers/QuoteHandlerExtensions.cs %}
+
 And `Program.cs` registers it all:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="7, 24-27" mark_lines="7, 24-27" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="6, 20-21" mark_lines="6, 20-21" %}
 
 Run it, ask for quotes, and keep refreshing the page. The answers arrive one at a time, and Bullfrog is always last. When all three are there, the email appears in Mailpit, at `http://localhost:8025`.
 
@@ -250,7 +252,7 @@ And something to call it:
 
 {% example code/src/Cardinal.WebApp/Quotes/QuoteDeadlineWorker.cs %}
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="28" mark_lines="28" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="22" mark_lines="22" %}
 
 The deadline is in the database, not in a timer in memory. If we restart the web app while a customer's waiting, the round is still there, and so is its deadline.
 
