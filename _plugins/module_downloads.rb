@@ -12,6 +12,8 @@
 #   The first episode has none: it starts from an empty folder.
 # - An episode can start from a different episode's code with front matter:
 #     starting_from: 01-introduction/0102-a-naive-implementation
+# - page.compare_url: only under jekyll serve. A bcompare:// link that opens
+#   the starting and completed code folders in Beyond Compare.
 #
 # An episode is a page at <NN-chapter>/<NNNN-episode>/index.md whose folder has
 # a code folder in it. Pages elsewhere, such as the external services, are never
@@ -19,6 +21,7 @@
 # A code folder with no tracked files yet (new code that hasn't been git added)
 # gets a warning and no ZIP, as if it weren't there, so work in progress builds.
 
+require "erb"
 require_relative "zipper"
 
 module Handbook
@@ -44,6 +47,7 @@ module Handbook
 
         page.data["starting_zip"] = urls[start]
         page.data["starting_title"] = start.data["title"]
+        page.data["compare_url"] = compare_url(site, start, page) if site.config["serving"]
       end
     end
 
@@ -55,6 +59,14 @@ module Handbook
 
     def code_folder(site, page)
       site.in_source_dir(module_folder(page), site.config.fetch("code_folder"))
+    end
+
+    # A bcompare:// link that opens the two code folders in Beyond Compare, once
+    # _tools/bcompare/install.ps1 has registered the handler. The folders are
+    # the ones in this working copy, so the link is only for jekyll serve.
+    def compare_url(site, before, after)
+      left, right = [before, after].map { |page| ERB::Util.url_encode(code_folder(site, page).tr("/", "\\")) }
+      "bcompare://compare?left=#{left}&right=#{right}"
     end
 
     def tracked?(site, page)

@@ -5,13 +5,18 @@ layout: default
 An episode, with links to download its starting and completed code.
 _plugins/module_downloads.rb builds the ZIPs and sets page.starting_zip,
 page.starting_title and page.completed_zip. An episode with no code folder
-yet has no completed_zip, and gets no links.
+yet has no completed_zip, and gets no links. Under jekyll serve it also sets
+page.compare_url, a link that opens both folders in Beyond Compare.
 {% endcomment %}
 {% if page.completed_zip %}
 <div class="module-download">
 {% if page.starting_zip %}
   <strong>Starting code:</strong> <a href="{{ page.starting_zip }}" download>{{ page.starting_zip | split: "/" | last }}</a>.
   This is the <code>{{ site.code_folder }}</code> folder as it was at the end of episode {{ page.starting_title | split: ":" | first }}, in case you want to start this episode from a clean copy.
+  {% if page.compare_url %}
+  <hr />
+  <p><a href="{{ page.compare_url | escape }}">Diff before/after in Beyond Compare</a></p>
+  {% endif %}
 {% else %}
   <strong>Starting code:</strong> none. This episode starts from an empty folder.
 {% endif %}

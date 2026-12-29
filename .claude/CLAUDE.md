@@ -43,6 +43,8 @@ external-services/                       "External Services" (see External Servi
   each page on one line.
 - `stats.html`: the `/stats/` page, with the word count of every episode page, script and external service. It's
   not in the navigation. `_plugins/word_count.rb` does the counting.
+- `_tools/bcompare/`: a `bcompare://` link handler for Beyond Compare (`install.ps1` registers it). Under
+  `jekyll serve` only, each episode page links to a folder compare of its starting and completed code.
 - Not built yet (carried over from the workshop handbook this was based on): the offline
   snapshot script. Don't rely on it until it exists.
 
