@@ -39,7 +39,7 @@ Now the other end. Here's what our consumer does:
 
 If the program stops between the two, RabbitMQ gives the message to somebody else, and it's handled twice. If we swap those, a crash means it's never handled at all.
 
-So we have to choose. **At most once** means that messages can be lost. **At least once** means that they can be repeated. Nobody can offer us "exactly once", because no broker can see inside our database, and no database can see inside the broker.
+So we have to choose. **At most once** means that messages can be lost. [**At least once**](https://www.rabbitmq.com/docs/reliability) means that they can be repeated. Nobody can offer us "exactly once", because no broker can see inside our database, and no database can see inside the broker.
 
 We'll choose at least once, then make sure that a repeated message does no harm. A duplicate can be recognised and ignored. A lost message is just gone.
 
@@ -49,9 +49,9 @@ Which of Cardinal's messages could we afford to lose? Which could we afford to h
 
 ## Step 1: A Bigger Database
 
-Nearly everything in this episode depends on our database. We're going to use transactions much more, and there'll be more programs, handlers and background workers all wanting to use it at once.
+Nearly everything in this episode depends on our database. We're going to use [transactions](https://learn.microsoft.com/en-us/ef/core/saving/transactions) much more, and there'll be more programs, handlers and background workers all wanting to use it at once.
 
-SQLite has been a good choice so far, because there's nothing to install. But it's one file, on one computer, and only one thing can write to it at a time. Everybody else waits. We could never run a second copy of the web app on another server. And one of the frameworks we'll meet later, NServiceBus, can't use it at all.
+SQLite has been a good choice so far, because there's nothing to install. But it's one file, on one computer, and [only one thing can write to it at a time](https://www.sqlite.org/whentouse.html). Everybody else waits. We could never run a second copy of the web app on another server. And one of the frameworks we'll meet later, NServiceBus, can't use it at all.
 
 So we'll move to [PostgreSQL](https://www.postgresql.org/). It's free, it's a real database server, and Aspire can run it for us. This change has nothing to do with messages, so we'll do it first, on its own:
 
@@ -65,7 +65,7 @@ Aspire runs it in a container, like RabbitMQ, and gives the web app its address:
 
 {% example code/src/Cardinal.AppHost/AppHost.cs lines="16-27" mark_lines="17, 25-27" %}
 
-In the web app's `Program.cs`, change `UseSqlite` to `UseNpgsql`, and use the name that we gave the database in the AppHost:
+In the web app's `Program.cs`, change `UseSqlite` to [`UseNpgsql`](https://www.npgsql.org/efcore/), and use the name that we gave the database in the AppHost:
 
 {% example code/src/Cardinal.WebApp/Program.cs lines="28-31" mark_lines="29-30" %}
 
@@ -83,7 +83,7 @@ We've got one more thing to run, to look after and to back up. What would have t
 
 ## Step 2: The Outbox
 
-We can't save to the database and send to RabbitMQ in one transaction. But we can save two things to the *database* in one transaction. So we'll save the message there too, next to the data it's about, and send it afterwards. That's a **transactional outbox**.
+We can't save to the database and send to RabbitMQ in one transaction. But we can save two things to the *database* in one transaction. So we'll save the message there too, next to the data it's about, and send it afterwards. That's a [**transactional outbox**](https://microservices.io/patterns/data/transactional-outbox.html).
 
 ```mermaid
 flowchart LR
@@ -136,7 +136,7 @@ A background worker looks for messages, sends them, and deletes them:
 
 If RabbitMQ isn't there, the messages stay in the table until it is. An empty table is a healthy one.
 
-We never change a message, so there's no reason for Entity Framework to keep track of it. `AsNoTracking` reads the messages and forgets about them, and `ExecuteDeleteAsync` goes straight to the database. If something else has already deleted the message, `ExecuteDeleteAsync` deletes nothing and carries on, where `SaveChangesAsync` would throw an exception.
+We never change a message, so there's no reason for Entity Framework to keep track of it. [`AsNoTracking`](https://learn.microsoft.com/en-us/ef/core/querying/tracking) reads the messages and forgets about them, and [`ExecuteDeleteAsync`](https://learn.microsoft.com/en-us/ef/core/saving/execute-insert-update-delete) goes straight to the database. If something else has already deleted the message, `ExecuteDeleteAsync` deletes nothing and carries on, where `SaveChangesAsync` would throw an exception.
 
 Read the comment in the middle. We've moved the gap between two systems, but we haven't got rid of it. If we crash there, the message is sent again. That's at least once.
 
@@ -246,7 +246,7 @@ The email service sends an email, then acknowledges the command. If it crashes i
 
 ## Step 4: The Inbox
 
-We've promised that every message will be sent at least once. Now we have to cope with "more than once". An **idempotent consumer** can handle the same message twice, and the second time makes no difference.
+We've promised that every message will be sent at least once. Now we have to cope with "more than once". An [**idempotent consumer**](https://microservices.io/patterns/communication-style/idempotent-consumer.html) can handle the same message twice, and the second time makes no difference.
 
 Some handlers are like that already. If we save the same car twice, it's the same car. But the aggregator adds a row and counts the rows, so it isn't.
 
@@ -284,11 +284,11 @@ The table gets a new row for every message, for ever. When is it safe to delete 
 
 ### Two Answers at Once
 
-We've solved one problem, and made another. Our consumer handles up to ten messages at once, and now each handler has a transaction of its own. It can't see what another one has done until that one commits.
+We've solved one problem, and made another. Our consumer handles up to ten messages at once, and now each handler has a transaction of its own. It [can't see what another one has done](https://www.postgresql.org/docs/current/transaction-iso.html#XACT-READ-COMMITTED) until that one commits.
 
 Suppose we've asked three insurers and Aardvark has answered. Then Bullfrog and Capybara answer at the same moment. Each handler saves its quote and counts the answers. Each finds two: Aardvark's, and its own. So each decides that it's not the last one, and nobody finishes the round. The customer waits for the full thirty seconds, for quotes we already have.
 
-With SQLite, this couldn't happen, because the second handler had to wait for the first one to finish. PostgreSQL lets them both carry on. That's what we wanted, but it means that when we do need to wait, we have to say so. `FOR UPDATE` locks a row until the end of the transaction:
+With SQLite, this couldn't happen, because the second handler had to wait for the first one to finish. PostgreSQL lets them both carry on. That's what we wanted, but it means that when we do need to wait, we have to say so. [`FOR UPDATE`](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-ROWS) locks a row until the end of the transaction:
 
 {% example code/src/Cardinal.WebApp/Data/CardinalDbContext.cs lines="12-18" mark_lines="12-18" %}
 
@@ -310,7 +310,7 @@ Only somebody who knows about insurance can see that. One insurer gives one answ
 
 {% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="11-34" mark_lines="22-28" %}
 
-If two of them arrive at the same moment, the lock makes one of them wait, and then it finds the other. But a lock only works if everybody remembers to use it, so we'll have the database enforce the rule too:
+If two of them arrive at the same moment, the lock makes one of them wait, and then it finds the other. But a lock only works if everybody remembers to use it, so we'll have [the database enforce the rule](https://learn.microsoft.com/en-us/ef/core/modeling/indexes) too:
 
 {% example code/src/Cardinal.WebApp/Data/Quote.cs lines="2, 7-8" mark_lines="2, 7" %}
 
@@ -318,7 +318,7 @@ If somebody ever does forget, the second quote can't be saved. The message goes 
 
 ### The Customer Is a Sender Too
 
-A customer who clicks Get My Quotes twice sends us the same form twice. It's the same problem, so it has the same answer. We need an ID that's chosen *before* it's sent. That's sometimes called an **idempotency key**.
+A customer who clicks Get My Quotes twice sends us the same form twice. It's the same problem, so it has the same answer. We need an ID that's chosen *before* it's sent. That's sometimes called an [**idempotency key**](https://docs.stripe.com/api/idempotent_requests).
 
 We already have a suitable ID. Choose the `RoundId` when we show the form, instead of when we receive it:
 
@@ -342,7 +342,7 @@ Lots of sites disable the button after the first click. Is that enough?
 
 ## Step 6: Dead Letters
 
-In 0202 we asked what happens to a message that can never be handled. `MessageConsumer` puts it back in the queue, waits a second, and tries again, for ever. That's called a **poison message**. Ten of them would use up everything the consumer can do at once, and nothing else would be handled at all.
+In 0202 we asked what happens to a message that can never be handled. `MessageConsumer` puts it back in the queue, waits a second, and tries again, for ever. That's called a [**poison message**](https://www.rabbitmq.com/docs/quorum-queues#poison-message-handling). Ten of them would use up everything the consumer can do at once, and nothing else would be handled at all.
 
 Try it. On RabbitMQ's management page, open the `LookupVehicle` queue, and use **Publish message** to send the word `garbage`. Then look at the vehicle service's logs. Stop the AppHost to make it end.
 
@@ -350,19 +350,19 @@ We need a limit, and somewhere to put the ones that reach it. RabbitMQ can do bo
 
 {% example code/src/Cardinal.Plumbing/Topology.cs mark_lines="11-12, 14-18, 23, 26-27, 31-43, 47-52, 54-55, 60-72, 74, 80-83, 92" %}
 
-- A **quorum queue** is RabbitMQ's more reliable kind of queue. With several RabbitMQ servers, it keeps a copy on each. We need one because it counts how many times each message has been delivered.
-- `x-delivery-limit` is how many times a message can come back. The first delivery isn't counted, so 3 means four attempts.
-- After that, RabbitMQ sends it to the **dead-letter exchange**, which puts it in a queue called `DeadLetters`.
+- A [**quorum queue**](https://www.rabbitmq.com/docs/quorum-queues) is RabbitMQ's more reliable kind of queue. With several RabbitMQ servers, it keeps a copy on each. We need one because it counts how many times each message has been delivered.
+- [`x-delivery-limit`](https://www.rabbitmq.com/docs/quorum-queues#poison-message-handling-configuring-limit) is how many times a message can come back. The first delivery isn't counted, so 3 means four attempts.
+- After that, RabbitMQ sends it to the [**dead-letter exchange**](https://www.rabbitmq.com/docs/dlx), which puts it in a queue called `DeadLetters`.
 
 {: .note }
 
-We can't change a queue's arguments once it exists: RabbitMQ would refuse. Ours all disappear when the AppHost stops, because we haven't given the container anywhere to keep them. On a real system, we'd need new queues and a plan for moving to them.
+We [can't change a queue's arguments](https://www.rabbitmq.com/docs/queues#property-equivalence) once it exists: RabbitMQ would refuse. Ours all disappear when the AppHost stops, because we haven't given the container anywhere to keep them. On a real system, we'd need new queues and a plan for moving to them.
 
 Now look at how we give a message back:
 
 {% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="66-82" mark_lines="66-72, 80-82" %}
 
-There are two changes. First, **"nack" becomes "reject"**. They look like the same thing, but in the version we're using, RabbitMQ 4.4, only a reject counts towards the limit. A nack means "I don't want this now", and a reject means "I tried, and it didn't work".
+There are two changes. First, [**"nack" becomes "reject"**](https://www.rabbitmq.com/docs/quorum-queues#when-is-delivery-count-incremented). They look like the same thing, but in the version we're using, RabbitMQ 4.4, only a reject counts towards the limit. A nack means "I don't want this now", and a reject means "I tried, and it didn't work".
 
 Second, if the message isn't valid JSON, it won't be valid next time either. `requeue: false` sends it straight to the dead letters.
 
@@ -380,7 +380,7 @@ On Aardvark's failure dashboard, `http://localhost:5238/failures`, set the delay
 
 We wait 25 seconds before we find out that Aardvark isn't answering. The next customer waits 25 seconds too, and so does the one after that. We already know what's going to happen, and we're still sending two requests for every customer to a service that's in trouble.
 
-A **circuit breaker** is named after the one in the fuse box:
+A [**circuit breaker**](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker) is named after the one in the fuse box:
 
 ```mermaid
 flowchart LR
@@ -398,7 +398,7 @@ There's no `HalfOpen` in the code. When the time's up, `CheckCircuit` lets one c
 
 Lots of messages are handled at once, and they all share one breaker, so it needs a lock. It never holds the lock while it's calling somebody.
 
-It asks a `TimeProvider` what time it is, instead of using `DateTime.UtcNow`, so the tests don't have to wait thirty seconds.
+It asks a [`TimeProvider`](https://learn.microsoft.com/en-us/dotnet/standard/datetime/timeprovider-overview) what time it is, instead of using `DateTime.UtcNow`, so the tests don't have to wait thirty seconds.
 
 Wrap it around the retries, in `QuoteRequestedHandler`:
 

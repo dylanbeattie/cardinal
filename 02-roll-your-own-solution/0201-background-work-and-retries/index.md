@@ -74,7 +74,7 @@ The message only needs the ID of the quote request, because everything else is i
 
 {% example code/src/Cardinal.WebApp/Background/VehicleLookupRequest.cs %}
 
-.NET already has somewhere to put it. A `Channel<T>` is a queue in memory: one part of our code writes to it, another part reads from it, and neither has to wait for the other. We'll put one inside a class of our own, so the rest of the code only has to know that it's a queue:
+.NET already has somewhere to put it. A [`Channel<T>`](https://learn.microsoft.com/en-us/dotnet/core/extensions/channels) is a queue in memory: one part of our code writes to it, another part reads from it, and neither has to wait for the other. We'll put one inside a class of our own, so the rest of the code only has to know that it's a queue:
 
 {% example code/src/Cardinal.WebApp/Background/VehicleLookupQueue.cs %}
 
@@ -86,11 +86,11 @@ It's a singleton because the code that writes to the queue and the code that rea
 
 {: .talk }
 
-This queue holds a hundred messages. When it's full, `Enqueue` returns `false`, and nothing in our code checks. What would the customer see? Should they wait, or should we turn them away? An unbounded channel would never be full, but what would happen if customers kept arriving faster than we could look up their cars?
+This queue holds a hundred messages. When it's full, `Enqueue` returns `false`, and nothing in our code checks. What would the customer see? Should they wait, or should we turn them away? An [unbounded channel](https://learn.microsoft.com/en-us/dotnet/core/extensions/channels#unbounded-creation-patterns) would never be full, but what would happen if customers kept arriving faster than we could look up their cars?
 
 ## Step 3: Something to Do the Work
 
-A `BackgroundService` starts when the application starts, and runs until it stops. Ours will read messages from the queue, one after another, and look up each car. It's a new class, `VehicleLookupWorker`:
+A [`BackgroundService`](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services#backgroundservice-base-class) starts when the application starts, and runs until it stops. Ours will read messages from the queue, one after another, and look up each car. It's a new class, `VehicleLookupWorker`:
 
 {% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="1-17" %}
 
@@ -98,7 +98,7 @@ We'll add four methods to it. The first is the one that `BackgroundService` call
 
 {% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="18-22" %}
 
-This loop never finishes. When the queue is empty, it waits for the next message, without using a thread. `stopping` is cancelled when the application shuts down.
+This loop never finishes. When the queue is empty, it waits for the next message, without using a thread. `stopping` is [cancelled](https://learn.microsoft.com/en-us/dotnet/standard/threading/cancellation-in-managed-threads) when the application shuts down.
 
 It looks up one car at a time, on purpose. We're assuming that the Vehicle Information Service is one big program: while one request is delayed, the others are stuck behind it. Asking about several cars at once wouldn't get us any answers sooner.
 
@@ -106,13 +106,13 @@ Next, `LookupAsync` deals with one message. It loads the request, finds the car,
 
 {% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="24-47" %}
 
-`LookupVehicleAsync` returns two things: a status, and the service's reply if there was one. It doesn't change the quote request, so everything we save is here, in one place.
+`LookupVehicleAsync` [returns two things](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/value-tuples): a status, and the service's reply if there was one. It doesn't change the quote request, so everything we save is here, in one place.
 
 `UpdateFromVehicleReply` is the extension method we wrote in 0102, and it doesn't need to change.
 
 Two things in `LookupAsync` are easy to get wrong:
 
-- **We create our own scope.** A `DbContext` normally lasts as long as one web request. There's no web request here, so there's no scope unless we make one.
+- **We create our own [scope](https://learn.microsoft.com/en-us/dotnet/core/extensions/scoped-service).** A [`DbContext`](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/) normally lasts as long as one web request. There's no web request here, so there's no scope unless we make one.
 - **We catch every exception.** An exception in a controller gives one customer an error page. An exception that escapes from a `BackgroundService` stops the whole application, for everybody.
 
 `LookupVehicleAsync` decides what to do if the lookup fails. For now, we try once, wait five seconds at most, and then give up. We'll be coming back to this one, too:
@@ -172,7 +172,7 @@ The customer needs a page that says what's going on. This one is in `Views/Quote
 
 {% example code/src/Cardinal.WebApp/Views/Quote/VehicleLookingUp.cshtml %}
 
-A `<progress>` element with no value means "we're busy, but we don't know how long it'll take", which is exactly right. Give it our colours, in `site.scss`:
+A [`<progress>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/progress) element with no value means "we're busy, but we don't know how long it'll take", which is exactly right. Give it our colours, in `site.scss`:
 
 {% example code/src/Cardinal.WebApp/Styles/site.scss lines="157-161" mark_lines="157-161" %}
 
@@ -236,7 +236,7 @@ Add a property for each one to `VehicleInformationSettings`:
 
 {% example code/src/Cardinal.WebApp/Configuration/VehicleInformationSettings.cs lines="4-22" exclude_lines="12-16" mark_lines="9-11, 17-21" %}
 
-The settings file can only hold a number, so `Timeout` turns it into a `TimeSpan`. The code that uses it doesn't need to know that it was in seconds.
+The settings file can only hold a number, so `Timeout` turns it into a [`TimeSpan`](https://learn.microsoft.com/en-us/dotnet/api/system.timespan). The code that uses it doesn't need to know that it was in seconds.
 
 Then replace `LookupVehicleAsync` in the worker with one that has a loop:
 
@@ -246,7 +246,7 @@ There are three ways out:
 
 - We get an answer, so we return it. "That's not a valid registration number" is an answer. Asking again won't change it, so we don't.
 - We run out of attempts, so we return `Failed`.
-- The application is shutting down. The `when` clause doesn't catch that exception, so the loop stops.
+- The application is shutting down. The [`when` clause](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/exception-handling-statements#a-when-exception-filter) doesn't catch that exception, so the loop stops.
 
 Set the delay to 8000 milliseconds again, and look up a car. This time we find it. Cardinal's console shows what happened:
 
@@ -281,7 +281,7 @@ And use it in `LookupVehicleAsync`:
 
 The new lines are the ones that use `wait`: one reads the setting, and two at the end of the loop wait, then double it. There's no wait after the last attempt, because there's nothing to wait for.
 
-This is called **exponential backoff**. We leave a longer gap after every failure, so a service that's in trouble gets fewer requests from us, not more.
+This is called [**exponential backoff**](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/implement-resilient-applications/implement-retries-exponential-backoff). We leave a longer gap after every failure, so a service that's in trouble gets fewer requests from us, not more.
 
 Try it with a 50% chance of a server error, and look up a few cars. Most of them work now, and the customer never finds out that anything went wrong.
 
@@ -289,7 +289,7 @@ The worst case is a service that never replies: 5 + 1 + 10 + 2 + 20 = 38 seconds
 
 {: .talk }
 
-If the service goes down while a hundred customers are waiting, all hundred will try again after exactly one second, then all together after exactly two more. Adding a random amount to each wait, called jitter, spreads them out. Our service also sends a `Retry-After` header with its 429 replies, which says how long to wait. How would we use that?
+If the service goes down while a hundred customers are waiting, all hundred will try again after exactly one second, then all together after exactly two more. Adding a random amount to each wait, called [jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/), spreads them out. Our service also sends a [`Retry-After`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After) header with its 429 replies, which says how long to wait. How would we use that?
 
 {: .note }
 

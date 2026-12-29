@@ -11,7 +11,7 @@ body_class: draft
 
 A synchronous monolith that works beautifully, right up until it doesn't.
 
-This episode is a tour of the first version of Cardinal. It's one ASP.NET MVC web application, and it does everything the customer asks for while the customer waits: it calls every external service, saves to the database and sends the emails, all inside controller methods. We'll build on this code for the rest of the series, so it's worth knowing your way around it.
+This episode is a tour of the first version of Cardinal. It's one [ASP.NET MVC](https://learn.microsoft.com/en-us/aspnet/core/mvc/overview) web application, and it does everything the customer asks for while the customer waits: it calls every external service, saves to the database and sends the emails, all inside controller methods. We'll build on this code for the rest of the series, so it's worth knowing your way around it.
 
 {: .warning }
 
@@ -19,7 +19,7 @@ This is how not to do it. The business logic is in the controllers, every call b
 
 ## Running It
 
-Cardinal needs all six external services, and a mail server. The quickest way to start them all is with Docker, from the `external-services/code` folder in the repository:
+Cardinal needs all six external services, and a mail server. The quickest way to start them all is with [Docker](https://docs.docker.com/compose/), from the `external-services/code` folder in the repository:
 
 ```powershell
 docker compose up --build
@@ -27,7 +27,7 @@ docker compose up --build
 
 {: .note }
 
-On Rancher Desktop, set **Preferences → Container Engine** to `dockerd (moby)`. If `docker compose` can't find `dockerDesktopLinuxEngine`, it's still using Docker Desktop's context: switch back with `docker context use default`.
+On [Rancher Desktop](https://docs.rancherdesktop.io/), set **Preferences → Container Engine** to `dockerd (moby)`. If `docker compose` can't find `dockerDesktopLinuxEngine`, it's still using Docker Desktop's [context](https://docs.docker.com/engine/manage-resources/contexts/): switch back with `docker context use default`.
 
 See [External Services]({{ '/external-services/' | relative_url }}) for what each one does, and how to run them without Docker.
 
@@ -44,7 +44,7 @@ dotnet run --project src/Cardinal.WebApp
 | Cardinal | `http://localhost:5042` |
 | The emails it sends | `http://localhost:8025` |
 
-Every address and password is in `appsettings.json`. These are made-up credentials for simulated services; real ones never belong in a file like this.
+Every address and password is in [`appsettings.json`](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/). These are made-up credentials for simulated services; real ones never belong in a file like this.
 
 {% example code/src/Cardinal.WebApp/appsettings.json lines="9-41" %}
 
@@ -72,7 +72,7 @@ One row in the database holds everything the customer has told us. Each page fil
 
 {% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs %}
 
-There's more than one way to write a registration number: `AB12CDE`, `AB12 CDE` or `ab12 cde`. `Registration` tidies up whatever we give it, so we only ever save capital letters with no spaces. `field` is the value that the property stores, so we don't have to declare a field of our own.
+There's more than one way to write a registration number: `AB12CDE`, `AB12 CDE` or `ab12 cde`. `Registration` tidies up whatever we give it, so we only ever save capital letters with no spaces. [`field`](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/field) is the value that the property stores, so we don't have to declare a field of our own.
 
 The row's ID is in the URL of every page. There's no session and no cookie to keep track of, and the link in the customer's email works in any browser.
 
@@ -80,9 +80,9 @@ Each insurer's answer is a `Quote`:
 
 {% example code/src/Cardinal.WebApp/Data/Quote.cs %}
 
-Every string has a maximum length. SQLite ignores these, but most databases don't, so the forms enforce the same limits: a customer whose name is too long gets a message, not an error page.
+Every string has a maximum length. [SQLite](https://www.sqlite.org/) ignores these, but most databases don't, so the [forms enforce the same limits](https://learn.microsoft.com/en-us/aspnet/core/mvc/models/validation): a customer whose name is too long gets a message, not an error page.
 
-The database is SQLite, held in memory. There's nothing to install and every run starts clean, but when the application stops, everything is gone. `Program.cs` holds one connection open, because the database disappears when its last connection closes:
+The database is SQLite, [held in memory](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/in-memory-databases). There's nothing to install and every run starts clean, but when the application stops, everything is gone. `Program.cs` holds one connection open, because the database disappears when its last connection closes:
 
 {% example code/src/Cardinal.WebApp/Program.cs %}
 
@@ -96,7 +96,7 @@ The home page is the simplest example of a pattern we'll see on every page: call
 
 {% example code/src/Cardinal.WebApp/Controllers/HomeController.cs %}
 
-The service's address comes from `appsettings.json`. `Program.cs` binds the `VehicleInformation` section to a class, and registers it as a singleton, so the controller can ask for a `VehicleInformationSettings`:
+The service's address comes from `appsettings.json`. `Program.cs` [binds](https://learn.microsoft.com/en-us/dotnet/core/extensions/configuration#binding) the `VehicleInformation` section to a class, and registers it as a [singleton](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/service-lifetimes#singleton), so the controller can ask for a `VehicleInformationSettings`:
 
 {% example code/src/Cardinal.WebApp/Configuration/VehicleInformationSettings.cs %}
 
@@ -106,15 +106,15 @@ We could look up `"VehicleInformation:Url"` by name instead, but if we got the n
 
 {% example code/src/Cardinal.WebApp/Data/QuoteRequestExtensions.cs %}
 
-It's an extension method, so we can write `request.UpdateFromVehicleReply(reply)`, but the `QuoteRequest` class itself doesn't have to know anything about the service.
+It's an [extension method](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/extension-methods), so we can write `request.UpdateFromVehicleReply(reply)`, but the `QuoteRequest` class itself doesn't have to know anything about the service.
 
 The service has its own names for fuels, such as "Hybrid Electric (Clean)". Every insurer has different ones, so we turn the service's name into one of ours as soon as we get it:
 
 {% example code/src/Cardinal.WebApp/Data/FuelType.cs %}
 
-There's an `Other`, because it isn't our list. If the service adds a new fuel tomorrow, the customer can still get a quote. The converter sends the name, not a number, when we pass the fuel on to the Vehicle Valuation Service.
+There's an `Other`, because it isn't our list. If the service adds a new fuel tomorrow, the customer can still get a quote. The [converter](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/customize-properties#enums-as-strings) sends the name, not a number, when we pass the fuel on to the Vehicle Valuation Service.
 
-`HttpClient.Send` is the blocking version of `SendAsync`. The thread that's handling the request stops here, and does nothing until the service replies.
+[`HttpClient.Send`](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.send) is the blocking version of `SendAsync`. The thread that's handling the request stops here, and does nothing until the service replies.
 
 If the service says the registration number is invalid, that's an answer: `GetVehicle` returns null, and we show a message on the form. Anything else, such as a `500` or a timeout, is an exception, and nobody catches it.
 
@@ -134,11 +134,11 @@ Each insurer has a method of its own, because no two of them agree about anythin
 
 {% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="198-265" %}
 
-Bullfrog wants XML, a bearer token and British dates. It doesn't reply with a price, either: it replies with a reference, and we have to keep asking until the price is ready:
+Bullfrog wants XML, a [bearer token](https://datatracker.ietf.org/doc/html/rfc6750) and British dates. It doesn't reply with a price, either: it replies with a reference, and we have to keep asking until the price is ready:
 
 {% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="267-354" %}
 
-Capybara wants us to get an OAuth token first, then send money in pence and licence history in months:
+Capybara wants us to get an [OAuth token](https://oauth.net/2/grant-types/client-credentials/) first, then send money in pence and licence history in months:
 
 {% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="356-431" %}
 
@@ -148,7 +148,7 @@ We're turning the same facts into three different formats. If a fourth insurer j
 
 ## Sending the Email
 
-The controller writes each email, and `MailKitMailSender` delivers it. That's one more server the customer has to wait for:
+The controller writes each email, and `MailKitMailSender` uses [MailKit](https://github.com/jstedfast/MailKit) to deliver it. That's one more server the customer has to wait for:
 
 {% example code/src/Cardinal.WebApp/Email/MailKitMailSender.cs %}
 
@@ -178,11 +178,11 @@ Bullfrog takes about three seconds to work out a price, so Get My Quotes takes a
 - one of the server's threads is asleep, or waiting for a network connection
 - nothing has been saved except the customer's answers.
 
-Threads aren't free, and the thread pool adds new ones slowly. With enough customers waiting for quotes, there are no threads left for anybody else, and even the home page stops responding. The processor has almost nothing to do while this happens.
+Threads aren't free, and the [thread pool](https://learn.microsoft.com/en-us/dotnet/standard/threading/the-managed-thread-pool) adds new ones slowly. With enough customers waiting for quotes, there are no threads left for anybody else, and even the home page stops responding. The processor has almost nothing to do while this happens.
 
 {: .talk }
 
-Would `async` and `await` fix this? They'd give the threads back while we wait, so the home page would keep working. But the customer would still wait just as long, and one failure would still lose everything. `async` makes better use of the server; it doesn't change the design.
+Would [`async` and `await`](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/) fix this? They'd give the threads back while we wait, so the home page would keep working. But the customer would still wait just as long, and one failure would still lose everything. `async` makes better use of the server; it doesn't change the design.
 
 ## Tests
 

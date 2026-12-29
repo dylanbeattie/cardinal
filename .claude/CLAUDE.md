@@ -204,6 +204,10 @@ payment provider (see `OVERVIEW.md`). Each one lives **once**, in `external-serv
 - Explain why, not only what: the reason for a design choice or a trade-off, often as a `{: .talk }` prompt.
 - The handbook is a teaching walkthrough. Weigh every addition (a new project, package, tool or generator) against
   how much it distracts from the episode's topic, and say what complexity it adds.
+- The first time a walkthrough introduces a keyword, concept, pattern or library, link it to the page of the official
+  documentation that explains it, such as `Channel<T>`, or "declaring" a RabbitMQ queue. Link it once, where the prose
+  explains it: not in "What We'll Cover", and not again in later episodes, unless a framework has its own version of
+  it (NServiceBus's outbox, for example). Check that the page, and any `#anchor`, exists.
 - If sample data or test users are named in the prose, keep them consistent across every episode.
 
 ## Building and checking

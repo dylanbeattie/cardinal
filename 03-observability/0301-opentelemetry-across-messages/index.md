@@ -29,11 +29,11 @@ Try to find out. Run Cardinal, get some quotes, and open the console logs on the
 
 In one program, a slow request has a stack trace, or a profiler, or a breakpoint. Here, the work is spread over ten programs, and each of them only knows about its own part.
 
-**OpenTelemetry** is a standard way for programs to say what they're doing. It has three kinds of data:
+[**OpenTelemetry**](https://opentelemetry.io/docs/what-is-opentelemetry/) is a standard way for programs to say what they're doing. It has three kinds of data:
 
-- A **trace** is everything that happened because of one request. It's made of **spans**. Each span is one piece of work, with a start, an end, and a parent: the piece of work that caused it.
-- A **metric** is a number that we measure over and over again, such as how many messages are waiting.
-- A **log** is what it's always been, except that each line can say which trace it belongs to.
+- A [**trace**](https://opentelemetry.io/docs/concepts/signals/traces/) is everything that happened because of one request. It's made of [**spans**](https://opentelemetry.io/docs/concepts/signals/traces/#spans). Each span is one piece of work, with a start, an end, and a parent: the piece of work that caused it.
+- A [**metric**](https://opentelemetry.io/docs/concepts/signals/metrics/) is a number that we measure over and over again, such as how many messages are waiting.
+- A [**log**](https://opentelemetry.io/docs/concepts/signals/logs/) is what it's always been, except that each line can say which trace it belongs to.
 
 It isn't a product, and it doesn't store anything. It's a format, and libraries that write it. Where we send it is up to us, and we'll change our minds about that before the end of the episode.
 
@@ -50,9 +50,9 @@ dotnet add src/Cardinal.WebApp package OpenTelemetry.Instrumentation.AspNetCore
 
 {% example code/src/Cardinal.Plumbing/TelemetryExtensions.cs %}
 
-.NET already has classes for all of this. `HttpClient` has been creating spans all along, but nobody was listening. `AddSource` and `AddMeter` say which ones we want. Ours will all have names that begin with `Cardinal.`, and we'll get to those soon.
+.NET [already has classes](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel) for all of this. `HttpClient` has been creating spans all along, but nobody was listening. `AddSource` and `AddMeter` say which ones we want. Ours will all have names that begin with `Cardinal.`, and we'll get to those soon.
 
-We don't say where to send it, either. Aspire gives every project an environment variable, `OTEL_EXPORTER_OTLP_ENDPOINT`, with the address of its own dashboard. That's part of the OpenTelemetry standard, so every exporter understands it.
+We don't say where to send it, either. Aspire gives every project an environment variable, [`OTEL_EXPORTER_OTLP_ENDPOINT`](https://opentelemetry.io/docs/languages/sdk-configuration/otlp-exporter/), with the address of its own dashboard. That's part of the OpenTelemetry standard, so every exporter understands it.
 
 Each service needs one line. Here's the vehicle service, and the other four are the same:
 
@@ -78,7 +78,7 @@ A message can have headers too. We just have to do it ourselves:
 
 {% example code/src/Cardinal.Plumbing/MessageTracing.cs %}
 
-.NET calls a span an `Activity`, because it had them before OpenTelemetry did. `StartActivity` returns null if nobody's listening, which is why there are so many question marks.
+.NET calls a span an [`Activity`](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/distributed-tracing-concepts), because it had them before OpenTelemetry did. `StartActivity` returns null if nobody's listening, which is why there are so many question marks.
 
 If a message arrives with no header, or one that doesn't make sense, we start a new trace. Telemetry should never be the reason that a message fails.
 
@@ -158,13 +158,13 @@ A trace is for one request. To find out about all of them, we need metrics. We'l
 
 {% example code/src/Cardinal.Plumbing/PlumbingMetrics.cs %}
 
-There are three kinds:
+There are [three kinds](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/metrics-instrumentation#types-of-instruments):
 
 - A **gauge** is what it is right now, such as the number of messages in a queue. It goes up and down.
 - A **counter** only goes up. How many there have been isn't very interesting, but how fast it's going up is.
 - A **histogram** counts how many values were in each range. That lets us say "95% of messages take less than half a second". An average would hide the slow ones.
 
-The extra values, such as `queue` and `error_type`, are **tags**. We can use them to split a metric up, or filter it.
+The extra values, such as `queue` and `error_type`, are [**tags**](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/metrics-instrumentation#multi-dimensional-metrics). We can use them to split a metric up, or filter it.
 
 {% example code/src/Cardinal.Plumbing/PlumbingExtensions.cs lines="7-13" mark_lines="9" %}
 
@@ -176,7 +176,7 @@ The consumer has the rest:
 
 `ExecuteAsync` used to wait for ever. Now it has something to do every five seconds: ask RabbitMQ how long the queue is. `started` goes just after the span that we added in the last step.
 
-Every consumer also measures the dead letters. In 0205, we asked who looks at them, and how they'd find out that there are any. This is half of the answer. The other half is an alert that goes off when that number isn't zero.
+Every consumer also measures the dead letters. In 0205, we asked who looks at them, and how they'd find out that there are any. This is half of the answer. The other half is [an alert](https://grafana.com/docs/grafana/latest/alerting/) that goes off when that number isn't zero.
 
 {: .talk }
 
@@ -242,7 +242,7 @@ We still record a car's registration number: it's in the URL when we look it up,
 
 ### Too Many Tags
 
-It's tempting to add the quote ID to a metric, so that we can find it. Don't. Every different value of a tag is a separate series of numbers, which somebody has to store. Three insurers and four kinds of answer make twelve. A million quotes make a million. This is called **cardinality**, and it's how people get surprising bills.
+It's tempting to add the quote ID to a metric, so that we can find it. Don't. Every different value of a tag is a separate series of numbers, which somebody has to store. Three insurers and four kinds of answer make twelve. A million quotes make a million. This is called [**cardinality**](https://prometheus.io/docs/practices/instrumentation/#do-not-overuse-labels), and it's how people get surprising bills.
 
 IDs go in traces and logs. Tags are for things that we could write a list of.
 
@@ -256,7 +256,7 @@ Entity Framework logs every query, and the dispatcher looks in the outbox five t
 
 The Aspire dashboard is for development. It keeps everything in memory, and forgets it when we stop. In production, we need something that remembers, that can draw charts, and that can wake us up.
 
-There are lots of choices, and they nearly all understand OpenTelemetry. We'll use Grafana's, because we can run it here. It's really four programs: **Tempo** stores traces, **Prometheus** stores metrics, **Loki** stores logs, and **Grafana** shows them to us. Grafana has an image with all of them in it, for development.
+There are lots of choices, and they nearly all understand OpenTelemetry. We'll use Grafana's, because we can run it here. It's really four programs: [**Tempo**](https://grafana.com/docs/tempo/latest/) stores traces, [**Prometheus**](https://prometheus.io/docs/introduction/overview/) stores metrics, [**Loki**](https://grafana.com/docs/loki/latest/) stores logs, and [**Grafana**](https://grafana.com/docs/grafana/latest/) shows them to us. Grafana has [an image with all of them in it](https://grafana.com/docs/opentelemetry/docker-lgtm/), for development.
 
 In the AppHost, every project now needs one more setting, and we've already got eight copies of the same three lines. So first, tidy up:
 
@@ -272,7 +272,7 @@ Change `Grafana` to `true`, and run it. It's a big image, so the first time take
 
 The numbers at the top are for the business, and the dead letters. Below that are how often customers ask for quotes, how long each insurer takes, how many messages are waiting, and what's failing. The charts that show a rate need at least two of something before they have anything to draw.
 
-To find a trace, go to **Explore**, and choose **Tempo**. This finds every trace for one customer's quotes, if we replace `ID` with the ID from their address bar:
+To find a trace, go to **Explore**, and choose **Tempo**. [This finds every trace](https://grafana.com/docs/tempo/latest/traceql/) for one customer's quotes, if we replace `ID` with the ID from their address bar:
 
 ```
 { span.url.path =~ ".*ID.*" }
@@ -307,7 +307,7 @@ Two copies of the trace have to survive: the one in RabbitMQ, and the one in the
 
 {% example code/tests/Cardinal.Tests/Plumbing/MessagingTests.cs lines="85-95" %}
 
-Metrics are just as easy to break as anything else, and nobody notices until they need them. `MetricCollector` is in `Microsoft.Extensions.Diagnostics.Testing`:
+Metrics are just as easy to break as anything else, and nobody notices until they need them. [`MetricCollector`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.diagnostics.metrics.testing.metriccollector-1) is in `Microsoft.Extensions.Diagnostics.Testing`:
 
 {% example code/tests/Cardinal.Tests/BusinessMetricsTests.cs lines="25-39" %}
 

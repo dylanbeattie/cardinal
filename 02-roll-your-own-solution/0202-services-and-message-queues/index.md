@@ -24,7 +24,7 @@ We split Cardinal into services, run them with Aspire, and connect them with Rab
 
 In [0201]({{ '/02-roll-your-own-solution/0201-background-work-and-retries/' | relative_url }}), we moved the vehicle lookup out of the request. Then we restarted the server, and the customer waited forever. The database said we were looking for their car. The message that told us to look was in memory, and it was gone.
 
-We need a queue that isn't part of our application. That's what a **message broker** is: a separate program that looks after messages until somebody has dealt with them. We'll use [RabbitMQ](https://www.rabbitmq.com/).
+We need a queue that isn't part of our application. That's what a [**message broker**](https://www.rabbitmq.com/tutorials/amqp-concepts) is: a separate program that looks after messages until somebody has dealt with them. We'll use [RabbitMQ](https://www.rabbitmq.com/).
 
 Once the queue is somewhere else, the code that reads from it can be somewhere else too. The vehicle lookup doesn't need web pages or a database, so it'll become a small program of its own. We can restart the website without interrupting a lookup, and restart the lookups without taking down the website.
 
@@ -36,7 +36,7 @@ We're about to turn one program into several. What gets harder? Think about runn
 
 We already have eight programs to start: Cardinal, six external services and a mail server. We're about to add three more, so first we need a better way to run them.
 
-[Aspire](https://aspire.dev/) lets us describe a whole system in C#. We write a project called an **AppHost**, which lists everything we need, and running it starts the lot. Create one, and add it to the solution:
+[Aspire](https://aspire.dev/) lets us describe a whole system in C#. We write a project called an [**AppHost**](https://aspire.dev/get-started/app-host/), which lists everything we need, and running it starts the lot. Create one, and add it to the solution:
 
 ```powershell
 dotnet new install Aspire.ProjectTemplates
@@ -79,7 +79,7 @@ Three things to notice:
 
 - Every external service keeps the port it had before, so none of Cardinal's settings change. Each gets a link to its failure dashboard.
 - Mailpit moves here from `compose.yaml`. From now on, one command starts everything.
-- Our launch settings have an `http` and an `https` profile. We ask for `http`, so there's one address to remember: `http://localhost:5042`.
+- Our [launch settings](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/environments) have an `http` and an `https` profile. We ask for `http`, so there's one address to remember: `http://localhost:5042`.
 
 Run it:
 
@@ -87,7 +87,7 @@ Run it:
 dotnet run --project src/Cardinal.AppHost
 ```
 
-The console shows a link to the Aspire dashboard. That's a list of everything that's running, with its logs, its links, and buttons to stop and start it. Get a quote, and check that everything works as it did before.
+The console shows a link to the [Aspire dashboard](https://aspire.dev/dashboard/overview/). That's a list of everything that's running, with its logs, its links, and buttons to stop and start it. Get a quote, and check that everything works as it did before.
 
 {: .note }
 
@@ -112,11 +112,11 @@ cardinal.db*
 
 {: .warning }
 
-`EnsureCreated` creates the database if it isn't there, but never changes one that is. We'll be adding columns, in this episode and the next. Whenever `QuoteRequest` changes, stop Cardinal and delete `cardinal.db` from `src/Cardinal.WebApp`. A real system would use [migrations](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/).
+[`EnsureCreated`](https://learn.microsoft.com/en-us/ef/core/managing-schemas/ensure-created) creates the database if it isn't there, but never changes one that is. We'll be adding columns, in this episode and the next. Whenever `QuoteRequest` changes, stop Cardinal and delete `cardinal.db` from `src/Cardinal.WebApp`. A real system would use [migrations](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/).
 
 ## Step 3: Meet RabbitMQ
 
-Add the package that lets Aspire run RabbitMQ:
+Add the package that lets [Aspire run RabbitMQ](https://aspire.dev/integrations/messaging/rabbitmq/rabbitmq-get-started/):
 
 ```powershell
 dotnet add src/Cardinal.AppHost package Aspire.Hosting.RabbitMQ
@@ -126,15 +126,15 @@ In `AppHost.cs`, add RabbitMQ, and tell the web app about it:
 
 {% example code/src/Cardinal.AppHost/AppHost.cs lines="16-24" mark_lines="16, 23-24" %}
 
-`WithReference` gives the web app a connection string called `rabbitmq`, with the address and password that Aspire chose. `WaitFor` doesn't start the web app until RabbitMQ is ready.
+[`WithReference`](https://aspire.dev/get-started/app-host/#dissecting-the-apphost-code) gives the web app a connection string called `rabbitmq`, with the address and password that Aspire chose. `WaitFor` doesn't start the web app until RabbitMQ is ready.
 
-Run it again. In the Aspire dashboard, open RabbitMQ's management page. The user name and password are in the resource's details, as environment variables. There's nothing much to see yet, but these are the words we need:
+Run it again. In the Aspire dashboard, open RabbitMQ's [management page](https://www.rabbitmq.com/docs/management). The user name and password are in the resource's details, as environment variables. There's nothing much to see yet, but these are the words we need:
 
-- A **connection** is a network connection from one of our programs to RabbitMQ. They're slow to open, so each program has one and keeps it.
-- A **channel** is a lightweight conversation inside a connection. We can have lots, and they're cheap.
-- A **queue** holds messages until somebody has dealt with them.
-- An **exchange** is where messages arrive. It doesn't keep them: it decides which queues get a copy.
-- A **binding** connects a queue to an exchange.
+- A [**connection**](https://www.rabbitmq.com/docs/connections) is a network connection from one of our programs to RabbitMQ. They're slow to open, so each program has one and keeps it.
+- A [**channel**](https://www.rabbitmq.com/docs/channels) is a lightweight conversation inside a connection. We can have lots, and they're cheap.
+- A [**queue**](https://www.rabbitmq.com/docs/queues) holds messages until somebody has dealt with them.
+- An [**exchange**](https://www.rabbitmq.com/docs/exchanges) is where messages arrive. It doesn't keep them: it decides which queues get a copy.
+- A [**binding**](https://www.rabbitmq.com/docs/exchanges#what-are-bindings) connects a queue to an exchange.
 
 ```mermaid
 flowchart LR
@@ -162,7 +162,7 @@ Delete `Class1.cs`. There are two kinds of message, and the difference matters m
 
 The interfaces are empty. They're labels, so that the compiler can stop us mixing up the two.
 
-A **command** is an instruction. `LookupVehicle` means "please look this up", and exactly one service should do it. An **event** is news. `VehicleFound` means "this happened", and whoever sent it doesn't know who's listening.
+A [**command**](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CommandMessage.html) is an instruction. `LookupVehicle` means "please look this up", and exactly one service should do it. An [**event**](https://www.enterpriseintegrationpatterns.com/patterns/messaging/EventMessage.html) is news. `VehicleFound` means "this happened", and whoever sent it doesn't know who's listening.
 
 {% example code/src/Cardinal.Messages/VehicleMessages.cs %}
 
@@ -193,9 +193,9 @@ Delete `Class1.cs` again. First, the connection:
 
 {% example code/src/Cardinal.Plumbing/RabbitMqConnection.cs %}
 
-It's `Lazy`, so it opens once, when it's first needed, even if ten threads ask for it at the same moment.
+It's [`Lazy`](https://learn.microsoft.com/en-us/dotnet/framework/performance/lazy-initialization), so it opens once, when it's first needed, even if ten threads ask for it at the same moment.
 
-Next, the queues and exchanges. They don't exist until somebody creates them, which RabbitMQ calls **declaring** them:
+Next, the queues and exchanges. They don't exist until somebody creates them, which RabbitMQ calls [**declaring**](https://www.rabbitmq.com/tutorials/amqp-concepts#queues) them:
 
 {% example code/src/Cardinal.Plumbing/Topology.cs %}
 
@@ -209,9 +209,9 @@ flowchart LR
   X --> Q2[Valuation service's queue] --> VS[Valuation service]
 ```
 
-A command has one queue. An event has an exchange, and each subscriber brings a queue of its own. `Fanout` means "give a copy to every queue that's bound to you".
+A command has one queue. An event has an exchange, and each subscriber brings a queue of its own. [`Fanout`](https://www.rabbitmq.com/docs/exchanges#fanout) means "give a copy to every queue that's bound to you".
 
-`durable: true` means the queue is still there after RabbitMQ restarts.
+[`durable: true`](https://www.rabbitmq.com/docs/queues#durability) means the queue is still there after RabbitMQ restarts.
 
 {: .note }
 
@@ -226,8 +226,8 @@ And how it works:
 {% example code/src/Cardinal.Plumbing/RabbitMqMessageBus.cs %}
 
 - RabbitMQ carries bytes, and doesn't care what they mean. Ours are JSON, so we can read them on the management page, and so could a service that isn't written in .NET.
-- `Persistent` asks RabbitMQ to write the message to disk.
-- **Publisher confirms** make `BasicPublishAsync` wait until RabbitMQ says it has the message. Without them, we'd carry on as soon as the bytes had left our program, whether or not they arrived.
+- [`Persistent`](https://www.rabbitmq.com/docs/publishers#message-properties) asks RabbitMQ to write the message to disk.
+- [**Publisher confirms**](https://www.rabbitmq.com/docs/confirms#publisher-confirms) make `BasicPublishAsync` wait until RabbitMQ says it has the message. Without them, we'd carry on as soon as the bytes had left our program, whether or not they arrived.
 - Every message has an ID. Nothing uses it yet. In 0204 it'll turn out to be very useful.
 
 Finally, a method to register it all:
@@ -247,7 +247,7 @@ public static class PlumbingExtensions {
 }
 ```
 
-The `extension` block says which type we're extending. Everything inside it is an extension method, so we don't have to repeat `this IServiceCollection services` for each one.
+The [`extension` block](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/extension) says which type we're extending. Everything inside it is an extension method, so we don't have to repeat `this IServiceCollection services` for each one.
 
 {: .talk }
 
@@ -267,13 +267,13 @@ There's a lot here, so take it from the top.
 
 **`ExecuteAsync`** opens a channel, declares the queue, and starts consuming. It looks for `IEvent` to decide which kind of queue it needs. A subscriber's queue is named after the application, so the web app's is `Cardinal.WebApp.VehicleFound`.
 
-**Prefetch** is how many messages RabbitMQ will give us before we've finished any. Without a limit, it would give one program the whole queue. Ten is a guess: enough that one slow message doesn't hold up all the others, but not so many that we swamp a service that's already struggling.
+[**Prefetch**](https://www.rabbitmq.com/docs/consumer-prefetch) is how many messages RabbitMQ will give us before we've finished any. Without a limit, it would give one program the whole queue. Ten is a guess: enough that one slow message doesn't hold up all the others, but not so many that we swamp a service that's already struggling.
 
-**`ReceiveAsync`** turns the bytes back into a message, creates a scope, and calls the handler. Then it sends an **acknowledgement**. This is what we've been missing. RabbitMQ keeps the message until we say we've finished with it. If our program crashes or loses its connection first, RabbitMQ gives the message to somebody else.
+**`ReceiveAsync`** turns the bytes back into a message, creates a scope, and calls the handler. Then it sends an [**acknowledgement**](https://www.rabbitmq.com/docs/confirms#consumer-acknowledgements). This is what we've been missing. RabbitMQ keeps the message until we say we've finished with it. If our program crashes or loses its connection first, RabbitMQ gives the message to somebody else.
 
-`autoAck: false` turns that on. With `true`, RabbitMQ would forget each message as soon as it had sent it, and we'd be back where we were with the channel.
+[`autoAck: false`](https://www.rabbitmq.com/docs/confirms#acknowledgement-modes) turns that on. With `true`, RabbitMQ would forget each message as soon as it had sent it, and we'd be back where we were with the channel.
 
-If the handler throws an exception, we put the message back in the queue, and try again a second later.
+If the handler throws an exception, we [put the message back in the queue](https://www.rabbitmq.com/docs/confirms#consumer-nacks-requeue), and try again a second later.
 
 {: .talk }
 
@@ -285,7 +285,7 @@ Add a method to the `extension` block in `PlumbingExtensions` that connects a me
 
 ## Step 7: The Vehicle Service
 
-Now we can build a service. It's a **worker**: a program with no web pages, which starts, waits for messages, and handles them.
+Now we can build a service. It's a [**worker**](https://learn.microsoft.com/en-us/dotnet/core/extensions/workers): a program with no web pages, which starts, waits for messages, and handles them.
 
 ```powershell
 dotnet new worker -o src/Cardinal.VehicleService
@@ -436,7 +436,7 @@ Register it in `Program.cs`:
 
 {: .note }
 
-`VehicleFound` goes to two subscribers at once, so `VehicleValued` could arrive before the web app has finished saving the car. That's fine, because the two handlers change different columns, and Entity Framework only updates the columns we've changed. Messages can arrive in an order we didn't expect, and it's worth asking what would happen each time.
+`VehicleFound` goes to two subscribers at once, so `VehicleValued` could arrive before the web app has finished saving the car. That's fine, because the two handlers change different columns, and Entity Framework [only updates the columns we've changed](https://learn.microsoft.com/en-us/ef/core/change-tracking/). Messages can arrive in an order we didn't expect, and it's worth asking what would happen each time.
 
 If the customer gets to the value page first, they need something to look at. It's the page from 0201, with different words, and it uses the same script:
 
@@ -464,7 +464,7 @@ One copy of the vehicle service does ten lookups at a time. If that isn't enough
 
 {% example code/src/Cardinal.AppHost/AppHost.cs lines="26-29" mark_lines="27" %}
 
-That's all. The three copies share the `LookupVehicle` queue, and RabbitMQ gives each message to one of them. These are called **competing consumers**. Look up a few cars, and watch the three logs in the Aspire dashboard.
+That's all. The three copies share the `LookupVehicle` queue, and RabbitMQ gives each message to one of them. These are called [**competing consumers**](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CompetingConsumers.html). Look up a few cars, and watch the three logs in the Aspire dashboard.
 
 Now set the delay to 4000 milliseconds again, look up several cars in different tabs, and stop one of the three copies while they're all busy. Every customer still gets their car. RabbitMQ sees that the copy has gone, and gives its messages to the other two.
 
@@ -482,7 +482,7 @@ If we run fifty copies of the vehicle service, are we fifty times faster? What a
 
 Our services share `Cardinal.Messages`, so when we change a message, everything still compiles. That doesn't mean it still works. We can't replace every service at the same instant, and there may be messages in the queue that were sent by the old version.
 
-- **Adding a property is safe, if the receiver can manage without it.** Our JSON serialiser ignores properties it doesn't recognise, and uses the default value for ones that are missing. For a `string`, that's `null`, whatever the compiler thinks.
+- **Adding a property is safe, if the receiver can manage without it.** Our JSON serialiser [ignores properties it doesn't recognise](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/missing-members), and uses the default value for ones that are missing. For a `string`, that's `null`, whatever the compiler thinks.
 - **Renaming a property is not safe.** It's the same as removing one and adding another.
 - **Changing what a property means is the worst**, because nothing fails. If `EstimatedValue` changed from pounds to pence, every message would still be valid.
 
@@ -547,7 +547,7 @@ The marketing department wants to know which makes of car our customers drive. B
 - Copy the way we built the valuation service. It subscribes to the same event.
 - This one doesn't need an `HttpClient`, `Retry`, or any settings.
 - Each message gets a new handler, so the handler can't keep count. Put the counts in a class of their own, registered with `AddSingleton`.
-- Up to ten messages are handled at once. `ConcurrentDictionary` has an `AddOrUpdate` method.
+- Up to ten messages are handled at once. `ConcurrentDictionary` has an [`AddOrUpdate`](https://learn.microsoft.com/en-us/dotnet/api/system.collections.concurrent.concurrentdictionary-2.addorupdate) method.
 - Stop the service, look up a few cars, and start it again. Does it catch up? Does it remember what it had counted before?
 - For a bigger challenge: run three copies with `WithReplicas(3)`. What's wrong with the top five now?
 

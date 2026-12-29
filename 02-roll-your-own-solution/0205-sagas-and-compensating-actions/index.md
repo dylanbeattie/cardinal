@@ -40,15 +40,15 @@ If this happened to you, how would you find out that you weren't insured?
 
 If all this were in one database, we'd put it in a transaction. If any part failed, it would be as if none of it had happened.
 
-But the payment service has its own database, and so does the insurer. We can't lock their rows while a customer looks for their wallet. And once the customer has paid, it *has* happened. We can't roll it back. We can only do something else to make up for it, such as sending the money back. That's called a **compensating action**.
+But the payment service has its own database, and so does the insurer. We can't lock their rows while a customer looks for their wallet. And once the customer has paid, it *has* happened. We can't roll it back. We can only do something else to make up for it, such as sending the money back. That's called a [**compensating action**](https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction).
 
 A refund isn't the same as an undo. There's a payment and a refund on the customer's bank statement, and for a while they didn't have their money.
 
-A long-running process, made of steps that each succeed or need to be compensated for, is called a **saga**.
+A long-running process, made of steps that each succeed or need to be compensated for, is called a [**saga**](https://microservices.io/patterns/data/saga.html).
 
 {: .note }
 
-The word comes from a [paper from 1987](https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf) by Hector Garcia-Molina and Kenneth Salem, about long transactions in a single database. What we're building is also called a **process manager**: one place that remembers how far we've got, and decides what to do next. Most .NET frameworks call it a saga, so we will too.
+The word comes from a [paper from 1987](https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf) by Hector Garcia-Molina and Kenneth Salem, about long transactions in a single database. What we're building is also called a [**process manager**](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ProcessManager.html): one place that remembers how far we've got, and decides what to do next. Most .NET frameworks call it a saga, so we will too.
 
 ## Step 1: Draw It First
 
@@ -128,7 +128,7 @@ Delete `Worker.cs`. This class makes the requests:
 
 {% example code/src/Cardinal.PaymentGateway/PaymentClient.cs %}
 
-A refund has to be safe to repeat. If the first attempt works, but we never hear back, the second gets a `409 Conflict`, because there's nothing left to refund. So we check why. If it's already been refunded, that's what we wanted.
+A refund has to be safe to repeat. If the first attempt works, but we never hear back, the second gets a [`409 Conflict`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/409), because there's nothing left to refund. So we check why. If it's already been refunded, that's what we wanted.
 
 Two handlers use it:
 
@@ -252,7 +252,7 @@ Try it. Go to the payment page, confirm, and close the tab at once. Within a min
 
 {: .talk }
 
-The payment service can also call *us* when somebody pays. It's called a webhook, or a callback. That would be much quicker than asking every minute. Would we still need to ask?
+The payment service can also call *us* when somebody pays. It's called a [webhook](https://docs.stripe.com/webhooks), or a callback. That would be much quicker than asking every minute. Would we still need to ask?
 
 ## Step 8: Two at Once
 
@@ -260,14 +260,14 @@ There are now three things that can change a purchase: the customer, the saga an
 
 Suppose that a purchase is `AwaitingPayment`, and two of them read it. One moves it to `Activating`. The other, a moment later, moves it to `Cancelled`. The second one wins, because it saved last, and the customer has paid for a purchase we think was cancelled. That's a **lost update**.
 
-That's what `Version` is for. It has a `[ConcurrencyCheck]` attribute, so Entity Framework adds it to every update:
+That's what `Version` is for. It has a [`[ConcurrencyCheck]`](https://learn.microsoft.com/en-us/dotnet/api/system.componentmodel.dataannotations.concurrencycheckattribute) attribute, so Entity Framework adds it to every update:
 
 ```sql
 UPDATE "Purchases" SET "State" = 5, "Version" = 3
 WHERE "Id" = '...' AND "Version" = 2
 ```
 
-If somebody else got there first, the version isn't 2 any more. No rows change, and Entity Framework throws a `DbUpdateConcurrencyException`. This is called **optimistic concurrency**: we don't lock anything, we just make sure that nobody's changed it.
+If somebody else got there first, the version isn't 2 any more. No rows change, and Entity Framework throws a `DbUpdateConcurrencyException`. This is called [**optimistic concurrency**](https://learn.microsoft.com/en-us/ef/core/saving/concurrency): we don't lock anything, we just make sure that nobody's changed it.
 
 What do we do with the exception? Nothing new:
 

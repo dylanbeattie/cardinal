@@ -27,7 +27,7 @@ We've handed over our messaging, but Cardinal still has two long-running jobs of
 
 We wrote both by hand. They remember where they've got to in our own tables. They need locks, a version number, and a background worker that looks in the database once a second to see if anything's late.
 
-These are both **sagas**, and NServiceBus has a class for that.
+These are both [**sagas**](https://docs.particular.net/nservicebus/sagas/), and NServiceBus has a class for that.
 
 There's another problem, which we've been putting off since 0204. When a message goes to the error queue, who looks at it? What do they do next? So far, the answer has been RabbitMQ's management page, and a lot of patience.
 
@@ -47,11 +47,11 @@ And here's the saga:
 
 - `IAmStartedByMessages` says which message starts a new saga. The others only make sense if there is one already.
 - `QuotesSagaData` is what it remembers. NServiceBus loads it before each message, and saves it afterwards.
-- `ConfigureHowToFindSaga` says which saga a message belongs to. That's **correlation**. Every answer has the ID of its round, so that's what we use.
-- `RequestTimeout` sends a message to our future selves. It's the same as `StopWaitingForQuotes` in 0401, except that NServiceBus knows which saga it's for.
-- `MarkAsComplete` deletes the data. If the timeout arrives after that, NServiceBus ignores it.
+- [`ConfigureHowToFindSaga`](https://docs.particular.net/nservicebus/sagas/message-correlation) says which saga a message belongs to. That's **correlation**. Every answer has the ID of its round, so that's what we use.
+- [`RequestTimeout`](https://docs.particular.net/nservicebus/sagas/timeouts) sends a message to our future selves. It's the same as `StopWaitingForQuotes` in 0401, except that NServiceBus knows which saga it's for.
+- [`MarkAsComplete`](https://docs.particular.net/nservicebus/sagas/#ending-a-saga) deletes the data. If the timeout arrives after that, NServiceBus ignores it.
 
-There's no lock. Two insurers can still answer at the same moment, but NServiceBus locks the saga's data for us. In 0204, we had to know that we needed that. Here, we'd have to work hard to avoid it.
+There's no lock. Two insurers can still answer at the same moment, but NServiceBus [locks the saga's data](https://docs.particular.net/nservicebus/sagas/concurrency) for us. In 0204, we had to know that we needed that. Here, we'd have to work hard to avoid it.
 
 There's no database either, or no sign of one. The saga doesn't read our tables, write emails or save quotes. It makes decisions, and tells other people about them. That's the best way to keep a saga simple, and it's quick to test.
 
@@ -105,7 +105,7 @@ In 0205, we drew this as a set of states, with arrows between them. Is it easier
 
 ### What the Customer Sees
 
-The saga's data belongs to the saga. NServiceBus stores it as JSON, in a table of its own, and deletes it at the end. Our pages can't use that. They still need to show a customer their purchase, today and next week.
+The saga's data belongs to the saga. NServiceBus stores it [as JSON, in a table of its own](https://docs.particular.net/persistence/sql/saga), and deletes it at the end. Our pages can't use that. They still need to show a customer their purchase, today and next week.
 
 So we'll keep our `Purchases` table, but it has a different job. It isn't how we decide what happens next. It's only what we show:
 
@@ -141,7 +141,7 @@ A session can only be used once, and it has to be open before we ask for a `Card
 
 {% example code/src/Cardinal.WebApp/Controllers/PurchaseController.cs lines="41-55" mark_lines="44-45" %}
 
-The constructor needs an `IServiceScopeFactory`, and `Program.cs` needs a route for `StartPurchase`:
+The constructor needs an [`IServiceScopeFactory`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.iservicescopefactory), and `Program.cs` needs a route for `StartPurchase`:
 
 {% example code/src/Cardinal.WebApp/Program.cs lines="29-38" mark_lines="32" %}
 
@@ -157,7 +157,7 @@ In 0401, we asked what happens if an insurer activates a policy, and its reply t
 
 There are two ways for this to happen. If we've asked for the refund, but it hasn't happened yet, there's still a saga. It logs an error, and carries on with the refund.
 
-If the refund has finished, the saga has gone. NServiceBus lets us decide what to do about that:
+If the refund has finished, the saga has gone. NServiceBus [lets us decide](https://docs.particular.net/nservicebus/sagas/saga-not-found) what to do about that:
 
 {% example code/src/Cardinal.WebApp/Purchases/LatePolicyHandler.cs %}
 
@@ -173,10 +173,10 @@ There's one more gap. `StartPurchase` takes about a second to arrive. If a custo
 
 Particular's other tools are separate programs:
 
-- **ServiceControl** reads the error queue, and keeps what it finds in a database. It also collects a copy of every message that worked, and measurements from every endpoint.
-- **ServicePulse** is a web page that shows us all of it.
+- [**ServiceControl**](https://docs.particular.net/servicecontrol/) reads the error queue, and keeps what it finds in a database. It also collects a copy of every message that worked, and measurements from every endpoint.
+- [**ServicePulse**](https://docs.particular.net/servicepulse/) is a web page that shows us all of it.
 
-There's an Aspire package for the programs, and an NServiceBus package that connects our endpoints to them:
+There's [an Aspire package](https://docs.particular.net/platform/aspire) for the programs, and [an NServiceBus package](https://docs.particular.net/platform/connecting) that connects our endpoints to them:
 
 ```powershell
 dotnet add src/Cardinal.AppHost package Particular.Aspire.Hosting.ServicePlatform
@@ -187,10 +187,10 @@ dotnet add src/Cardinal.Plumbing package NServiceBus.ServicePlatform.Connector
 
 {% example code/src/Cardinal.Plumbing/EndpointExtensions.cs lines="33-43" mark_lines="38" %}
 
-- **Heartbeats** say that an endpoint is still running.
-- **Message audit** sends a copy of every message that we handle.
-- **Saga audit** sends a copy of a saga's data each time it changes.
-- **Metrics** are the length of each queue, and how long everything takes.
+- [**Heartbeats**](https://docs.particular.net/monitoring/heartbeats/) say that an endpoint is still running.
+- [**Message audit**](https://docs.particular.net/nservicebus/operations/auditing) sends a copy of every message that we handle.
+- [**Saga audit**](https://docs.particular.net/nservicebus/sagas/saga-audit) sends a copy of a saga's data each time it changes.
+- [**Metrics**](https://docs.particular.net/monitoring/metrics/) are the length of each queue, and how long everything takes.
 
 {: .warning }
 
@@ -206,7 +206,7 @@ Change `ServicePulse` to `true` in the AppHost's `appsettings.json`:
 
 The first time, there's a lot to download. When it's running, open **particular-servicepulse** from the Aspire dashboard. Under **Monitoring**, there's a line for each of our eight endpoints.
 
-Now lose a message. Get some quotes, set Aardvark's server errors to 100% on `http://localhost:5238/failures`, and buy its policy. In ServicePulse, look at **Failed Messages**:
+Now lose a message. Get some quotes, set Aardvark's server errors to 100% on `http://localhost:5238/failures`, and buy its policy. In ServicePulse, look at [**Failed Messages**](https://docs.particular.net/servicepulse/intro-failed-messages):
 
 - There's one `PolicyPaidFor`, from `Cardinal.QuoteService.Aardvark`.
 - Click on it, and there's the exception, the stack trace, the headers, and what was in the message.
@@ -270,7 +270,7 @@ Chapter 2 wasn't a waste of time. Nothing in this chapter is a new idea. An endp
 dotnet test
 ```
 
-`TestableSaga` runs a saga with a clock that we control. `AdvanceTime` moves the clock, and delivers any timeouts on the way:
+[`TestableSaga`](https://docs.particular.net/nservicebus/testing/saga-scenario-testing) runs a saga with a clock that we control. `AdvanceTime` moves the clock, and delivers any timeouts on the way:
 
 {% example code/tests/Cardinal.Tests/Purchases/PurchaseSagaTests.cs lines="14-18, 45-58, 92-102" %}
 

@@ -27,7 +27,7 @@ When the customer clicks Get My Quotes, the `Cover` action asks Aardvark, then B
 
 If any one of them fails, it's worse. Turn on some server errors on Capybara's failure dashboard, `http://localhost:5240/failures`, and ask for quotes. Aardvark and Bullfrog both gave us a price, and the customer sees a sad cardinal.
 
-We want to ask all three at once, show each answer as soon as we have it, and not mind if somebody doesn't reply. This pattern is called **scatter-gather**:
+We want to ask all three at once, show each answer as soon as we have it, and not mind if somebody doesn't reply. This pattern is called [**scatter-gather**](https://www.enterpriseintegrationpatterns.com/patterns/messaging/BroadcastAggregate.html):
 
 ```mermaid
 flowchart LR
@@ -63,9 +63,9 @@ Now the messages:
 
 {% example code/src/Cardinal.Messages/QuoteMessages.cs %}
 
-Pounds, years, cc and British spelling. This is called a **canonical data model**, which is a grand name for "we picked one format, and everybody translates to and from it". With three insurers, there are three translations. If every part of Cardinal knew about every insurer's format, there would be far more.
+Pounds, years, cc and British spelling. This is called a [**canonical data model**](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CanonicalDataModel.html), which is a grand name for "we picked one format, and everybody translates to and from it". With three insurers, there are three translations. If every part of Cardinal knew about every insurer's format, there would be far more.
 
-`RoundId` is a **correlation identifier**. Three answers will come back, at any time and in any order, mixed up with the answers to other customers' questions. Every reply includes the `RoundId` from the request, so we know which question it answers.
+`RoundId` is a [**correlation identifier**](https://www.enterpriseintegrationpatterns.com/patterns/messaging/CorrelationIdentifier.html). Three answers will come back, at any time and in any order, mixed up with the answers to other customers' questions. Every reply includes the `RoundId` from the request, so we know which question it answers.
 
 There are three possible replies. "No" is an answer, so `QuoteDeclined` isn't a failure. `QuoteFailed` means we tried, and never found out.
 
@@ -102,7 +102,7 @@ Here's Aardvark. Create an `Insurers` folder:
 
 It's `GetAardvarkQuote`, from `QuoteController`, with two changes. It reads from a message instead of the database, and it's asynchronous, so it doesn't hold a thread while it waits.
 
-This is a **message translator**. Everything strange about Aardvark is in this file: litres, capital letters, and saying no with a 422. Nothing outside it needs to know.
+This is a [**message translator**](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageTranslator.html). Everything strange about Aardvark is in this file: litres, capital letters, and saying no with a 422. Nothing outside it needs to know.
 
 Do the same for Bullfrog and Capybara:
 
@@ -174,7 +174,7 @@ The quotes page has to cope with a round that isn't finished. It shows the lates
 
 {% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="200-206, 216-223" mark_lines="201-205, 216-222" %}
 
-The table moves to a view of its own, because soon we'll want to fetch it without the rest of the page:
+The table moves to [a view of its own](https://learn.microsoft.com/en-us/aspnet/core/mvc/views/partial), because soon we'll want to fetch it without the rest of the page:
 
 {% example code/src/Cardinal.WebApp/Views/Quote/_QuoteList.cshtml %}
 
@@ -192,7 +192,7 @@ What's left in `Quotes.cshtml` is everything around it:
 
 {% example code/src/Cardinal.WebApp/Views/Quote/Quotes.cshtml exclude_lines="18-21" mark_lines="1, 4, 8, 10-16" %}
 
-The `<div>` has two `data-` attributes that nothing uses yet. `Url.Action` doesn't need the `QuoteList` action to exist.
+The `<div>` has two [`data-` attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/How_to/Use_data_attributes) that nothing uses yet. `Url.Action` doesn't need the `QuoteList` action to exist.
 
 Run it, and ask for some quotes. The page appears at once, with all three insurers and a spinner next to each. They'll spin for ever. The three services are getting quotes and publishing them, and nobody's listening.
 
@@ -200,11 +200,11 @@ Run it, and ask for some quotes. The page appears at once, with all three insure
 
 When a quote arrives, we'll want to tell the customer's browser. In 0201 the browser asked the server once a second whether anything had changed. [SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction) keeps a connection open, so the server can say so.
 
-It's part of ASP.NET Core, so there's no package to install. We need a **hub**, which is like a controller for connections:
+It's part of ASP.NET Core, so there's no package to install. We need a [**hub**](https://learn.microsoft.com/en-us/aspnet/core/signalr/hubs), which is like a controller for connections:
 
 {% example code/src/Cardinal.WebApp/Hubs/QuotesHub.cs %}
 
-A browser calls `Watch` to say which customer's page it's showing, and we put it in a **group** with that ID. A customer with two tabs open has two connections in the same group.
+A browser calls `Watch` to say which customer's page it's showing, and we put it in a [**group**](https://learn.microsoft.com/en-us/aspnet/core/signalr/groups) with that ID. A customer with two tabs open has two connections in the same group.
 
 Set it up in `Program.cs`:
 
@@ -212,7 +212,7 @@ Set it up in `Program.cs`:
 
 ## Step 5: Gather
 
-Now, the **aggregator**. It collects the answers, and decides when we've got enough. Create a `Quotes` folder:
+Now, the [**aggregator**](https://www.enterpriseintegrationpatterns.com/patterns/messaging/Aggregator.html). It collects the answers, and decides when we've got enough. Create a `Quotes` folder:
 
 {% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs exclude_lines="41-53" %}
 
@@ -224,7 +224,7 @@ Follow one answer through `AddAsync`:
 
 **`CompleteAsync`** looks more complicated than it should be. Imagine that Aardvark's and Capybara's quotes arrive at the same moment, and they're the last two. We handle them at the same time. Both are saved, both handlers count three quotes, and both decide that the round is complete. The customer gets two emails.
 
-So we don't ask "is it complete?" and then complete it. We do both in one statement, and check how many rows changed. SQL Server, PostgreSQL and SQLite all promise that only one of the two will change that row. That one sends the email.
+So we don't ask "is it complete?" and then complete it. We do both [in one statement](https://learn.microsoft.com/en-us/ef/core/saving/execute-insert-update-delete), and check how many rows changed. SQL Server, PostgreSQL and SQLite all promise that only one of the two will change that row. That one sends the email.
 
 The email used to be written during a request, so `Url.Action` knew our address. Now there's no request, and we have to say what it is:
 
@@ -276,7 +276,7 @@ We wait for every insurer, or for thirty seconds. What other rules could we have
 
 ## Step 7: Live on the Page
 
-The customer shouldn't have to keep refreshing. We need SignalR's JavaScript library. It comes from npm, as a package called `@microsoft/signalr`. Copy `dist/browser/signalr.min.js` from it into `wwwroot/lib/signalr`:
+The customer shouldn't have to keep refreshing. We need SignalR's [JavaScript library](https://learn.microsoft.com/en-us/aspnet/core/signalr/javascript-client). It comes from npm, as a package called `@microsoft/signalr`. Copy `dist/browser/signalr.min.js` from it into `wwwroot/lib/signalr`:
 
 ```powershell
 npm pack @microsoft/signalr
@@ -310,7 +310,7 @@ Ask for quotes, and watch each spinner turn into an answer.
 
 {: .talk }
 
-With two copies of the web app, a customer's browser is connected to one of them. RabbitMQ might give their quote to the other. What happens then? Look up SignalR's **backplane**. Would it be a disaster if we didn't have one?
+With two copies of the web app, a customer's browser is connected to one of them. RabbitMQ might give their quote to the other. What happens then? Look up SignalR's [**backplane**](https://learn.microsoft.com/en-us/aspnet/core/signalr/scale). Would it be a disaster if we didn't have one?
 
 ## Step 8: Retrieve My Quotes
 
@@ -370,7 +370,7 @@ Waiting thirty seconds for a deadline would make a very slow test, so this one s
 
 ### Hints
 
-- `VehicleHandler` knows when there's news. It can ask for an `IHubContext<QuotesHub>`, as the aggregator does.
+- `VehicleHandler` knows when there's news. It can ask for an [`IHubContext<QuotesHub>`](https://learn.microsoft.com/en-us/aspnet/core/signalr/hubcontext), as the aggregator does.
 - Send the message after `SaveChangesAsync`, not before. Why does the order matter?
 - `Watch` takes a quote request's ID, so you can use the same hub. Send a message with a different name, such as `VehicleChanged`.
 - `vehicle-lookup.js` reloads the page when there's an answer. Keep that, and replace the part that decides when.

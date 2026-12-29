@@ -50,11 +50,11 @@ From here until the end of Step 4, the solution won't build. We could run two me
 dotnet add src/Cardinal.Messages package NServiceBus.MessageInterfaces
 ```
 
-We wrote our own `ICommand` and `IEvent` in 0203. NServiceBus has the same two, with the same meanings, so delete ours. Then each file needs `using NServiceBus;`:
+We wrote our own `ICommand` and `IEvent` in 0203. NServiceBus has [the same two](https://docs.particular.net/nservicebus/messaging/messages-events-commands), with the same meanings, so delete ours. Then each file needs `using NServiceBus;`:
 
 {% example code/src/Cardinal.Messages/VehicleMessages.cs mark_lines="1" %}
 
-There's a third one, `IMessage`, for **replies**. An insurer's answer isn't news for anybody who's interested. It goes back to whoever asked:
+There's a third one, `IMessage`, for [**replies**](https://docs.particular.net/nservicebus/messaging/reply-to-a-message). An insurer's answer isn't news for anybody who's interested. It goes back to whoever asked:
 
 {% example code/src/Cardinal.Messages/QuoteMessages.cs lines="39-51" mark_lines="48, 51" %}
 
@@ -74,16 +74,16 @@ dotnet add src/Cardinal.Plumbing package NServiceBus
 dotnet add src/Cardinal.Plumbing package NServiceBus.RabbitMQ
 ```
 
-In NServiceBus, each service is an **endpoint**. It has a name, and one queue, with the same name. All of ours are set up the same way, so we'll write that once:
+In NServiceBus, each service is an [**endpoint**](https://docs.particular.net/nservicebus/endpoints/). It has a name, and one queue, with the same name. All of ours are set up the same way, so we'll write that once:
 
 {% example code/src/Cardinal.Plumbing/EndpointExtensions.cs exclude_lines="36" %}
 
-- The **transport** is RabbitMQ. It could be Azure Service Bus, Amazon SQS or SQL Server, and our handlers wouldn't change.
-- `EnableInstallers` creates the queues and exchanges when the program starts. That was our `Topology`.
-- `Recoverability` is `Retry`, from 0202. We've asked for the same thing: two more tries, after one second and then two.
-- If all three fail, the message goes to a queue called `error`. That's our dead letter queue, except that there's one for the whole system.
+- The [**transport**](https://docs.particular.net/transports/) is RabbitMQ. It could be Azure Service Bus, Amazon SQS or SQL Server, and our handlers wouldn't change.
+- [`EnableInstallers`](https://docs.particular.net/nservicebus/operations/installers) creates the queues and exchanges when the program starts. That was our `Topology`.
+- [`Recoverability`](https://docs.particular.net/nservicebus/recoverability/) is `Retry`, from 0202. We've asked for the same thing: two more tries, after one second and then two.
+- If all three fail, the message goes to a queue called [`error`](https://docs.particular.net/nservicebus/recoverability/configure-error-handling). That's our dead letter queue, except that there's one for the whole system.
 
-NServiceBus finds our message handlers by itself, so there's no list of them. It also checks that RabbitMQ is set up properly, by asking its management API. Aspire puts that on a random port, so the AppHost has to pass it on:
+NServiceBus finds our [message handlers](https://docs.particular.net/nservicebus/handlers/) by itself, so there's no list of them. It also checks that RabbitMQ is set up properly, by asking its management API. Aspire puts that on a random port, so the AppHost has to pass it on:
 
 {% example code/src/Cardinal.AppHost/AppHost.cs lines="44-60" mark_lines="52" %}
 
@@ -97,7 +97,7 @@ And this is its handler:
 
 `context` is how a handler does anything with messages: it can `Send`, `Publish` or `Reply`. The `try`, the `catch` and the call to `Retry` have gone. If the Vehicle Information Service is down, `ActuallyLookupVehicleAsync` throws an exception, and that's all we have to do.
 
-`Retry` had another job: it gave up on a slow request. NServiceBus doesn't do that. `HttpClient` gives up by itself, but not for 100 seconds, so we've changed that to 4.
+`Retry` had another job: it gave up on a slow request. NServiceBus doesn't do that. `HttpClient` gives up by itself, but [not for 100 seconds](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.timeout), so we've changed that to 4.
 
 {: .talk }
 
@@ -142,13 +142,13 @@ dotnet add src/Cardinal.WebApp package NServiceBus.Persistence.Sql.Transactional
 
 {% example code/src/Cardinal.WebApp/Messaging/DatabaseExtensions.cs %}
 
-NServiceBus keeps its outbox in our database, in the same transaction as our own changes. That's the same idea as ours, so it has the same requirement: it has to be able to use our database. It doesn't support SQLite, but it does support PostgreSQL, and we've been using that since 0204.
+NServiceBus keeps its [outbox](https://docs.particular.net/nservicebus/outbox/) in our database, in the same transaction as our own changes. That's the same idea as ours, so it has the same requirement: it has to be able to use our database. It doesn't support SQLite, but it does [support PostgreSQL](https://docs.particular.net/persistence/sql/dialect-postgresql), and we've been using that since 0204.
 
 `UseDatabase` turns on the outbox. When a handler runs, NServiceBus opens a connection and starts a transaction. Anything we send is saved in that transaction, and only goes to RabbitMQ once it's been committed. NServiceBus also saves the ID of the message we're handling, so if it turns up again, it's ignored. That's our outbox and our inbox, in one line.
 
 But it only works if our changes are in the same transaction. That's what `AddDatabase` is for. Inside a handler, it gives us a `CardinalDbContext` that uses NServiceBus's connection. Anywhere else, it gives us an ordinary one.
 
-Then the web app needs to know where to send its commands. An event goes to anybody who's interested, but a command goes to one place, and the sender has to say where:
+Then the web app needs to know [where to send its commands](https://docs.particular.net/nservicebus/messaging/routing). An event goes to anybody who's interested, but a command goes to one place, and the sender has to say where:
 
 {% example code/src/Cardinal.WebApp/Program.cs lines="26-38" mark_lines="30-38" %}
 
@@ -158,7 +158,7 @@ Those twelve lines replace seventeen. We don't need `AddMessageHandler` any more
 
 The outbox works inside a handler. A controller isn't a handler: nobody sent it a message. So we have the problem from 0204 again. If we save and then send, a crash in between means that nobody ever looks up the customer's car.
 
-NServiceBus's answer is a **transactional session**. We open it before the action, and commit it afterwards. We've put that in an attribute:
+NServiceBus's answer is a [**transactional session**](https://docs.particular.net/nservicebus/transactional-session/). We open it before the action, and commit it afterwards. We've put that in an attribute:
 
 {% example code/src/Cardinal.WebApp/Messaging/SendsMessagesAttribute.cs %}
 
@@ -166,7 +166,7 @@ Now the home page can save the request, and send two messages:
 
 {% example code/src/Cardinal.WebApp/Controllers/HomeController.cs lines="12-32" mark_lines="12-16, 21, 27-29" %}
 
-The first is the same as before. The second is the deadline. It's a message to ourselves, and it arrives in 15 seconds:
+The first is the same as before. The second is the deadline. It's a message to ourselves, and [it arrives in 15 seconds](https://docs.particular.net/nservicebus/messaging/delayed-delivery):
 
 {% example code/src/Cardinal.WebApp/Messaging/Deadline.cs %}
 
@@ -218,7 +218,7 @@ The insurer has 30 seconds to activate the policy. After 45, we give the money b
 
 That's still a guess. What if the insurer activates the policy, and its reply takes a minute to get to us? Then the customer has a policy and a refund. For now, `FindAsync` logs a warning. How would you make sure that somebody reads it?
 
-`PaymentChecker` isn't in a handler or a controller, so it uses `IMessageSession`, which sends a message at once. That's all right here. If saving fails, we ask about the payment twice, and that does no harm.
+`PaymentChecker` isn't in a handler or a controller, so it uses [`IMessageSession`](https://docs.particular.net/nservicebus/messaging/send-a-message), which sends a message at once. That's all right here. If saving fails, we ask about the payment twice, and that does no harm.
 
 ## Step 5: Delete the Plumbing
 
@@ -231,7 +231,7 @@ This is the good part. Delete all of these:
 
 It builds again. Run it, get some quotes, and buy a policy. It should look just as it did before, apart from that second.
 
-Open RabbitMQ's management page. There are eight queues for our eight endpoints, and one called `error`. There are 28 more with names like `nsb.v2.delay-level-05`. RabbitMQ can't deliver a message later by itself, so NServiceBus built something that can: a message that's due in 45 seconds passes through a few of those on its way.
+Open RabbitMQ's management page. There are eight queues for our eight endpoints, and one called `error`. There are 28 more with names like `nsb.v2.delay-level-05`. RabbitMQ can't deliver a message later by itself, so NServiceBus [built something that can](https://docs.particular.net/transports/rabbitmq/delayed-delivery): a message that's due in 45 seconds passes through a few of those on its way.
 
 {: .note }
 
@@ -253,15 +253,15 @@ These used to be faster. When every try failed, our own version told the custome
 
 {: .talk }
 
-We could have both. A handler could catch the exception and publish `PolicyActivationFailed`, like it used to. NServiceBus also lets us run some code when a message goes to the error queue. Which failures are worth it?
+We could have both. A handler could catch the exception and publish `PolicyActivationFailed`, like it used to. NServiceBus also lets us [run some code](https://docs.particular.net/nservicebus/recoverability/subscribing-to-error-notifications) when a message goes to the error queue. Which failures are worth it?
 
 ## Step 7: Watch It
 
-NServiceBus creates its own spans, and passes the trace on in its own headers. That's why we could delete `MessageTracing`. We only have to listen:
+NServiceBus [creates its own spans](https://docs.particular.net/nservicebus/operations/opentelemetry), and passes the trace on in its own headers. That's why we could delete `MessageTracing`. We only have to listen:
 
 {% example code/src/Cardinal.Plumbing/TelemetryExtensions.cs lines="14-25" mark_lines="17, 20" %}
 
-By default, though, everybody who receives an **event** starts a new trace, with a link to the old one. That makes sense if one event sets off thousands of things. For us, it cuts a customer's request into a dozen pieces. NServiceBus runs every message through a pipeline, and we can add a step of our own:
+By default, though, everybody who receives an **event** starts a new trace, with a link to the old one. That makes sense if one event sets off thousands of things. For us, it cuts a customer's request into a dozen pieces. NServiceBus runs every message through a [pipeline](https://docs.particular.net/nservicebus/pipeline/), and we can [add a step of our own](https://docs.particular.net/nservicebus/pipeline/manipulate-with-behaviors):
 
 {% example code/src/Cardinal.Plumbing/SameTraceBehavior.cs %}
 
@@ -271,7 +271,7 @@ Then register it in `EndpointExtensions`:
 
 NServiceBus has metrics too: how many messages succeed, how many fail, and how long each one waits. Our Grafana dashboard now uses those.
 
-Two things have changed. NServiceBus doesn't measure how many messages are in a queue, so that chart now shows **critical time**, which is how long a message takes from being sent to being handled. And the number at the top counts the messages that have *gone* to the error queue, not the ones that are still there. If somebody deals with one, the number doesn't go down. In 0402, we'll get something better for that.
+Two things have changed. NServiceBus doesn't measure how many messages are in a queue, so that chart now shows [**critical time**](https://docs.particular.net/monitoring/metrics/definitions#metrics-captured-critical-time), which is how long a message takes from being sent to being handled. And the number at the top counts the messages that have *gone* to the error queue, not the ones that are still there. If somebody deals with one, the number doesn't go down. In 0402, we'll get something better for that.
 
 ## Where We've Got To
 
@@ -307,7 +307,7 @@ dotnet test
 
 The tests for our plumbing have gone, along with the plumbing. Testing NServiceBus is somebody else's job.
 
-`NServiceBus.Testing` has a fake `context` that remembers what a handler did with it. There's no RabbitMQ, and nothing to set up:
+[`NServiceBus.Testing`](https://docs.particular.net/nservicebus/testing/) has a fake `context` that remembers what a handler did with it. There's no RabbitMQ, and nothing to set up:
 
 {% example code/tests/Cardinal.Tests/Services/InsurerTests.cs lines="198-225" %}
 
@@ -324,7 +324,7 @@ Replace it with a command called `ActivatePolicy`, which only goes to the insure
 ### Hints
 
 - `RouteToEndpoint` in `Program.cs` won't do. It gives each type of message one destination, and this one depends on the quote.
-- `SendOptions` has a `SetDestination` method. `Deadline` is an example of how to use `SendOptions`.
+- `SendOptions` has a [`SetDestination`](https://docs.particular.net/nservicebus/messaging/send-a-message) method. `Deadline` is an example of how to use `SendOptions`.
 - Each insurer's endpoint has a name that we can work out.
 - Which check in the handler can we delete now? Which one do we still need?
 - What happens if we add a fourth insurer? What happens if we get its name wrong?
