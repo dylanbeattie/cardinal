@@ -94,6 +94,18 @@ The home page is the simplest example of a pattern we'll see on every page: call
 
 {% example code/src/Cardinal.WebApp/Controllers/HomeController.cs %}
 
+The service's address comes from `appsettings.json`. `Program.cs` binds the `VehicleInformation` section to a class, and registers it as a singleton, so the controller can ask for a `VehicleInformationSettings`:
+
+{% example code/src/Cardinal.WebApp/Configuration/VehicleInformationSettings.cs %}
+
+We could look up `"VehicleInformation:Url"` by name instead, but if we got the name wrong, we'd only find out when a customer looked up a car. The compiler checks the name of a property.
+
+`GetVehicle` calls the service, and does nothing else. Turning the reply into a quote request is a separate job, so it has a method of its own:
+
+{% example code/src/Cardinal.WebApp/Data/QuoteRequestExtensions.cs %}
+
+It's an extension, so we can write `QuoteRequest.FromVehicleReply(reply)`, but the `QuoteRequest` class itself doesn't have to know anything about the service.
+
 The service has its own names for fuels, such as "Hybrid Electric (Clean)". Every insurer has different ones, so we turn the service's name into one of ours as soon as we get it:
 
 {% example code/src/Cardinal.WebApp/Data/FuelType.cs %}
@@ -102,7 +114,7 @@ There's an `Other`, because it isn't our list. If the service adds a new fuel to
 
 `HttpClient.Send` is the blocking version of `SendAsync`. The thread that's handling the request stops here, and does nothing until the service replies.
 
-If the service says the registration number is invalid, that's an answer, and we show it on the form. Anything else, such as a `500` or a timeout, is an exception, and nobody catches it.
+If the service says the registration number is invalid, that's an answer: `GetVehicle` returns null, and we show a message on the form. Anything else, such as a `500` or a timeout, is an exception, and nobody catches it.
 
 When that happens, the customer gets a page that says "Sorry, something went wrong", and not much else. We can see more: a small grey link at the bottom, "Show error details", opens the full exception and its stack trace, with the lines from our own code in bold.
 

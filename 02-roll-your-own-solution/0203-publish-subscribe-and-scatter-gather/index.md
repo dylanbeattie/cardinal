@@ -146,7 +146,7 @@ A quote belongs to a round, and it can now be a failure as well as a price or a 
 
 A quote request now has rounds, instead of a single list of quotes:
 
-{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="70" mark_lines="70" %}
+{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="73" mark_lines="73" %}
 
 {% example code/src/Cardinal.WebApp/Data/CardinalDbContext.cs mark_lines="7" %}
 

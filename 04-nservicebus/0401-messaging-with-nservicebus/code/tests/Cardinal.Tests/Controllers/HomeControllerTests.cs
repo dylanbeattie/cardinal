@@ -24,5 +24,13 @@ public sealed class HomeControllerTests : IDisposable {
 		app.Bus.Later.ShouldHaveSingleItem().ShouldBe(new StopWaitingForVehicle(request.Id));
 	}
 
+	[Fact]
+	public async Task The_registration_number_is_saved_in_capitals_without_spaces() {
+		await app.CreateController<HomeController>()
+			.Index(new RegistrationForm { Registration = "ab12 cde" });
+
+		app.Query(db => db.QuoteRequests.Single()).Registration.ShouldBe("AB12CDE");
+	}
+
 	public void Dispose() => app.Dispose();
 }

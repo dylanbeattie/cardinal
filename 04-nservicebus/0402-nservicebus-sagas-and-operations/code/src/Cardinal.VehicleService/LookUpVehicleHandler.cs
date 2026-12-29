@@ -6,7 +6,7 @@ namespace Cardinal.VehicleService;
 
 public class LookUpVehicleHandler(
 	IHttpClientFactory http,
-	IConfiguration configuration
+	VehicleInformationSettings settings
 ) : IHandleMessages<LookUpVehicle> {
 	public async Task Handle(LookUpVehicle command, IMessageHandlerContext context) {
 		var vehicle = await GetVehicleAsync(command.Registration, context.CancellationToken);
@@ -38,7 +38,7 @@ public class LookUpVehicleHandler(
 	/// <summary>Returns null if the service says the registration number isn't valid.</summary>
 	private async Task<VehicleReply?> GetVehicleAsync(string registration, CancellationToken cancel) {
 		using var client = http.CreateClient();
-		var url = $"{configuration["VehicleInformation:Url"]}"
+		var url = $"{settings.Url}"
 			+ $"/v1/trade/vehicles/registration/{Uri.EscapeDataString(registration)}";
 		using var response = await client.GetAsync(url, cancel);
 		if (response.StatusCode == HttpStatusCode.BadRequest) return null;

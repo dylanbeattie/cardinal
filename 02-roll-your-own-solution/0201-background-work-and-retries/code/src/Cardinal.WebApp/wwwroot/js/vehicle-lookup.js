@@ -8,8 +8,9 @@ const check = async () => {
 		const response = await fetch(progress.dataset.statusUrl, { cache: "no-store" });
 		const finished = response.ok && (await response.json()).status !== "Pending";
 		if (finished || response.status === 404) return location.reload();
-	} catch {
+	} catch(error) {
 		// The server isn't answering.
+		console.log(error);
 	}
 	setTimeout(check, 1000);
 };

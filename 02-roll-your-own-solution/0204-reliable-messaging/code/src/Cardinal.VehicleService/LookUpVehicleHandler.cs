@@ -9,7 +9,7 @@ public class LookUpVehicleHandler(
 	IMessageBus bus,
 	Retry retry,
 	IHttpClientFactory http,
-	IConfiguration configuration
+	VehicleInformationSettings settings
 ) : IMessageHandler<LookUpVehicle> {
 	public async Task HandleAsync(LookUpVehicle command, CancellationToken stopping) {
 		VehicleReply? vehicle;
@@ -52,7 +52,7 @@ public class LookUpVehicleHandler(
 	/// <summary>Returns null if the service says the registration number isn't valid.</summary>
 	private async Task<VehicleReply?> GetVehicleAsync(string registration, CancellationToken cancel) {
 		using var client = http.CreateClient();
-		var url = $"{configuration["VehicleInformation:Url"]}"
+		var url = $"{settings.Url}"
 			+ $"/v1/trade/vehicles/registration/{Uri.EscapeDataString(registration)}";
 		using var response = await client.GetAsync(url, cancel);
 		if (response.StatusCode == HttpStatusCode.BadRequest) return null;

@@ -1,4 +1,5 @@
 using Cardinal.WebApp.Background;
+using Cardinal.WebApp.Configuration;
 using Cardinal.WebApp.Data;
 using Cardinal.WebApp.Email;
 using Microsoft.AspNetCore.Mvc;
@@ -11,6 +12,10 @@ builder.Services.AddControllersWithViews(
 );
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddHttpClient();
+builder.Services.AddSingleton(
+	builder.Configuration.GetRequiredSection(VehicleInformationSettings.SECTION_NAME)
+		.Get<VehicleInformationSettings>()!
+);
 builder.Services.AddSingleton<VehicleLookupQueue>();
 builder.Services.AddHostedService<VehicleLookupWorker>();
 builder.Services.AddScoped<IMailSender, MailKitMailSender>();

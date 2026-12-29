@@ -170,6 +170,8 @@ payment provider (see `OVERVIEW.md`). Each one lives **once**, in `external-serv
 - Each `<Code>/` folder has its own `.editorconfig` (and, for .NET, `global.json`), which vary from project to
   project. Read `.editorconfig` before writing code, and follow all of it, including naming rules, not just
   formatting.
+- Use the `cardinal-csharp` skill whenever you write or change C# in an episode. It has the patterns to follow for
+  settings, external services, extension classes, queues and naming.
 - In C#: when a primary constructor parameter becomes a private field, use the field at call sites. An `if` whose
   body is one statement goes on one line with no braces: `if (thing is null) return NotFound();`. Multi-line
   bodies follow the brace style in `.editorconfig`.

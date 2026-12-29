@@ -27,5 +27,13 @@ public sealed class HomeControllerTests : IDisposable {
 		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Pending);
 	}
 
+	[Fact]
+	public void The_registration_number_is_saved_in_capitals_without_spaces() {
+		app.CreateController<HomeController>()
+			.Index(new RegistrationForm { Registration = "ab12 cde" });
+
+		app.Query(db => db.QuoteRequests.Single()).Registration.ShouldBe("AB12CDE");
+	}
+
 	public void Dispose() => app.Dispose();
 }

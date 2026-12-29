@@ -89,7 +89,7 @@ NServiceBus finds our message handlers by itself, so there's no list of them. It
 
 Now the vehicle service. This is the whole of its `Program.cs`:
 
-{% example code/src/Cardinal.VehicleService/Program.cs mark_lines="6-9" %}
+{% example code/src/Cardinal.VehicleService/Program.cs mark_lines="11-14" %}
 
 And this is its handler:
 
@@ -280,8 +280,8 @@ Here's every line of C# in `src`, including the blank ones:
 | | Before | After |
 |---|---|---|
 | `Cardinal.Plumbing` | 607 | 87 |
-| `Cardinal.WebApp` | 1,612 | 1,506 |
-| Everything | 3,193 | 2,482 |
+| `Cardinal.WebApp` | 1,615 | 1,509 |
+| Everything | 3,208 | 2,498 |
 
 The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the session attribute, the locks and the deadlines took up most of the space.
 

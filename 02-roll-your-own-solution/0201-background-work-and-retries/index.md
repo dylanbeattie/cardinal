@@ -58,9 +58,9 @@ We also need to know why those details are missing. Are we still looking? Did th
 
 Now add it to `QuoteRequest`, and make the car's details optional:
 
-{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="8-37" mark_lines="14-15, 18, 21, 24, 26, 29, 32, 34" %}
+{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="8-40" mark_lines="12-15, 17-18, 21, 24, 27, 29, 32, 35, 37" %}
 
-`Registration` is still `required`. It's the one thing we always know.
+`Registration` is still `required`. It's the one thing we always know. But until now, we saved the registration number that the service sent back. Now we're saving what the customer typed, which could be `ab12 cde`, so the property tidies it up: capital letters, and no spaces. `field` is the value that the property stores, so we don't have to declare a field of our own.
 
 Nothing looks different when we run this. We've only made it possible to save half a car.
 
@@ -82,7 +82,7 @@ The message only needs the ID of the quote request, because everything else is i
 
 Register it in `Program.cs`:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="1-16" exclude_lines="15" mark_lines="1, 14" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="1-21" exclude_lines="20" mark_lines="1, 19" %}
 
 It's a singleton because the code that writes to the queue and the code that reads from it must share the same one.
 
@@ -94,9 +94,9 @@ This queue holds a hundred messages. When it's full, `Enqueue` returns `false`, 
 
 A `BackgroundService` starts when the application starts, and runs until it stops. Ours will read messages from the queue, one after another, and look up each car. It's a new class, `VehicleLookupWorker`:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="1-16" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="1-17" %}
 
-We'll add five methods to it. The first is the one that `BackgroundService` calls for us:
+We'll add four methods to it. The first is the one that `BackgroundService` calls for us:
 
 {% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="18-22" %}
 
@@ -106,38 +106,44 @@ It looks up one car at a time, on purpose. We're assuming that the Vehicle Infor
 
 Next, `LookUpAsync` deals with one message. It loads the request, finds the car, and saves the result:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="24-44" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="24-47" %}
 
-Two things here are easy to get wrong:
+`LookupVehicleAsync` returns two things: a status, and the service's reply if there was one. It doesn't change the quote request, so everything we save is here, in one place.
+
+In 0102, `FromVehicleReply` made a new quote request from the reply. Now the quote request is already in the database when the reply arrives, so we need a method that updates it. Add this one to `QuoteRequestExtensions`:
+
+{% example code/src/Cardinal.WebApp/Data/QuoteRequestExtensions.cs mark_lines="6-25" %}
+
+Two things in `LookUpAsync` are easy to get wrong:
 
 - **We create our own scope.** A `DbContext` normally lasts as long as one web request. There's no web request here, so there's no scope unless we make one.
 - **We catch every exception.** An exception in a controller gives one customer an error page. An exception that escapes from a `BackgroundService` stops the whole application, for everybody.
 
-`FindVehicleAsync` decides what to do if the lookup fails. For now, we try once, wait five seconds at most, and then give up. We'll be coming back to this one, too:
+`LookupVehicleAsync` decides what to do if the lookup fails. For now, we try once, wait five seconds at most, and then give up. We'll be coming back to this one, too:
 
 ```csharp
-private async Task FindVehicleAsync(QuoteRequest request, CancellationToken stopping) {
+private async Task<(VehicleLookupStatus, VehicleReply?)> LookupVehicleAsync(
+	QuoteRequest request, CancellationToken stopping) {
 	try {
-		var vehicle = await GetVehicleAsync(request.Registration, TimeSpan.FromSeconds(5), stopping);
-		SaveVehicle(request, vehicle);
+		return await GetVehicleAsync(request.Registration, TimeSpan.FromSeconds(5), stopping);
 	} catch (Exception exception) when (!stopping.IsCancellationRequested) {
 		logger.LogWarning(
 			"Couldn't look up {Registration}: {Message}",
 			request.Registration,
 			exception.Message
 		);
-		request.VehicleLookupStatus = VehicleLookupStatus.Failed;
+		return (VehicleLookupStatus.Failed, null);
 	}
 }
 ```
 
-The last two methods are the code we had in `HomeController`, moved here and made asynchronous. One calls the service, and the other copies its answer into our quote request:
+The last method is `GetVehicle` from `HomeController`, moved here and made asynchronous. It used to return null for a registration number that isn't valid. Now it returns a status, because there's more than one reason to have no car:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="77-114" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="75-91" %}
 
 Finally, tell ASP.NET Core to run it:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="14-16" mark_lines="15" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="19-21" mark_lines="20" %}
 
 The worker starts with the application, and waits. Nobody's sending it any messages yet.
 
@@ -151,7 +157,7 @@ Now `HomeController` doesn't need to call the service. It saves what the custome
 
 {% example code/src/Cardinal.WebApp/Controllers/HomeController.cs lines="1-26" mark_lines="2, 12, 21, 24" %}
 
-The code that called the service has gone, and so has everything it needed: `IHttpClientFactory`, `IConfiguration` and two `using` directives.
+The code that called the service has gone, and so has everything it needed: `IHttpClientFactory`, the `VehicleInformationSettings` and three `using` directives. Nothing uses `FromVehicleReply` any more, so delete that too.
 
 The order is important. We save first, then send the message. The other way round, the worker could read the message and look for a quote request that isn't in the database yet.
 
@@ -227,14 +233,20 @@ Put the numbers in `appsettings.json`, where we can change them without changing
 
 {% example code/src/Cardinal.WebApp/appsettings.json lines="12-17" exclude_lines="15" mark_lines="13-14, 16" %}
 
-Then replace `FindVehicleAsync` in the worker with one that has a loop:
+Add a property for each one to `VehicleInformationSettings`:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="46-75" exclude_lines="51-53, 71-72" %}
+{% example code/src/Cardinal.WebApp/Configuration/VehicleInformationSettings.cs lines="4-22" exclude_lines="12-16" mark_lines="9-11, 17-21" %}
+
+The settings file can only hold a number, so `Timeout` turns it into a `TimeSpan`. The code that uses it doesn't need to know that it was in seconds.
+
+Then replace `LookupVehicleAsync` in the worker with one that has a loop:
+
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="49-73" exclude_lines="54, 68-69" %}
 
 There are three ways out:
 
-- We get an answer, so we save it and return. "That's not a valid registration number" is an answer. Asking again won't change it, so we don't.
-- We run out of attempts, and the lookup has `Failed`.
+- We get an answer, so we return it. "That's not a valid registration number" is an answer. Asking again won't change it, so we don't.
+- We run out of attempts, so we return `Failed`.
 - The application is shutting down. The `when` clause doesn't catch that exception, so the loop stops.
 
 Set the delay to 8000 milliseconds again, and look up a car. This time we find it. Cardinal's console shows what happened:
@@ -258,13 +270,15 @@ Slow isn't the only way to fail. Set the delay to 0%, and the chance of a 500 In
 
 All three fail in less than half a second. We've used up every chance we had before the service could possibly have recovered. If it's failing because it's overloaded, we've also just tripled the load.
 
-So we'll wait before we try again: one second the first time, then two. Add the setting:
+So we'll wait before we try again: one second the first time, then two. Add the setting, and the properties to go with it:
 
 {% example code/src/Cardinal.WebApp/appsettings.json lines="12-17" mark_lines="15" %}
 
-And use it in `FindVehicleAsync`:
+{% example code/src/Cardinal.WebApp/Configuration/VehicleInformationSettings.cs lines="12-17" mark_lines="13-16" %}
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="46-75" %}
+And use it in `LookupVehicleAsync`:
+
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="49-73" %}
 
 The new lines are the ones that use `wait`: one reads the setting, and two at the end of the loop wait, then double it. There's no wait after the last attempt, because there's nothing to wait for.
 

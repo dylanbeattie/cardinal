@@ -304,6 +304,10 @@ Copy `VehicleReply.cs` from the web app's `Models` folder, and change its namesp
 
 {% example code/src/Cardinal.VehicleService/VehicleReply.cs %}
 
+Copy `VehicleInformationSettings.cs` from the `Configuration` folder too, and change its namespace. It only needs the `Url` now, because `Retry` has its own settings:
+
+{% example code/src/Cardinal.VehicleService/VehicleInformationSettings.cs %}
+
 And here's the handler:
 
 {% example code/src/Cardinal.VehicleService/LookUpVehicleHandler.cs %}
@@ -357,7 +361,8 @@ In `Program.cs`, replace the queue and the worker with these:
 Then delete:
 
 - the whole `Background` folder
-- `VehicleReply.cs`, from the `Models` folder
+- the whole `Configuration` folder, and the lines in `Program.cs` that bind `VehicleInformationSettings`
+- `VehicleReply.cs`, from the `Models` folder, and `QuoteRequestExtensions.cs`, from the `Data` folder
 - the `VehicleInformation` settings, from `appsettings.json`
 
 The web app doesn't know that the Vehicle Information Service exists any more.
@@ -417,7 +422,7 @@ The web app needs to know how far we've got, just as it does for the car:
 
 {% example code/src/Cardinal.WebApp/Data/ValuationStatus.cs %}
 
-{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="43-46" mark_lines="43" %}
+{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="46-49" mark_lines="46" %}
 
 Another handler saves the result:
 

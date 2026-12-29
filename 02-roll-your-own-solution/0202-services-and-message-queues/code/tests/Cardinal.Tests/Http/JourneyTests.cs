@@ -106,8 +106,9 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		var page = await Submit("/", new() { ["Registration"] = "AB12CDE" });
 		await app.Receive(new VehicleLookupFailed(IdFrom(page)));
 		(await GetPage(page)).ShouldContain("Try Again");
+		var tryAgain = TryAgainForm().Match(await GetPage(page)).Groups[1].Value;
 
-		(await Submit(page.Replace("/vehicle", "/lookup"), [])).ShouldBe(page);
+		(await Submit(tryAgain, [])).ShouldBe(page);
 
 		app.Bus.Messages.OfType<LookUpVehicle>().Count().ShouldBe(2);
 		(await GetPage(page)).ShouldContain("Finding your car");
@@ -268,6 +269,9 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 
 	[GeneratedRegex("action=\"(/payment/[^\"]+/start)\"")]
 	private static partial Regex BuyForm();
+
+	[GeneratedRegex("action=\"([^\"]+/lookup)\"")]
+	private static partial Regex TryAgainForm();
 
 	[GeneratedRegex("name=\"__RequestVerificationToken\"[^>]* value=\"([^\"]+)\"")]
 	private static partial Regex TokenField();

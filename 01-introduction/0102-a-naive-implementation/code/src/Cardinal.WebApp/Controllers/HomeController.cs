@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
+using Cardinal.WebApp.Configuration;
 using Cardinal.WebApp.Data;
 using Cardinal.WebApp.Models;
 using Microsoft.AspNetCore.Diagnostics;
@@ -11,7 +12,7 @@ namespace Cardinal.WebApp.Controllers;
 public class HomeController(
 	CardinalDbContext db,
 	IHttpClientFactory http,
-	IConfiguration configuration
+	VehicleInformationSettings settings
 ) : Controller {
 	[HttpGet]
 	public IActionResult Index() => View(new RegistrationForm());
@@ -20,42 +21,16 @@ public class HomeController(
 	public IActionResult Index(RegistrationForm form) {
 		if (!ModelState.IsValid) return View(form);
 
-		using var client = http.CreateClient();
-		client.Timeout = TimeSpan.FromSeconds(5);
-		var registration = Uri.EscapeDataString(form.Registration!);
-		var url = $"{configuration["VehicleInformation:Url"]}"
-			+ $"/v1/trade/vehicles/registration/{registration}";
-		using var response = client.Send(new HttpRequestMessage(HttpMethod.Get, url));
-		if (response.StatusCode == HttpStatusCode.BadRequest) {
+		var reply = GetVehicle(form.Registration!);
+		if (reply is null) {
 			ModelState.AddModelError(
 				nameof(form.Registration),
 				"We don't recognise that registration number. Check it, and try again."
 			);
 			return View(form);
 		}
-		response.EnsureSuccessStatusCode();
-		var vehicle = JsonSerializer.Deserialize<VehicleReply>(
-			response.Content.ReadAsStream(),
-			JsonSerializerOptions.Web
-		)!;
 
-		var request = new QuoteRequest {
-			Registration = vehicle.Registration,
-			Make = vehicle.Make,
-			Model = vehicle.Model,
-			Colour = vehicle.PrimaryColour,
-			FuelType = vehicle.FuelType switch {
-				"Petrol" => FuelType.Petrol,
-				"Diesel" => FuelType.Diesel,
-				"Electric" => FuelType.Electric,
-				"Hybrid Electric (Clean)" or "Electric Diesel" => FuelType.Hybrid,
-				_ => FuelType.Other
-			},
-			BodyType = vehicle.BodyType,
-			Transmission = vehicle.Transmission,
-			YearOfManufacture = vehicle.ManufactureDate.Year,
-			EngineSizeInCc = vehicle.EngineSize
-		};
+		var request = QuoteRequest.FromVehicleReply(reply);
 		db.QuoteRequests.Add(request);
 		db.SaveChanges();
 		return RedirectToAction("Vehicle", "Quote", new { id = request.Id });
@@ -74,5 +49,20 @@ public class HomeController(
 			Activity.Current?.Id ?? HttpContext.TraceIdentifier,
 			exception
 		));
+	}
+
+	/// <summary>Returns null if the service says the registration number isn't valid.</summary>
+	private VehicleReply? GetVehicle(string registration) {
+		using var client = http.CreateClient();
+		client.Timeout = TimeSpan.FromSeconds(5);
+		var url = $"{settings.Url}"
+			+ $"/v1/trade/vehicles/registration/{Uri.EscapeDataString(registration)}";
+		using var response = client.Send(new HttpRequestMessage(HttpMethod.Get, url));
+		if (response.StatusCode == HttpStatusCode.BadRequest) return null;
+		response.EnsureSuccessStatusCode();
+		return JsonSerializer.Deserialize<VehicleReply>(
+			response.Content.ReadAsStream(),
+			JsonSerializerOptions.Web
+		)!;
 	}
 }

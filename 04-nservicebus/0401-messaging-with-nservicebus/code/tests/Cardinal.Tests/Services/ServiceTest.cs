@@ -1,3 +1,4 @@
+using Cardinal.VehicleService;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NServiceBus.Testing;
@@ -24,6 +25,9 @@ public abstract class ServiceTest : IAsyncDisposable {
 				http => http.AddHttpMessageHandler(External.Http.CreateHttpMessageHandler)
 			)
 			.AddSingleton<IConfiguration>(configuration)
+			.AddSingleton(_ => configuration
+				.GetRequiredSection(VehicleInformationSettings.SECTION_NAME)
+				.Get<VehicleInformationSettings>()!)
 			.BuildServiceProvider();
 	}
 

@@ -9,6 +9,6 @@
 	<strong>@Model.Registration</strong>, so you don't need to start again.
 </p>
 
-<form method="post" asp-action="Lookup">
+<form method="post" asp-action="Lookup" asp-route-id="@Model.Id">
 	<button type="submit">Try Again</button>
 </form>

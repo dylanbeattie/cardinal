@@ -1,3 +1,4 @@
+using Cardinal.WebApp.Configuration;
 using Cardinal.WebApp.Data;
 using Cardinal.WebApp.Email;
 using Microsoft.AspNetCore.Mvc;
@@ -10,6 +11,10 @@ builder.Services.AddControllersWithViews(
 );
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddHttpClient();
+builder.Services.AddSingleton(
+	builder.Configuration.GetRequiredSection(VehicleInformationSettings.SECTION_NAME)
+		.Get<VehicleInformationSettings>()!
+);
 builder.Services.AddScoped<IMailSender, MailKitMailSender>();
 builder.Services.AddDbContext<CardinalDbContext>((services, options)
 	=> options.UseSqlite(

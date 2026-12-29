@@ -97,9 +97,10 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		app.External.Get(FakeExternalServices.VEHICLE, "", HttpStatusCode.InternalServerError);
 		var page = await SubmitRegistration();
 		(await GetPage(page)).ShouldContain("Try Again");
+		var tryAgain = TryAgainForm().Match(await GetPage(page)).Groups[1].Value;
 
 		app.External.Get(FakeExternalServices.VEHICLE, FakeExternalServices.VEHICLE_REPLY);
-		(await Submit(page.Replace("/vehicle", "/lookup"), [])).ShouldBe(page);
+		(await Submit(tryAgain, [])).ShouldBe(page);
 
 		await app.WaitForVehicle(IdFrom(page));
 		(await GetPage(page)).ShouldContain("2012 SEAT IBIZA");
@@ -254,6 +255,9 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 
 	[GeneratedRegex("action=\"(/payment/[^\"]+/start)\"")]
 	private static partial Regex BuyForm();
+
+	[GeneratedRegex("action=\"([^\"]+/lookup)\"")]
+	private static partial Regex TryAgainForm();
 
 	[GeneratedRegex("name=\"__RequestVerificationToken\"[^>]* value=\"([^\"]+)\"")]
 	private static partial Regex TokenField();

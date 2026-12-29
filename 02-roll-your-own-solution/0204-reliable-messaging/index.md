@@ -432,7 +432,7 @@ Get-ChildItem src/Cardinal.Plumbing, src/Cardinal.WebApp/Messaging -Recurse -Fil
 	Get-Content | Where-Object { $_.Trim() } | Measure-Object
 ```
 
-That's 489 lines. For comparison, the three services that know about cars and insurers have about 460 lines between them, and the web app's handlers and aggregator have about 240. So well over a third of the code that runs behind the website has nothing to do with insurance.
+That's 489 lines. For comparison, the three services that know about cars and insurers have about 470 lines between them, and the web app's handlers and aggregator have about 240. So well over a third of the code that runs behind the website has nothing to do with insurance.
 
 489 lines isn't many. But look at what kind of code it is. Nearly every line exists because of something that hardly ever happens. Most of it would look fine if it were wrong. We changed one word, "nack", and without that change, the dead letters would have looked finished and never worked.
 
@@ -475,7 +475,7 @@ The circuit breaker's tests move the clock forward themselves:
 
 And `Clicking_twice_asks_every_insurer_twice` has a new name:
 
-{% example code/tests/Cardinal.Tests/Http/JourneyTests.cs lines="184-192" %}
+{% example code/tests/Cardinal.Tests/Http/JourneyTests.cs lines="185-193" %}
 
 ## Exercise: A Breaker for the Vehicle Service
 
