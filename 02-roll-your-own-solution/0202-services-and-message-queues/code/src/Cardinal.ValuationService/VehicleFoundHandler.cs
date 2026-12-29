@@ -36,7 +36,7 @@ public class VehicleFoundHandler(
 			vehicle.Model,
 			vehicle.YearOfManufacture,
 			vehicle.FuelType,
-			vehicle.EngineSize
+			EngineSize = vehicle.EngineSizeInCc
 		}, cancel);
 		response.EnsureSuccessStatusCode();
 		var reply = await response.Content.ReadFromJsonAsync<ValuationReply>(cancel);

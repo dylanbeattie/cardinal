@@ -13,7 +13,7 @@ public record QuoteRequested(
 	CoverDetails Cover
 ) : IEvent;
 
-/// <param name="EngineSize">In cc. Null if the car's electric.</param>
+/// <param name="EngineSizeInCc">In cc. Null if the car's electric.</param>
 /// <param name="Value">In pounds.</param>
 public record CarDetails(
 	string Registration,
@@ -21,7 +21,7 @@ public record CarDetails(
 	string Model,
 	FuelType FuelType,
 	int YearOfManufacture,
-	int? EngineSize,
+	int? EngineSizeInCc,
 	int Value
 );
 

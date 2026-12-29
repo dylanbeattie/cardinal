@@ -21,7 +21,7 @@ public class VehicleHandler(CardinalDbContext db)
 			request.BodyType = vehicle.BodyType;
 			request.Transmission = vehicle.Transmission;
 			request.YearOfManufacture = vehicle.YearOfManufacture;
-			request.EngineSizeInCc = vehicle.EngineSize;
+			request.EngineSizeInCc = vehicle.EngineSizeInCc;
 		}, cancel);
 
 	public Task HandleAsync(VehicleNotRecognised message, CancellationToken cancel)

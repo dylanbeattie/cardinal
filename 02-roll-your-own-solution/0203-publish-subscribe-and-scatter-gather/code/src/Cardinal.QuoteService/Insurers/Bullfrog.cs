@@ -39,7 +39,7 @@ public class Bullfrog(IHttpClientFactory http, IConfiguration configuration) : I
 				new XElement("Make", request.Car.Make),
 				new XElement("Model", request.Car.Model),
 				new XElement("Year", request.Car.YearOfManufacture),
-				new XElement("CC", request.Car.EngineSize ?? 0),
+				new XElement("CC", request.Car.EngineSizeInCc ?? 0),
 				new XElement("Fuel", request.Car.FuelType switch {
 					FuelType.Petrol => "P",
 					FuelType.Diesel => "D",

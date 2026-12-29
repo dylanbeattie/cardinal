@@ -57,7 +57,7 @@ public class Capybara(IHttpClientFactory http, IConfiguration configuration) : I
 					request.Car.Make,
 					request.Car.Model,
 					request.Car.YearOfManufacture,
-					EngineCapacityCc = request.Car.EngineSize ?? 0,
+					EngineCapacityCc = request.Car.EngineSizeInCc ?? 0,
 					Fuel = request.Car.FuelType switch {
 						FuelType.Petrol => "petrol",
 						FuelType.Diesel => "diesel",

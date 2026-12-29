@@ -10,5 +10,5 @@ public enum ValuationStatus {
 	/// <summary>
 	/// We never got an answer. The customer can tell us what the car's worth instead.
 	/// </summary>
-	Unavailable
+	Failed
 }

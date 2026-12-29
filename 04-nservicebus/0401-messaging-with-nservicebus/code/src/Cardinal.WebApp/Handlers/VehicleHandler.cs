@@ -21,7 +21,7 @@ public class VehicleHandler(CardinalDbContext db, IConfiguration configuration)
 			request.BodyType = vehicle.BodyType;
 			request.Transmission = vehicle.Transmission;
 			request.YearOfManufacture = vehicle.YearOfManufacture;
-			request.EngineSizeInCc = vehicle.EngineSize;
+			request.EngineSizeInCc = vehicle.EngineSizeInCc;
 		}, context.CancellationToken);
 
 		// The valuation service heard about this car too. This is how long it's got.

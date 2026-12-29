@@ -83,7 +83,7 @@ public sealed class InsurerTests() : ServiceTest(
 		string bullfrog,
 		string capybara
 	) {
-		var car = request.Car with { FuelType = fuel, EngineSize = null };
+		var car = request.Car with { FuelType = fuel, EngineSizeInCc = null };
 		await Ask<Aardvark>(request with { Car = car });
 		await Ask<Bullfrog>(request with { Car = car });
 		await Ask<Capybara>(request with { Car = car });

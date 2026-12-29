@@ -29,6 +29,7 @@ public sealed class VehicleFoundHandlerTests()
 		).RootElement;
 		sent.GetProperty("make").GetString().ShouldBe("SEAT");
 		sent.GetProperty("fuelType").GetString().ShouldBe("Petrol");
+		sent.GetProperty("engineSize").GetInt32().ShouldBe(1198);
 		sent.GetProperty("yearOfManufacture").GetInt32().ShouldBe(2012);
 	}
 

@@ -11,7 +11,7 @@ public class ValuationHandler(CardinalDbContext db)
 		=> UpdateAsync(message.QuoteRequestId, ValuationStatus.Found, message.EstimatedValue, cancel);
 
 	public Task HandleAsync(VehicleValuationFailed message, CancellationToken cancel)
-		=> UpdateAsync(message.QuoteRequestId, ValuationStatus.Unavailable, null, cancel);
+		=> UpdateAsync(message.QuoteRequestId, ValuationStatus.Failed, null, cancel);
 
 	private async Task UpdateAsync(
 		Guid id,

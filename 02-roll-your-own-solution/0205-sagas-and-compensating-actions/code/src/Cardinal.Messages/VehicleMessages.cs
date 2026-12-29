@@ -12,7 +12,7 @@ public record VehicleFound(
 	string BodyType,
 	string Transmission,
 	int YearOfManufacture,
-	int? EngineSize
+	int? EngineSizeInCc
 ) : IEvent;
 
 /// <summary>The Vehicle Information Service says this isn't a valid registration number.</summary>
