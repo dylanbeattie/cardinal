@@ -280,8 +280,8 @@ Here's every line of C# in `src`, including the blank ones:
 | | Before | After |
 |---|---|---|
 | `Cardinal.Plumbing` | 607 | 87 |
-| `Cardinal.WebApp` | 1,567 | 1,507 |
-| Everything | 3,128 | 2,463 |
+| `Cardinal.WebApp` | 1,569 | 1,507 |
+| Everything | 3,130 | 2,463 |
 
 The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the session attribute, the locks and the deadlines took up most of the space.
 

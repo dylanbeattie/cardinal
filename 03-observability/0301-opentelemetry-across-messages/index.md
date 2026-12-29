@@ -100,7 +100,7 @@ In the web app, that's too late. The customer's request puts the message in the 
 
 {% example code/src/Cardinal.WebApp/Messaging/OutboxMessageBus.cs lines="18-26" mark_lines="23-24" %}
 
-{% example code/src/Cardinal.WebApp/Messaging/OutboxDispatcher.cs lines="36-46" mark_lines="38-44" %}
+{% example code/src/Cardinal.WebApp/Messaging/OutboxDispatcher.cs lines="37-47" mark_lines="39-45" %}
 
 {: .note }
 

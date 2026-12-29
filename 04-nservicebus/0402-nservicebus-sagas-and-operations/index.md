@@ -255,8 +255,8 @@ Work out what your own plumbing costs. How many days did it take to write? How m
 | Lines of C# in `src` | 0301 | 0401 | 0402 |
 |---|---|---|---|
 | `Cardinal.Plumbing` | 607 | 87 | 106 |
-| `Cardinal.WebApp` | 1,567 | 1,507 | 1,582 |
-| Everything | 3,128 | 2,463 | 2,574 |
+| `Cardinal.WebApp` | 1,569 | 1,507 | 1,582 |
+| Everything | 3,130 | 2,463 | 2,574 |
 
 The web app got **bigger**. Splitting each saga into decisions and work means more classes, more messages, and more `using` directives. If all we wanted was less code, we could have stopped after 0401.
 

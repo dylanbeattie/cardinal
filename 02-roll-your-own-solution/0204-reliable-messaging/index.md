@@ -136,6 +136,8 @@ A background worker looks for messages, sends them, and deletes them:
 
 If RabbitMQ isn't there, the messages stay in the table until it is. An empty table is a healthy one.
 
+We never change a message, so there's no reason for Entity Framework to keep track of it. `AsNoTracking` reads the messages and forgets about them, and `ExecuteDeleteAsync` goes straight to the database. If something else has already deleted the message, `ExecuteDeleteAsync` deletes nothing and carries on, where `SaveChangesAsync` would throw an exception.
+
 Read the comment in the middle. We've moved the gap between two systems, but we haven't got rid of it. If we crash there, the message is sent again. That's at least once.
 
 In `Program.cs`, tell the web app to use the outbox. The last registration of `IMessageBus` wins, so this has to come after `AddMessaging`:
@@ -430,9 +432,9 @@ Get-ChildItem src/Cardinal.Plumbing, src/Cardinal.WebApp/Messaging -Recurse -Fil
 	Get-Content | Where-Object { $_.Trim() } | Measure-Object
 ```
 
-That's 487 lines. For comparison, the three services that know about cars and insurers have about 460 lines between them, and the web app's handlers and aggregator have about 230. So well over a third of the code that runs behind the website has nothing to do with insurance.
+That's 489 lines. For comparison, the three services that know about cars and insurers have about 460 lines between them, and the web app's handlers and aggregator have about 230. So well over a third of the code that runs behind the website has nothing to do with insurance.
 
-487 lines isn't many. But look at what kind of code it is. Nearly every line exists because of something that hardly ever happens. Most of it would look fine if it were wrong. We changed one word, "nack", and without that change, the dead letters would have looked finished and never worked.
+489 lines isn't many. But look at what kind of code it is. Nearly every line exists because of something that hardly ever happens. Most of it would look fine if it were wrong. We changed one word, "nack", and without that change, the dead letters would have looked finished and never worked.
 
 And it isn't finished. We haven't got:
 

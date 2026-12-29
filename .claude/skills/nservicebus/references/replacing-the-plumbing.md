@@ -15,7 +15,7 @@ a number on a page.
 | `Plumbing/Retry.cs` | 46 | Recoverability, plus `HttpClient.Timeout` |
 | `Plumbing/CircuitBreaker.cs` | 67 | `OnConsecutiveFailures`, which isn't the same |
 | `Plumbing/IInbox.cs`, `WebApp/Messaging/Inbox.cs` | 29 | The outbox, which also ignores duplicates |
-| `WebApp/Messaging/OutboxMessageBus.cs`, `OutboxDispatcher.cs` | 72 | The outbox, and the transactional session for controllers |
+| `WebApp/Messaging/OutboxMessageBus.cs`, `OutboxDispatcher.cs` | 74 | The outbox, and the transactional session for controllers |
 | `WebApp/Quotes/QuoteDeadlineWorker.cs` | 23 | A saga timeout |
 | `WebApp/Purchases/PaymentCheckWorker.cs`, `PaymentChecker.cs` | 50 | A saga timeout |
 
@@ -62,7 +62,7 @@ Lines of C# in `src`, including blank ones. Count again if the code changes, bec
 | | 0301 | 0401 | 0402 |
 |---|---|---|---|
 | `Cardinal.Plumbing` | 607 | 87 | 106 |
-| `Cardinal.WebApp` | 1,567 | 1,507 | 1,582 |
-| Everything | 3,128 | 2,463 | 2,574 |
+| `Cardinal.WebApp` | 1,569 | 1,507 | 1,582 |
+| Everything | 3,130 | 2,463 | 2,574 |
 
 0402 has more code than 0401: splitting a saga into decisions and work adds classes and messages. The page says so.

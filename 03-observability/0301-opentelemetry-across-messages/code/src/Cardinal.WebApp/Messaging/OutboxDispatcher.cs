@@ -30,6 +30,7 @@ public class OutboxDispatcher(
 		await using var scope = scopes.CreateAsyncScope();
 		var db = scope.ServiceProvider.GetRequiredService<CardinalDbContext>();
 		var messages = await db.OutboxMessages
+			.AsNoTracking()
 			.OrderBy(message => message.Id)
 			.Take(100)
 			.ToListAsync(stopping);
@@ -46,8 +47,9 @@ public class OutboxDispatcher(
 			);
 			// If we crash here, we'll send this message again. It'll have the same ID, so the receiver
 			// can tell.
-			db.OutboxMessages.Remove(message);
-			await db.SaveChangesAsync(stopping);
+			await db.OutboxMessages
+				.Where(sent => sent.Id == message.Id)
+				.ExecuteDeleteAsync(stopping);
 		}
 	}
 }
