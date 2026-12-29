@@ -21,8 +21,7 @@ public class QuoteRequest {
 	[MaxLength(50)]
 	public required string Colour { get; set; }
 
-	[MaxLength(50)]
-	public required string FuelType { get; set; }
+	public required FuelType FuelType { get; set; }
 
 	[MaxLength(50)]
 	public required string BodyType { get; set; }
@@ -33,7 +32,7 @@ public class QuoteRequest {
 	public required int YearOfManufacture { get; set; }
 
 	/// <summary>In cc. Electric cars don't have one.</summary>
-	public int? EngineSize { get; set; }
+	public int? EngineSizeInCc { get; set; }
 
 	[MaxLength(254)]
 	public string? EmailAddress { get; set; }

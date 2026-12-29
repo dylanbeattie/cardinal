@@ -13,7 +13,7 @@ public sealed class VehicleFoundHandlerTests()
 		"SEAT",
 		"IBIZA",
 		"Black",
-		"Petrol",
+		FuelType.Petrol,
 		"Hatchback",
 		"Manual",
 		2012,
@@ -28,6 +28,7 @@ public sealed class VehicleFoundHandlerTests()
 			External.RequestTo(FakeExternalServices.VALUATION).Body
 		).RootElement;
 		sent.GetProperty("make").GetString().ShouldBe("SEAT");
+		sent.GetProperty("fuelType").GetString().ShouldBe("Petrol");
 		sent.GetProperty("yearOfManufacture").GetInt32().ShouldBe(2012);
 	}
 

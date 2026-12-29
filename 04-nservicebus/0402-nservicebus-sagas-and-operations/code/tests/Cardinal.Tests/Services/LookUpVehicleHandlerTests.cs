@@ -18,7 +18,7 @@ public sealed class LookUpVehicleHandlerTests()
 				"SEAT",
 				"IBIZA",
 				"Black",
-				"Petrol",
+				FuelType.Petrol,
 				"Hatchback",
 				"Manual",
 				2012,
@@ -48,6 +48,22 @@ public sealed class LookUpVehicleHandlerTests()
 		(await LookUp()).ShouldBe(new VehicleNotRecognised(command.QuoteRequestId));
 
 		External.Requests.Count.ShouldBe(1);
+	}
+
+	[Theory]
+	[InlineData("Petrol", FuelType.Petrol)]
+	[InlineData("Diesel", FuelType.Diesel)]
+	[InlineData("Electric", FuelType.Electric)]
+	[InlineData("Hybrid Electric (Clean)", FuelType.Hybrid)]
+	[InlineData("Electric Diesel", FuelType.Hybrid)]
+	[InlineData("LPG", FuelType.Other)]
+	public async Task The_fuel_type_is_one_of_ours(string theirs, FuelType ours) {
+		External.Get(
+			FakeExternalServices.VEHICLE,
+			FakeExternalServices.VEHICLE_REPLY.Replace("Petrol", theirs)
+		);
+
+		(await LookUp()).ShouldBeOfType<VehicleFound>().FuelType.ShouldBe(ours);
 	}
 
 	private Task<object> LookUp() => Handle<LookUpVehicleHandler, LookUpVehicle>(command);

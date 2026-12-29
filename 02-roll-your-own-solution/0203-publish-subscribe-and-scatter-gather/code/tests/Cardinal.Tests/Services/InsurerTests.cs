@@ -18,7 +18,7 @@ public sealed class InsurerTests() : ServiceTest(
 	("Capybara:ClientSecret", "capybara-demo-secret")) {
 
 	private readonly QuoteRequested request = new(Guid.NewGuid(),
-		new("AB12CDE", "SEAT", "IBIZA", "Petrol", 2012, 1198, 2125),
+		new("AB12CDE", "SEAT", "IBIZA", FuelType.Petrol, 2012, 1198, 2125),
 		new("Ms", "Alex", "Example", new(1985, 6, 15), LicenceType.FullUk, 15),
 		new(CoverType.Comprehensive, 5, new(2027, 1, 1)));
 
@@ -72,13 +72,13 @@ public sealed class InsurerTests() : ServiceTest(
 	}
 
 	[Theory]
-	[InlineData("Diesel", "DIESEL", "D", "diesel")]
-	[InlineData("Electric", "ELECTRIC", "E", "electric")]
-	[InlineData("Hybrid Electric (Clean)", "HYBRID", "H", "hybrid")]
-	[InlineData("Electric Diesel", "HYBRID", "H", "hybrid")]
-	[InlineData("LPG", "OTHER", "O", "other")]
+	[InlineData(FuelType.Petrol, "PETROL", "P", "petrol")]
+	[InlineData(FuelType.Diesel, "DIESEL", "D", "diesel")]
+	[InlineData(FuelType.Electric, "ELECTRIC", "E", "electric")]
+	[InlineData(FuelType.Hybrid, "HYBRID", "H", "hybrid")]
+	[InlineData(FuelType.Other, "OTHER", "O", "other")]
 	public async Task Each_insurer_has_its_own_fuel_codes(
-		string fuel,
+		FuelType fuel,
 		string aardvark,
 		string bullfrog,
 		string capybara

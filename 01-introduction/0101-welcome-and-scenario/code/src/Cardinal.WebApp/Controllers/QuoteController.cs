@@ -48,7 +48,7 @@ public class QuoteController(
 				request.Model,
 				request.YearOfManufacture,
 				request.FuelType,
-				request.EngineSize
+				EngineSize = request.EngineSizeInCc
 			})
 		});
 		response.EnsureSuccessStatusCode();
@@ -226,12 +226,12 @@ public class QuoteController(
 					request.Model,
 					request.YearOfManufacture,
 					// Aardvark wants litres, to one decimal place.
-					EngineSizeLitres = Math.Round((request.EngineSize ?? 0) / 1000m, 1),
+					EngineSizeLitres = Math.Round((request.EngineSizeInCc ?? 0) / 1000m, 1),
 					FuelType = request.FuelType switch {
-						"Petrol" => "PETROL",
-						"Diesel" => "DIESEL",
-						"Electric" => "ELECTRIC",
-						"Hybrid Electric (Clean)" or "Electric Diesel" => "HYBRID",
+						FuelType.Petrol => "PETROL",
+						FuelType.Diesel => "DIESEL",
+						FuelType.Electric => "ELECTRIC",
+						FuelType.Hybrid => "HYBRID",
 						_ => "OTHER"
 					},
 					request.Value
@@ -291,12 +291,12 @@ public class QuoteController(
 				new XElement("Make", request.Make),
 				new XElement("Model", request.Model),
 				new XElement("Year", request.YearOfManufacture),
-				new XElement("CC", request.EngineSize ?? 0),
+				new XElement("CC", request.EngineSizeInCc ?? 0),
 				new XElement("Fuel", request.FuelType switch {
-					"Petrol" => "P",
-					"Diesel" => "D",
-					"Electric" => "E",
-					"Hybrid Electric (Clean)" or "Electric Diesel" => "H",
+					FuelType.Petrol => "P",
+					FuelType.Diesel => "D",
+					FuelType.Electric => "E",
+					FuelType.Hybrid => "H",
 					_ => "O"
 				}),
 				new XElement("Value", request.Value)
@@ -394,12 +394,12 @@ public class QuoteController(
 					request.Make,
 					request.Model,
 					request.YearOfManufacture,
-					EngineCapacityCc = request.EngineSize ?? 0,
+					EngineCapacityCc = request.EngineSizeInCc ?? 0,
 					Fuel = request.FuelType switch {
-						"Petrol" => "petrol",
-						"Diesel" => "diesel",
-						"Electric" => "electric",
-						"Hybrid Electric (Clean)" or "Electric Diesel" => "hybrid",
+						FuelType.Petrol => "petrol",
+						FuelType.Diesel => "diesel",
+						FuelType.Electric => "electric",
+						FuelType.Hybrid => "hybrid",
 						_ => "other"
 					},
 					ValueMinor = request.Value * 100

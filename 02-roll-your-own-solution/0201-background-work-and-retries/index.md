@@ -52,13 +52,13 @@ We want to save the customer's registration number as soon as they give it to us
 
 We also need to know why those details are missing. Are we still looking? Did the lookup fail? A new enum says how far we've got:
 
-{% example code/src/Cardinal.WebApp/Data/VehicleStatus.cs %}
+{% example code/src/Cardinal.WebApp/Data/VehicleLookupStatus.cs %}
 
-`LookingUp` comes first, so it's the default: that's where every new request starts.
+`Pending` comes first, so it's the default: that's where every new request starts.
 
 Now add it to `QuoteRequest`, and make the car's details optional:
 
-{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="8-38" mark_lines="14-15, 18, 21, 24, 27, 30, 33, 35" %}
+{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="8-37" mark_lines="14-15, 18, 21, 24, 26, 29, 32, 34" %}
 
 `Registration` is still `required`. It's the one thing we always know.
 
@@ -74,7 +74,7 @@ The controller is going to say "somebody please look up this car", and carry on.
 
 The message only needs the ID of the quote request, because everything else is in the database:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookup.cs %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupRequest.cs %}
 
 .NET already has somewhere to put it. A `Channel<T>` is a queue in memory: one part of our code writes to it, another part reads from it, and neither has to wait for the other. Register one in `Program.cs`, with the two `using` directives it needs:
 
@@ -106,7 +106,7 @@ protected override async Task ExecuteAsync(CancellationToken stopping) {
 
 Next, `LookUpAsync` deals with one message. It loads the request, finds the car, and saves the result:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="29-46" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="29-49" %}
 
 Two things here are easy to get wrong:
 
@@ -126,14 +126,14 @@ private async Task FindVehicleAsync(QuoteRequest request, CancellationToken stop
 			request.Registration,
 			exception.Message
 		);
-		request.VehicleStatus = VehicleStatus.Unavailable;
+		request.VehicleLookupStatus = VehicleLookupStatus.Failed;
 	}
 }
 ```
 
 The last two methods are the code we had in `HomeController`, moved here and made asynchronous. One calls the service, and the other copies its answer into our quote request:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="79-110" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="82-119" %}
 
 Finally, tell ASP.NET Core to run it:
 
@@ -149,7 +149,7 @@ In 0102, we said that `async` wouldn't fix the design. So why are we using it he
 
 Now `HomeController` doesn't need to call the service. It saves what the customer told us, puts a message in the channel, and sends them to the next page:
 
-{% example code/src/Cardinal.WebApp/Controllers/HomeController.cs lines="1-24" mark_lines="2-3, 11, 19, 22" %}
+{% example code/src/Cardinal.WebApp/Controllers/HomeController.cs lines="1-27" mark_lines="2-3, 13, 22, 25" %}
 
 The code that called the service has gone, and so has everything it needed: `IHttpClientFactory`, `IConfiguration` and two `using` directives.
 
@@ -229,12 +229,12 @@ Put the numbers in `appsettings.json`, where we can change them without changing
 
 Then replace `FindVehicleAsync` in the worker with one that has a loop:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="48-77" exclude_lines="53-55, 73-74" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="51-80" exclude_lines="56-58, 76-77" %}
 
 There are three ways out:
 
 - We get an answer, so we save it and return. "That's not a valid registration number" is an answer. Asking again won't change it, so we don't.
-- We run out of attempts, and the car is `Unavailable`.
+- We run out of attempts, and the lookup has `Failed`.
 - The application is shutting down. The `when` clause doesn't catch that exception, so the loop stops.
 
 Set the delay to 8000 milliseconds again, and look up a car. This time we find it. Cardinal's console shows what happened:
@@ -264,7 +264,7 @@ So we'll wait before we try again: one second the first time, then two. Add the 
 
 And use it in `FindVehicleAsync`:
 
-{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="48-77" %}
+{% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="51-80" %}
 
 The new lines are the ones that use `wait`: one reads the setting, and two at the end of the loop wait, then double it. There's no wait after the last attempt, because there's nothing to wait for.
 
@@ -325,7 +325,7 @@ When you've finished, delete `cardinal.db` from `src/Cardinal.WebApp`.
 
 {: .talk }
 
-When Cardinal starts, it could look for every request that's still `LookingUp`, and queue it again. That would work today. What happens when there are two copies of Cardinal running, and we restart one of them?
+When Cardinal starts, it could look for every request that's still `Pending`, and queue it again. That would work today. What happens when there are two copies of Cardinal running, and we restart one of them?
 
 What we need is a queue that isn't inside our application, so that it's still there when our application isn't. That's the next episode.
 
@@ -360,7 +360,7 @@ Move that call into the background, with retries, and a page to look at while it
 - Start with the same pieces: a message, a channel, a `BackgroundService` and a status. `Channel<T>` is registered by its type, so a new type of message gets a channel of its own.
 - Save the email address before you do anything else.
 - `EstimatedValue` is null while we're waiting, and also when we've given up, so it can't tell you which. Use a separate status.
-- `vehicle-lookup.js` doesn't know anything about cars. It finds the element with the ID `vehicle-lookup`, checks the URL in its `data-status-url`, and waits for a `status` that isn't `LookingUp`. You can use it as it is.
+- `vehicle-lookup.js` doesn't know anything about cars. It finds the element with the ID `vehicle-lookup`, checks the URL in its `data-status-url`, and waits for a `status` that isn't `Pending`. You can use it as it is.
 - If we can't value the car, does the customer have to stop? They probably have a good idea what it's worth. The `Value` page already lets them type in a number, but it'll need different words when there's no estimate.
 - One test in `QuoteControllerTests` expects the value to be there as soon as the email address is saved. It'll fail, because that's exactly what you're changing.
 - For a bigger challenge: as soon as we've found the car, we know everything the valuation service needs. Could you start the valuation before the customer has typed their email address?

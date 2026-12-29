@@ -8,7 +8,7 @@ public record VehicleFound(
 	string Make,
 	string Model,
 	string Colour,
-	string FuelType,
+	FuelType FuelType,
 	string BodyType,
 	string Transmission,
 	int YearOfManufacture,

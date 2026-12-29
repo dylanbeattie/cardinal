@@ -12,7 +12,7 @@ public class VehicleHandler(CardinalDbContext db)
 
 	public Task HandleAsync(VehicleFound vehicle, CancellationToken cancel)
 		=> UpdateAsync(vehicle.QuoteRequestId, request => {
-			request.VehicleStatus = VehicleStatus.Found;
+			request.VehicleLookupStatus = VehicleLookupStatus.Found;
 			request.Registration = vehicle.Registration;
 			request.Make = vehicle.Make;
 			request.Model = vehicle.Model;
@@ -21,20 +21,20 @@ public class VehicleHandler(CardinalDbContext db)
 			request.BodyType = vehicle.BodyType;
 			request.Transmission = vehicle.Transmission;
 			request.YearOfManufacture = vehicle.YearOfManufacture;
-			request.EngineSize = vehicle.EngineSize;
+			request.EngineSizeInCc = vehicle.EngineSize;
 		}, cancel);
 
 	public Task HandleAsync(VehicleNotRecognised message, CancellationToken cancel)
 		=> UpdateAsync(
 			message.QuoteRequestId,
-			request => request.VehicleStatus = VehicleStatus.NotRecognised,
+			request => request.VehicleLookupStatus = VehicleLookupStatus.InvalidRegistration,
 			cancel
 		);
 
 	public Task HandleAsync(VehicleLookupFailed message, CancellationToken cancel)
 		=> UpdateAsync(
 			message.QuoteRequestId,
-			request => request.VehicleStatus = VehicleStatus.Unavailable,
+			request => request.VehicleLookupStatus = VehicleLookupStatus.Failed,
 			cancel
 		);
 

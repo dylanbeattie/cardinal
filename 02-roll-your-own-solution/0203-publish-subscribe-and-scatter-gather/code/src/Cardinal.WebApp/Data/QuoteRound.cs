@@ -13,8 +13,8 @@ public class QuoteRound {
 
 	public DateTime StartedAt { get; set; }
 
-	/// <summary>How many insurers we've asked, so how many answers we're expecting.</summary>
-	public int InsurersAsked { get; set; }
+	/// <summary>The insurers we've asked, so the ones who owe us an answer.</summary>
+	public List<string> InsurersAsked { get; set; } = [];
 
 	/// <summary>When we'll stop waiting, and send the customer whatever we've got.</summary>
 	public DateTime Deadline { get; set; }
@@ -25,5 +25,5 @@ public class QuoteRound {
 	public List<Quote> Quotes { get; set; } = [];
 
 	[NotMapped]
-	public int StillWaitingFor => CompletedAt is null ? InsurersAsked - Quotes.Count : 0;
+	public int StillWaitingFor => CompletedAt is null ? InsurersAsked.Count - Quotes.Count : 0;
 }

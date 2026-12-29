@@ -24,7 +24,7 @@ public sealed class HomeControllerTests : IDisposable {
 		var request = app.Query(db => db.QuoteRequests.Single());
 		redirect.RouteValues!["id"].ShouldBe(request.Id);
 		request.Registration.ShouldBe("AB12CDE");
-		request.VehicleStatus.ShouldBe(VehicleStatus.LookingUp);
+		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Pending);
 	}
 
 	public void Dispose() => app.Dispose();

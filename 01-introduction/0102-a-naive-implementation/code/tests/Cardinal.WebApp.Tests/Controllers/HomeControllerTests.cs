@@ -1,5 +1,6 @@
 using System.Net;
 using Cardinal.WebApp.Controllers;
+using Cardinal.WebApp.Data;
 using Cardinal.WebApp.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,7 +20,7 @@ public sealed class HomeControllerTests : IDisposable {
 		redirect.RouteValues!["id"].ShouldBe(request.Id);
 		request.Make.ShouldBe("SEAT");
 		request.YearOfManufacture.ShouldBe(2012);
-		request.EngineSize.ShouldBe(1198);
+		request.EngineSizeInCc.ShouldBe(1198);
 	}
 
 	[Fact]
@@ -40,7 +41,34 @@ public sealed class HomeControllerTests : IDisposable {
 
 		app.CreateController<HomeController>().Index(new RegistrationForm { Registration = "AB12CDE" });
 
-		app.Query(db => db.QuoteRequests.Single()).EngineSize.ShouldBeNull();
+		app.Query(db => db.QuoteRequests.Single()).EngineSizeInCc.ShouldBeNull();
+	}
+
+	[Theory]
+	[InlineData("Petrol", FuelType.Petrol)]
+	[InlineData("Diesel", FuelType.Diesel)]
+	[InlineData("Electric", FuelType.Electric)]
+	[InlineData("Hybrid Electric (Clean)", FuelType.Hybrid)]
+	[InlineData("Electric Diesel", FuelType.Hybrid)]
+	[InlineData("LPG", FuelType.Other)]
+	public void The_fuel_type_is_one_of_ours(string theirs, FuelType ours) {
+		app.External.Get(FakeExternalServices.VEHICLE, $$"""
+			{
+				"registration": "AB12CDE",
+				"make": "SEAT",
+				"model": "IBIZA",
+				"primaryColour": "Black",
+				"fuelType": "{{theirs}}",
+				"engineSize": null,
+				"manufactureDate": "2012-05-14",
+				"bodyType": "Hatchback",
+				"transmission": "Manual"
+			}
+			""");
+
+		app.CreateController<HomeController>().Index(new RegistrationForm { Registration = "AB12CDE" });
+
+		app.Query(db => db.QuoteRequests.Single()).FuelType.ShouldBe(ours);
 	}
 
 	[Fact]

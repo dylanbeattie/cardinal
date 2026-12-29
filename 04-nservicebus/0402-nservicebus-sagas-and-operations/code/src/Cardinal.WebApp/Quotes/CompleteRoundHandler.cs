@@ -52,7 +52,7 @@ public class CompleteRoundHandler(
 			});
 		}
 		if (round.NeverAnswered > 0) {
-			body.AppendLine($"* {round.NeverAnswered} of our {round.InsurersAsked} insurers didn't"
+			body.AppendLine($"* {round.NeverAnswered} of our {round.InsurersAsked.Count} insurers didn't"
 				+ " answer in time");
 		}
 		body.AppendLine();

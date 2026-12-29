@@ -108,15 +108,15 @@ internal sealed class CardinalApp(RabbitMqFixture? rabbitmq = null)
 	public Guid SaveRequest(Action<QuoteRequest>? change = null) {
 		var request = new QuoteRequest {
 			Registration = "AB12CDE",
-			VehicleStatus = VehicleStatus.Found,
+			VehicleLookupStatus = VehicleLookupStatus.Found,
 			Make = "SEAT",
 			Model = "IBIZA",
 			Colour = "Black",
-			FuelType = "Petrol",
+			FuelType = FuelType.Petrol,
 			BodyType = "Hatchback",
 			Transmission = "Manual",
 			YearOfManufacture = 2012,
-			EngineSize = 1198,
+			EngineSizeInCc = 1198,
 			EmailAddress = "alex@example.com",
 			ValuationStatus = ValuationStatus.Found,
 			EstimatedValue = 2125,
@@ -141,7 +141,7 @@ internal sealed class CardinalApp(RabbitMqFixture? rabbitmq = null)
 		var round = new QuoteRound {
 			QuoteRequestId = SaveRequest(),
 			StartedAt = DateTime.UtcNow,
-			InsurersAsked = 3
+			InsurersAsked = ["Aardvark", "Bullfrog", "Capybara"]
 		};
 		change?.Invoke(round);
 		return Query(db => {

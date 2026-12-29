@@ -47,7 +47,7 @@ Scattering is easy: publish one event, with three subscribers. We already know h
 
 Every insurer needs the same information, and every one of them wants it in a different format. We'll publish it once, in ours.
 
-The licence and cover types are part of what we're asking, so `LicenceType.cs` and `CoverType.cs` move from the web app's `Data` folder to `Cardinal.Messages`. They get a new namespace and one more attribute:
+The licence and cover types are part of what we're asking, so `LicenceType.cs` and `CoverType.cs` follow `FuelType.cs` from the web app's `Data` folder to `Cardinal.Messages`. They get a new namespace, and the same converter as `FuelType`:
 
 {% example code/src/Cardinal.Messages/CoverType.cs %}
 
@@ -55,7 +55,7 @@ The licence and cover types are part of what we're asking, so `LicenceType.cs` a
 
 Without the converter, `Comprehensive` would be sent as `0`. That works until somebody adds a new value at the top of the list, and every message in the queue changes its meaning. Names are safer than numbers.
 
-`QuoteRequest`, `CoverForm` and `DriverForm` need `using Cardinal.Messages;`, and so do the views:
+`CoverForm` and `DriverForm` need `using Cardinal.Messages;`, and so do the views:
 
 {% example code/src/Cardinal.WebApp/Views/_ViewImports.cshtml mark_lines="1" %}
 
@@ -146,7 +146,7 @@ A quote belongs to a round, and it can now be a failure as well as a price or a 
 
 A quote request now has rounds, instead of a single list of quotes:
 
-{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="71" mark_lines="71" %}
+{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="70" mark_lines="70" %}
 
 {% example code/src/Cardinal.WebApp/Data/CardinalDbContext.cs mark_lines="7" %}
 
@@ -154,7 +154,7 @@ Those are new tables and columns, so delete `cardinal.db`.
 
 ### Scatter
 
-The settings say how many insurers there are, and how long we'll wait:
+The settings say which insurers we're expecting to hear from, and how long we'll wait:
 
 {% example code/src/Cardinal.WebApp/appsettings.json lines="13-16" mark_lines="13-15" %}
 
@@ -178,13 +178,23 @@ The table moves to a view of its own, because soon we'll want to fetch it withou
 
 {% example code/src/Cardinal.WebApp/Views/Quote/_QuoteList.cshtml %}
 
+Every insurer has a row from the start, whether or not we've heard from them. That's why a round keeps their names, and not just how many there are. If somebody hasn't answered, there are two possibilities: we're still waiting, or we've given up.
+
+While we're waiting, there's a spinner. It's a few lines at the end of `site.scss`:
+
+{% example code/src/Cardinal.WebApp/Styles/site.scss lines="279-300" mark_lines="279-300" %}
+
+{: .talk }
+
+When we publish an event, we're not supposed to know who's listening. Now the web app has a list of names. If we add a fourth insurer and forget to change the settings, what does the customer see? Where else could the list come from?
+
 What's left in `Quotes.cshtml` is everything around it:
 
 {% example code/src/Cardinal.WebApp/Views/Quote/Quotes.cshtml exclude_lines="18-21" mark_lines="1, 4, 8, 10-16" %}
 
 The `<div>` has two `data-` attributes that nothing uses yet. `Url.Action` doesn't need the `QuoteList` action to exist.
 
-Run it, and ask for some quotes. The page appears at once, and says "Waiting for 3 of our 3 insurers". It'll say that for ever. The three services are getting quotes and publishing them, and nobody's listening.
+Run it, and ask for some quotes. The page appears at once, with all three insurers and a spinner next to each. They'll spin for ever. The three services are getting quotes and publishing them, and nobody's listening.
 
 ## Step 4: Somewhere to Send the News
 
@@ -256,7 +266,7 @@ And something to call it:
 
 The deadline is in the database, not in a timer in memory. If we restart the web app while a customer's waiting, the round is still there, and so is its deadline.
 
-Try again. After thirty seconds, the customer gets an email with two quotes. Start `capybara-quotes`, and refresh the page: there's the third. It was waiting in the queue. We save a late quote, because the customer might still be looking, but we don't send a second email.
+Try again. After thirty seconds, the customer gets an email with two quotes. Refresh the page, and it says that Capybara didn't answer in time. Start `capybara-quotes`, and refresh the page: there's the third. It was waiting in the queue. We save a late quote, because the customer might still be looking, but we don't send a second email.
 
 Thirty seconds is a decision about the business, not about the code. It's a little longer than the 25 seconds that a quote service needs to try everything it can. If it were shorter, we'd give up while there was still a chance.
 
@@ -296,7 +306,7 @@ And add the scripts to `Quotes.cshtml`:
 
 {% example code/src/Cardinal.WebApp/Views/Quote/Quotes.cshtml lines="18-21" mark_lines="18-21" %}
 
-Ask for quotes, and watch them appear.
+Ask for quotes, and watch each spinner turn into an answer.
 
 {: .talk }
 
@@ -328,10 +338,10 @@ There's still a clue. If we find some quotes, we send an email before we show th
 
 ## What It Cost
 
-The quotes page appears at once, one bad insurer can't spoil it for the others, and adding a fourth insurer means writing one class. We've also got some new problems:
+The quotes page appears at once, one bad insurer can't spoil it for the others, and adding a fourth insurer means writing one class and adding its name to the settings. We've also got some new problems:
 
 - **The customer can click twice.** They always could. The difference is that each click is now a round, so all three insurers are asked twice, and the customer gets two emails.
-- **RabbitMQ can deliver a quote twice.** Then there are two Aardvarks in the table. Worse, the aggregator counts answers, so two from Aardvark and one from Bullfrog looks like three, and we send the email without Capybara.
+- **RabbitMQ can deliver a quote twice.** Then there are two Aardvarks in the database. Worse, the aggregator counts answers, so two from Aardvark and one from Bullfrog looks like three, and we send the email without Capybara.
 - **A crash at the wrong moment loses an email**, because we complete the round first.
 
 They're all the same problem, really. We've been assuming that everything happens exactly once.

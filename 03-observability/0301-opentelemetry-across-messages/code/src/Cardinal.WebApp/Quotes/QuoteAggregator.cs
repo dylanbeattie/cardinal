@@ -44,7 +44,7 @@ public class QuoteAggregator(
 		metrics.InsurerAnswered(insurer, quote.Status, DateTime.UtcNow - round.StartedAt);
 
 		var answers = await db.Quotes.CountAsync(quote => quote.QuoteRoundId == roundId, cancel);
-		if (answers >= round.InsurersAsked) await CompleteAsync(roundId, cancel);
+		if (answers >= round.InsurersAsked.Count) await CompleteAsync(roundId, cancel);
 
 		await bus.PublishAsync(new QuotesChanged(round.QuoteRequestId), cancel);
 		await db.SaveChangesAsync(cancel);

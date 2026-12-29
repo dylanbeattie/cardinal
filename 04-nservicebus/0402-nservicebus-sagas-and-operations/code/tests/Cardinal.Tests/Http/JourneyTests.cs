@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Cardinal.Messages;
 using Cardinal.WebApp.Data;
+using Microsoft.EntityFrameworkCore;
 using Cardinal.WebApp.Handlers;
 using Cardinal.WebApp.Purchases;
 using Cardinal.WebApp.Quotes;
@@ -47,7 +48,7 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 			"SEAT",
 			"IBIZA",
 			"Black",
-			"Petrol",
+			FuelType.Petrol,
 			"Hatchback",
 			"Manual",
 			2012,
@@ -105,13 +106,44 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 	}
 
 	[Fact]
+	public async Task Every_insurer_is_on_the_quotes_page_until_they_answer_or_run_out_of_time() {
+		var round = app.SaveRound();
+		var list = $"/quote/{round.QuoteRequestId}/quotelist";
+		(await GetRows(list)).ShouldBe([
+			"Aardvark Waiting for an answer",
+			"Bullfrog Waiting for an answer",
+			"Capybara Waiting for an answer"
+		]);
+
+		await app.Receive(new QuoteReceived(round.Id, "Capybara", "cq_1", 218.58m, 200));
+		await app.Receive(new QuoteDeclined(round.Id, "Bullfrog", "Under 21."));
+		(await GetRows(list)).ShouldBe([
+			"Aardvark Waiting for an answer",
+			"Bullfrog No quote. Under 21.",
+			"Capybara £218.58 £200.00 Buy This Policy"
+		]);
+
+		app.Query(db => db.QuoteRounds.ExecuteUpdate(
+			rounds => rounds.SetProperty(r => r.CompletedAt, DateTime.UtcNow)
+		));
+		(await GetRows(list)).ShouldBe([
+			"Capybara £218.58 £200.00 Buy This Policy",
+			"Aardvark Sorry, they didn't answer in time.",
+			"Bullfrog No quote. Under 21."
+		]);
+
+		await app.Receive(new QuoteReceived(round.Id, "Aardvark", "AQ-1", 207.52m, 250));
+		(await GetRows(list))[0].ShouldBe("Aardvark £207.52 £250.00 Buy This Policy");
+	}
+
+	[Fact]
 	public async Task While_we_look_for_the_car_the_page_says_so() {
 		var page = await Submit("/", new() { ["Registration"] = "AB12CDE" });
 
 		(await GetPage(page)).ShouldContain("Finding your car");
 		(await GetPage(page))
 			.ShouldContain($"data-status-url=\"{page.Replace("/vehicle", "/status")}\"");
-		(await GetPage(page.Replace("/vehicle", "/status"))).ShouldBe("""{"status":"LookingUp"}""");
+		(await GetPage(page.Replace("/vehicle", "/status"))).ShouldBe("""{"status":"Pending"}""");
 		(await Submit(page, new() { ["EmailAddress"] = "alex@example.com" })).ShouldBe(page);
 	}
 
@@ -147,7 +179,7 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 			"SEAT",
 			"IBIZA",
 			"Black",
-			"Petrol",
+			FuelType.Petrol,
 			"Hatchback",
 			"Manual",
 			2012,
@@ -160,7 +192,7 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 	[Fact]
 	public async Task If_the_valuation_fails_the_customer_can_carry_on() {
 		var id = app.SaveRequest(request => {
-			request.ValuationStatus = ValuationStatus.LookingUp;
+			request.ValuationStatus = ValuationStatus.Pending;
 			request.EstimatedValue = request.Value = null;
 		});
 		(await GetPage($"/quote/{id}/value"))
@@ -306,11 +338,23 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 
 	private static Guid IdFrom(string page) => Guid.Parse(page.Split('/')[2]);
 
+	/// <summary>The text of each row in the table of quotes, without the HTML.</summary>
+	private async Task<string[]> GetRows(string url)
+		=> [
+			.. (await GetPage(url)).Split("<tr>").Skip(2).Select(row => {
+				var text = WebUtility.HtmlDecode(Tags().Replace(row.Split("</tr>")[0], " "));
+				return string.Join(' ', text.Split(default(char[]), StringSplitOptions.RemoveEmptyEntries));
+			})
+		];
+
 	private async Task<string> GetPage(string url) {
 		var response = await browser.GetAsync(url, Cancel);
 		response.StatusCode.ShouldBe(HttpStatusCode.OK);
 		return await response.Content.ReadAsStringAsync(Cancel);
 	}
+
+	[GeneratedRegex("<[^>]+>")]
+	private static partial Regex Tags();
 
 	[GeneratedRegex("action=\"(/quote/[^\"]+/buy)\"")]
 	private static partial Regex BuyForm();

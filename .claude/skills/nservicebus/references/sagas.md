@@ -71,8 +71,8 @@ public class QuotesSaga(IConfiguration configuration) : Saga<QuotesSagaData>,
 
 	private async Task AddAnswerAsync(string insurer, IMessageHandlerContext context) {
 		if (!Data.Answered.Contains(insurer)) Data.Answered.Add(insurer);
-		var asked = configuration.GetValue("Quotes:InsurersAsked", 3);
-		if (Data.Answered.Count >= asked) await FinishAsync(context);
+		var asked = configuration.GetRequiredSection("Quotes:Insurers").Get<string[]>()!;
+		if (Data.Answered.Count >= asked.Length) await FinishAsync(context);
 	}
 
 	private async Task FinishAsync(IMessageHandlerContext context) {

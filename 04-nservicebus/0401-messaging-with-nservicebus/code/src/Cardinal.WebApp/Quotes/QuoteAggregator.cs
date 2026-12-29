@@ -43,7 +43,7 @@ public class QuoteAggregator(
 		metrics.InsurerAnswered(insurer, quote.Status, DateTime.UtcNow - round.StartedAt);
 
 		var answers = await db.Quotes.CountAsync(quote => quote.QuoteRoundId == roundId, cancel);
-		if (answers >= round.InsurersAsked) await CompleteAsync(round, context);
+		if (answers >= round.InsurersAsked.Count) await CompleteAsync(round, context);
 
 		await context.Publish(new QuotesChanged(round.QuoteRequestId));
 		await db.SaveChangesAsync(cancel);
@@ -101,7 +101,7 @@ public class QuoteAggregator(
 			});
 		}
 		if (round.NeverAnswered > 0) {
-			body.AppendLine($"* {round.NeverAnswered} of our {round.InsurersAsked} insurers didn't"
+			body.AppendLine($"* {round.NeverAnswered} of our {round.InsurersAsked.Count} insurers didn't"
 				+ " answer in time");
 		}
 		body.AppendLine();

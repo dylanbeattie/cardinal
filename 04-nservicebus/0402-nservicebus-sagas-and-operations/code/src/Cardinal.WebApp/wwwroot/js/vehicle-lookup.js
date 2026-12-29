@@ -6,7 +6,7 @@ const progress = document.getElementById("vehicle-lookup");
 const check = async () => {
 	try {
 		const response = await fetch(progress.dataset.statusUrl, { cache: "no-store" });
-		const finished = response.ok && (await response.json()).status !== "LookingUp";
+		const finished = response.ok && (await response.json()).status !== "Pending";
 		if (finished || response.status === 404) return location.reload();
 	} catch {
 		// The server isn't answering.

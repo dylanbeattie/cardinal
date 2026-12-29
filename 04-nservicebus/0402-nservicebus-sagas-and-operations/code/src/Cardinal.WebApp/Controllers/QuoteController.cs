@@ -22,10 +22,10 @@ public class QuoteController(
 	public IActionResult Vehicle(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		return request.VehicleStatus switch {
-			VehicleStatus.LookingUp => View("VehicleLookingUp", request),
-			VehicleStatus.NotRecognised => View("VehicleNotRecognised", request),
-			VehicleStatus.Unavailable => View("VehicleUnavailable", request),
+		return request.VehicleLookupStatus switch {
+			VehicleLookupStatus.Pending => View("VehicleLookingUp", request),
+			VehicleLookupStatus.InvalidRegistration => View("VehicleNotRecognised", request),
+			VehicleLookupStatus.Failed => View("VehicleUnavailable", request),
 			_ => View(new VehicleForm { EmailAddress = request.EmailAddress, Vehicle = request })
 		};
 	}
@@ -35,7 +35,7 @@ public class QuoteController(
 	public IActionResult Status(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		return Json(new { Status = request.VehicleStatus.ToString() });
+		return Json(new { Status = request.VehicleLookupStatus.ToString() });
 	}
 
 	/// <summary>For the script on the "Valuing your car" page.</summary>
@@ -52,8 +52,8 @@ public class QuoteController(
 	public async Task<IActionResult> Lookup(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		if (request.VehicleStatus == VehicleStatus.Unavailable) {
-			request.VehicleStatus = VehicleStatus.LookingUp;
+		if (request.VehicleLookupStatus == VehicleLookupStatus.Failed) {
+			request.VehicleLookupStatus = VehicleLookupStatus.Pending;
 			await bus.Send(new LookUpVehicle(id, request.Registration));
 			var seconds = configuration.GetValue("Vehicles:DeadlineSeconds", 15);
 			await bus.Send(new StopWaitingForVehicle(id), Deadline.In(seconds));
@@ -66,7 +66,7 @@ public class QuoteController(
 	public IActionResult Vehicle(Guid id, VehicleForm form) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		var found = request.VehicleStatus == VehicleStatus.Found;
+		var found = request.VehicleLookupStatus == VehicleLookupStatus.Found;
 		if (!found) return RedirectToAction(nameof(Vehicle), new { id });
 		if (!ModelState.IsValid) {
 			form.Vehicle = request;
@@ -82,7 +82,7 @@ public class QuoteController(
 	public IActionResult Value(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		var lookingUp = request.ValuationStatus == ValuationStatus.LookingUp;
+		var lookingUp = request.ValuationStatus == ValuationStatus.Pending;
 		if (lookingUp) return View("ValueLookingUp", request);
 		return View(new ValueForm {
 			Value = request.Value ?? request.EstimatedValue,
@@ -187,7 +187,7 @@ public class QuoteController(
 			Id = usedBefore ? Guid.NewGuid() : form.RoundId!.Value,
 			QuoteRequestId = id,
 			StartedAt = DateTime.UtcNow,
-			InsurersAsked = configuration.GetValue("Quotes:InsurersAsked", 3)
+			InsurersAsked = configuration.GetRequiredSection("Quotes:Insurers").Get<List<string>>()!
 		};
 		db.QuoteRounds.Add(round);
 		var details = new QuoteRequested(
@@ -196,9 +196,9 @@ public class QuoteController(
 				request.Registration,
 				request.Make!,
 				request.Model!,
-				request.FuelType!,
+				request.FuelType!.Value,
 				request.YearOfManufacture!.Value,
-				request.EngineSize,
+				request.EngineSizeInCc,
 				request.Value!.Value
 			),
 			new(
@@ -211,7 +211,7 @@ public class QuoteController(
 			),
 			new(form.CoverType!.Value, form.NoClaimsYears!.Value, form.StartDate!.Value)
 		);
-		await bus.Send(new GetQuotes(details, round.InsurersAsked));
+		await bus.Send(new GetQuotes(details, round.InsurersAsked.Count));
 		await db.SaveChangesAsync();
 		metrics.QuotesRequested();
 		return RedirectToAction(nameof(Quotes), new { id });

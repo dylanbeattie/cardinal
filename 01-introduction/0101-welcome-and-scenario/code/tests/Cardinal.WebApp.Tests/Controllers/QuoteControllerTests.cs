@@ -27,6 +27,7 @@ public sealed class QuoteControllerTests : IDisposable {
 			app.External.RequestTo(FakeExternalServices.VALUATION).Body
 		).RootElement;
 		sent.GetProperty("make").GetString().ShouldBe("SEAT");
+		sent.GetProperty("fuelType").GetString().ShouldBe("Petrol");
 		sent.GetProperty("yearOfManufacture").GetInt32().ShouldBe(2012);
 	}
 
@@ -130,20 +131,20 @@ public sealed class QuoteControllerTests : IDisposable {
 	}
 
 	[Theory]
-	[InlineData("Diesel", "DIESEL", "D", "diesel")]
-	[InlineData("Electric", "ELECTRIC", "E", "electric")]
-	[InlineData("Hybrid Electric (Clean)", "HYBRID", "H", "hybrid")]
-	[InlineData("Electric Diesel", "HYBRID", "H", "hybrid")]
-	[InlineData("LPG", "OTHER", "O", "other")]
+	[InlineData(FuelType.Petrol, "PETROL", "P", "petrol")]
+	[InlineData(FuelType.Diesel, "DIESEL", "D", "diesel")]
+	[InlineData(FuelType.Electric, "ELECTRIC", "E", "electric")]
+	[InlineData(FuelType.Hybrid, "HYBRID", "H", "hybrid")]
+	[InlineData(FuelType.Other, "OTHER", "O", "other")]
 	public void Each_insurer_has_its_own_fuel_codes(
-		string fuel,
+		FuelType fuel,
 		string aardvark,
 		string bullfrog,
 		string capybara
 	) {
 		GetQuotes(app.SaveRequest(request => {
 			request.FuelType = fuel;
-			request.EngineSize = null;
+			request.EngineSizeInCc = null;
 		}));
 
 		var sent = app.External.RequestTo(FakeExternalServices.AARDVARK_QUOTE).Body;

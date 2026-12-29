@@ -210,7 +210,7 @@ The words matter here. If something goes wrong, the first thing the customer nee
 
 In `_QuoteList.cshtml`, the button goes somewhere new:
 
-{% example code/src/Cardinal.WebApp/Views/Quote/_QuoteList.cshtml lines="37-40" mark_lines="38" %}
+{% example code/src/Cardinal.WebApp/Views/Quote/_QuoteList.cshtml lines="45-48" mark_lines="46" %}
 
 Now we can delete:
 

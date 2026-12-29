@@ -40,10 +40,10 @@ public class Bullfrog(IHttpClientFactory http, IConfiguration configuration) : I
 				new XElement("Year", request.Car.YearOfManufacture),
 				new XElement("CC", request.Car.EngineSize ?? 0),
 				new XElement("Fuel", request.Car.FuelType switch {
-					"Petrol" => "P",
-					"Diesel" => "D",
-					"Electric" => "E",
-					"Hybrid Electric (Clean)" or "Electric Diesel" => "H",
+					FuelType.Petrol => "P",
+					FuelType.Diesel => "D",
+					FuelType.Electric => "E",
+					FuelType.Hybrid => "H",
 					_ => "O"
 				}),
 				new XElement("Value", request.Car.Value)

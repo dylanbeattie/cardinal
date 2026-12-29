@@ -33,7 +33,7 @@ public class QuoteAggregator(
 		await db.SaveChangesAsync(cancel);
 
 		var answers = await db.Quotes.CountAsync(quote => quote.QuoteRoundId == roundId, cancel);
-		if (answers >= round.InsurersAsked) await CompleteAsync(roundId, cancel);
+		if (answers >= round.InsurersAsked.Count) await CompleteAsync(roundId, cancel);
 
 		await hub.Clients.Group(round.QuoteRequestId.ToString()).SendAsync("QuotesChanged", cancel);
 	}

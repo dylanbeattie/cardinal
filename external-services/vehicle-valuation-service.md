@@ -23,8 +23,9 @@ engine size and the fuel, depreciates it by age, and adjusts it for mileage agai
 year. Nothing is worth less than £500, and cars over 30 years old are classics.
 
 - The same vehicle, with the same mileage, always gets the same value on the same day.
-- The make, model, year, fuel and engine size are the ones the Vehicle Information Service returns, so Cardinal
-  can pass them straight on. Mileage is optional.
+- The make, model, year and engine size are the ones the Vehicle Information Service returns, so Cardinal can pass
+  them straight on. Mileage is optional.
+- Electric cars and hybrids are worth a little more. Any fuel with "hybrid" in its name is a hybrid.
 - Any make and model gets a value: there's no "not found". A missing or out-of-range field gets a
   `400 Bad Request` with a validation problem.
 

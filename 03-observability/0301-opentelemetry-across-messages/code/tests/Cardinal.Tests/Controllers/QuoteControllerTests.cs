@@ -76,10 +76,10 @@ public sealed class QuoteControllerTests : IDisposable {
 		result.ShouldBeOfType<RedirectToActionResult>().ActionName.ShouldBe("Quotes");
 		var round = app.Query(db => db.QuoteRounds.Single());
 		round.QuoteRequestId.ShouldBe(id);
-		round.InsurersAsked.ShouldBe(3);
+		round.InsurersAsked.ShouldBe(["Aardvark", "Bullfrog", "Capybara"]);
 		(round.Deadline - round.StartedAt).TotalSeconds.ShouldBe(30, 1);
 		app.Bus.Messages.ShouldHaveSingleItem().ShouldBe(new QuoteRequested(round.Id,
-			new("AB12CDE", "SEAT", "IBIZA", "Petrol", 2012, 1198, 2125),
+			new("AB12CDE", "SEAT", "IBIZA", FuelType.Petrol, 2012, 1198, 2125),
 			new("Ms", "Alex", "Example", new(1985, 6, 15), LicenceType.FullUk, 15),
 			new(CoverType.Comprehensive, 5, tomorrow)));
 	}

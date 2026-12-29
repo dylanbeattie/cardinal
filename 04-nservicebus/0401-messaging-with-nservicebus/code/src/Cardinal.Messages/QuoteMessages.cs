@@ -19,7 +19,7 @@ public record CarDetails(
 	string Registration,
 	string Make,
 	string Model,
-	string FuelType,
+	FuelType FuelType,
 	int YearOfManufacture,
 	int? EngineSize,
 	int Value

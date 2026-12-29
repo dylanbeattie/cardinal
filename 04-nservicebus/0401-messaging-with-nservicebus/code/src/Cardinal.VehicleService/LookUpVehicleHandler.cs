@@ -20,7 +20,13 @@ public class LookUpVehicleHandler(
 			vehicle.Make,
 			vehicle.Model,
 			vehicle.PrimaryColour,
-			vehicle.FuelType,
+			vehicle.FuelType switch {
+				"Petrol" => FuelType.Petrol,
+				"Diesel" => FuelType.Diesel,
+				"Electric" => FuelType.Electric,
+				"Hybrid Electric (Clean)" or "Electric Diesel" => FuelType.Hybrid,
+				_ => FuelType.Other
+			},
 			vehicle.BodyType,
 			vehicle.Transmission,
 			vehicle.ManufactureDate.Year,

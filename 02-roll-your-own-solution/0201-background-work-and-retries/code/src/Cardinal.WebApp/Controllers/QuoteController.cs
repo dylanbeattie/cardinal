@@ -20,7 +20,7 @@ public class QuoteController(
 	IHttpClientFactory http,
 	IConfiguration configuration,
 	IMailSender mail,
-	Channel<VehicleLookup> lookups
+	Channel<VehicleLookupRequest> lookups
 ) : Controller {
 
 	private static readonly JsonSerializerOptions snakeCase = new(JsonSerializerDefaults.Web) {
@@ -31,10 +31,10 @@ public class QuoteController(
 	public IActionResult Vehicle(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		return request.VehicleStatus switch {
-			VehicleStatus.LookingUp => View("VehicleLookingUp", request),
-			VehicleStatus.NotRecognised => View("VehicleNotRecognised", request),
-			VehicleStatus.Unavailable => View("VehicleUnavailable", request),
+		return request.VehicleLookupStatus switch {
+			VehicleLookupStatus.Pending => View("VehicleLookingUp", request),
+			VehicleLookupStatus.InvalidRegistration => View("VehicleNotRecognised", request),
+			VehicleLookupStatus.Failed => View("VehicleUnavailable", request),
 			_ => View(new VehicleForm { EmailAddress = request.EmailAddress, Vehicle = request })
 		};
 	}
@@ -44,7 +44,7 @@ public class QuoteController(
 	public IActionResult Status(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		return Json(new { Status = request.VehicleStatus.ToString() });
+		return Json(new { Status = request.VehicleLookupStatus.ToString() });
 	}
 
 	/// <summary>Looks up the car again, after a lookup that failed.</summary>
@@ -52,8 +52,8 @@ public class QuoteController(
 	public IActionResult Lookup(Guid id) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		if (request.VehicleStatus == VehicleStatus.Unavailable) {
-			request.VehicleStatus = VehicleStatus.LookingUp;
+		if (request.VehicleLookupStatus == VehicleLookupStatus.Failed) {
+			request.VehicleLookupStatus = VehicleLookupStatus.Pending;
 			db.SaveChanges();
 			lookups.Writer.TryWrite(new(id));
 		}
@@ -64,7 +64,7 @@ public class QuoteController(
 	public IActionResult Vehicle(Guid id, VehicleForm form) {
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
-		var found = request.VehicleStatus == VehicleStatus.Found;
+		var found = request.VehicleLookupStatus == VehicleLookupStatus.Found;
 		if (!found) return RedirectToAction(nameof(Vehicle), new { id });
 		if (!ModelState.IsValid) {
 			form.Vehicle = request;
@@ -80,7 +80,7 @@ public class QuoteController(
 				request.Model,
 				request.YearOfManufacture,
 				request.FuelType,
-				request.EngineSize
+				EngineSize = request.EngineSizeInCc
 			})
 		});
 		response.EnsureSuccessStatusCode();
@@ -258,12 +258,12 @@ public class QuoteController(
 					request.Model,
 					request.YearOfManufacture,
 					// Aardvark wants litres, to one decimal place.
-					EngineSizeLitres = Math.Round((request.EngineSize ?? 0) / 1000m, 1),
+					EngineSizeLitres = Math.Round((request.EngineSizeInCc ?? 0) / 1000m, 1),
 					FuelType = request.FuelType switch {
-						"Petrol" => "PETROL",
-						"Diesel" => "DIESEL",
-						"Electric" => "ELECTRIC",
-						"Hybrid Electric (Clean)" or "Electric Diesel" => "HYBRID",
+						FuelType.Petrol => "PETROL",
+						FuelType.Diesel => "DIESEL",
+						FuelType.Electric => "ELECTRIC",
+						FuelType.Hybrid => "HYBRID",
 						_ => "OTHER"
 					},
 					request.Value
@@ -323,12 +323,12 @@ public class QuoteController(
 				new XElement("Make", request.Make),
 				new XElement("Model", request.Model),
 				new XElement("Year", request.YearOfManufacture),
-				new XElement("CC", request.EngineSize ?? 0),
+				new XElement("CC", request.EngineSizeInCc ?? 0),
 				new XElement("Fuel", request.FuelType switch {
-					"Petrol" => "P",
-					"Diesel" => "D",
-					"Electric" => "E",
-					"Hybrid Electric (Clean)" or "Electric Diesel" => "H",
+					FuelType.Petrol => "P",
+					FuelType.Diesel => "D",
+					FuelType.Electric => "E",
+					FuelType.Hybrid => "H",
 					_ => "O"
 				}),
 				new XElement("Value", request.Value)
@@ -426,12 +426,12 @@ public class QuoteController(
 					request.Make,
 					request.Model,
 					request.YearOfManufacture,
-					EngineCapacityCc = request.EngineSize ?? 0,
+					EngineCapacityCc = request.EngineSizeInCc ?? 0,
 					Fuel = request.FuelType switch {
-						"Petrol" => "petrol",
-						"Diesel" => "diesel",
-						"Electric" => "electric",
-						"Hybrid Electric (Clean)" or "Electric Diesel" => "hybrid",
+						FuelType.Petrol => "petrol",
+						FuelType.Diesel => "diesel",
+						FuelType.Electric => "electric",
+						FuelType.Hybrid => "hybrid",
 						_ => "other"
 					},
 					ValueMinor = request.Value * 100

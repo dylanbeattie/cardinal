@@ -3,7 +3,7 @@ namespace Cardinal.WebApp.Data;
 /// <summary>How far we have got with finding out what the customer's car is worth.</summary>
 public enum ValuationStatus {
 	/// <summary>We're still waiting for the Vehicle Valuation Service.</summary>
-	LookingUp,
+	Pending,
 
 	Found,
 

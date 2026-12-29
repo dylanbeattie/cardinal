@@ -48,10 +48,10 @@ public class Aardvark(IHttpClientFactory http, IConfiguration configuration) : I
 					// Aardvark wants litres, to one decimal place.
 					EngineSizeLitres = Math.Round((request.Car.EngineSize ?? 0) / 1000m, 1),
 					FuelType = request.Car.FuelType switch {
-						"Petrol" => "PETROL",
-						"Diesel" => "DIESEL",
-						"Electric" => "ELECTRIC",
-						"Hybrid Electric (Clean)" or "Electric Diesel" => "HYBRID",
+						FuelType.Petrol => "PETROL",
+						FuelType.Diesel => "DIESEL",
+						FuelType.Electric => "ELECTRIC",
+						FuelType.Hybrid => "HYBRID",
 						_ => "OTHER"
 					},
 					request.Car.Value

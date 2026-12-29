@@ -57,7 +57,7 @@ public sealed class QuotesSagaTests {
 	private Task<Result> Start()
 		=> saga.Handle(new GetQuotes(new(
 			roundId,
-			new("AB12CDE", "SEAT", "IBIZA", "Petrol", 2012, 1198, 2125),
+			new("AB12CDE", "SEAT", "IBIZA", FuelType.Petrol, 2012, 1198, 2125),
 			new("Ms", "Alex", "Example", new(1985, 6, 15), LicenceType.FullUk, 15),
 			new(CoverType.Comprehensive, 5, new(2027, 1, 1))
 		), InsurersAsked: 3));

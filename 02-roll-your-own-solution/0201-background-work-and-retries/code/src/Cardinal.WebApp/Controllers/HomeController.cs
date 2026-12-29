@@ -8,7 +8,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Cardinal.WebApp.Controllers;
 
-public class HomeController(CardinalDbContext db, Channel<VehicleLookup> lookups) : Controller {
+public class HomeController(
+	CardinalDbContext db,
+	Channel<VehicleLookupRequest> lookups
+) : Controller {
 	[HttpGet]
 	public IActionResult Index() => View(new RegistrationForm());
 

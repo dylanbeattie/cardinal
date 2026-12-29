@@ -475,7 +475,7 @@ The circuit breaker's tests move the clock forward themselves:
 
 And `Clicking_twice_asks_every_insurer_twice` has a new name:
 
-{% example code/tests/Cardinal.Tests/Http/JourneyTests.cs lines="152-160" %}
+{% example code/tests/Cardinal.Tests/Http/JourneyTests.cs lines="184-192" %}
 
 ## Exercise: A Breaker for the Vehicle Service
 

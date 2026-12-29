@@ -65,7 +65,7 @@ public sealed class QuoteAggregatorTests : IDisposable {
 
 	[Fact]
 	public async Task The_same_insurers_second_answer_is_ignored() {
-		var round = app.SaveRound(round => round.InsurersAsked = 2);
+		var round = app.SaveRound(round => round.InsurersAsked = ["Aardvark", "Bullfrog"]);
 
 		await app.Receive(new QuoteReceived(round.Id, "Aardvark", "AQ-1", 207.52m, 250));
 		await app.Receive(new QuoteReceived(round.Id, "Aardvark", "AQ-2", 207.52m, 250));

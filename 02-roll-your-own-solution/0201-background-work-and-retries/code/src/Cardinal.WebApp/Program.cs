@@ -12,7 +12,7 @@ builder.Services.AddControllersWithViews(
 );
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddHttpClient();
-builder.Services.AddSingleton(Channel.CreateUnbounded<VehicleLookup>());
+builder.Services.AddSingleton(Channel.CreateUnbounded<VehicleLookupRequest>());
 builder.Services.AddHostedService<VehicleLookupWorker>();
 builder.Services.AddScoped<IMailSender, MailKitMailSender>();
 builder.Services.AddDbContext<CardinalDbContext>((services, options)

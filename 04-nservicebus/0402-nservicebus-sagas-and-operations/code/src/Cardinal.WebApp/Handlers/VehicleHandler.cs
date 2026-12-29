@@ -12,7 +12,7 @@ public class VehicleHandler(CardinalDbContext db, IConfiguration configuration)
 
 	public async Task Handle(VehicleFound vehicle, IMessageHandlerContext context) {
 		await UpdateAsync(vehicle.QuoteRequestId, request => {
-			request.VehicleStatus = VehicleStatus.Found;
+			request.VehicleLookupStatus = VehicleLookupStatus.Found;
 			request.Registration = vehicle.Registration;
 			request.Make = vehicle.Make;
 			request.Model = vehicle.Model;
@@ -21,7 +21,7 @@ public class VehicleHandler(CardinalDbContext db, IConfiguration configuration)
 			request.BodyType = vehicle.BodyType;
 			request.Transmission = vehicle.Transmission;
 			request.YearOfManufacture = vehicle.YearOfManufacture;
-			request.EngineSize = vehicle.EngineSize;
+			request.EngineSizeInCc = vehicle.EngineSize;
 		}, context.CancellationToken);
 
 		// The valuation service heard about this car too. This is how long it's got.
@@ -32,14 +32,14 @@ public class VehicleHandler(CardinalDbContext db, IConfiguration configuration)
 	public Task Handle(VehicleNotRecognised message, IMessageHandlerContext context)
 		=> UpdateAsync(
 			message.QuoteRequestId,
-			request => request.VehicleStatus = VehicleStatus.NotRecognised,
+			request => request.VehicleLookupStatus = VehicleLookupStatus.InvalidRegistration,
 			context.CancellationToken
 		);
 
 	public Task Handle(StopWaitingForVehicle message, IMessageHandlerContext context)
 		=> UpdateAsync(message.QuoteRequestId, request => {
-			if (request.VehicleStatus != VehicleStatus.LookingUp) return;
-			request.VehicleStatus = VehicleStatus.Unavailable;
+			if (request.VehicleLookupStatus != VehicleLookupStatus.Pending) return;
+			request.VehicleLookupStatus = VehicleLookupStatus.Failed;
 		}, context.CancellationToken);
 
 	private async Task UpdateAsync(Guid id, Action<QuoteRequest> update, CancellationToken cancel) {

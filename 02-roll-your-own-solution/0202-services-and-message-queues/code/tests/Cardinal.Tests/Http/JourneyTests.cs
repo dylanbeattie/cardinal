@@ -43,7 +43,7 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 			"SEAT",
 			"IBIZA",
 			"Black",
-			"Petrol",
+			FuelType.Petrol,
 			"Hatchback",
 			"Manual",
 			2012,
@@ -88,7 +88,7 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		(await GetPage(page)).ShouldContain("Finding your car");
 		(await GetPage(page))
 			.ShouldContain($"data-status-url=\"{page.Replace("/vehicle", "/status")}\"");
-		(await GetPage(page.Replace("/vehicle", "/status"))).ShouldBe("""{"status":"LookingUp"}""");
+		(await GetPage(page.Replace("/vehicle", "/status"))).ShouldBe("""{"status":"Pending"}""");
 		(await Submit(page, new() { ["EmailAddress"] = "alex@example.com" })).ShouldBe(page);
 	}
 
@@ -116,7 +116,7 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 	[Fact]
 	public async Task If_the_valuation_fails_the_customer_can_carry_on() {
 		var id = app.SaveRequest(request => {
-			request.ValuationStatus = ValuationStatus.LookingUp;
+			request.ValuationStatus = ValuationStatus.Pending;
 			request.EstimatedValue = request.Value = null;
 		});
 		(await GetPage($"/quote/{id}/value"))

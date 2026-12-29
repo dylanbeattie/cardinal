@@ -44,11 +44,17 @@ public class HomeController(
 			Make = vehicle.Make,
 			Model = vehicle.Model,
 			Colour = vehicle.PrimaryColour,
-			FuelType = vehicle.FuelType,
+			FuelType = vehicle.FuelType switch {
+				"Petrol" => FuelType.Petrol,
+				"Diesel" => FuelType.Diesel,
+				"Electric" => FuelType.Electric,
+				"Hybrid Electric (Clean)" or "Electric Diesel" => FuelType.Hybrid,
+				_ => FuelType.Other
+			},
 			BodyType = vehicle.BodyType,
 			Transmission = vehicle.Transmission,
 			YearOfManufacture = vehicle.ManufactureDate.Year,
-			EngineSize = vehicle.EngineSize
+			EngineSizeInCc = vehicle.EngineSize
 		};
 		db.QuoteRequests.Add(request);
 		db.SaveChanges();

@@ -166,10 +166,12 @@ A **command** is an instruction. `LookUpVehicle` means "please look this up", an
 
 {% example code/src/Cardinal.Messages/VehicleMessages.cs %}
 
+`FuelType` is part of a message now, so `FuelType.cs` moves from the web app's `Data` folder to `Cardinal.Messages`, and its namespace changes to match. `QuoteRequest` needs `using Cardinal.Messages;`.
+
 One command, and three ways it can turn out. Look at what's in them:
 
 - `LookUpVehicle` has the registration number as well as the ID. The channel's message only had an ID, because the worker could look up the rest. The vehicle service won't have a database, so the message has to contain everything it needs.
-- `VehicleFound` uses our words, not the Vehicle Information Service's. Theirs has a `primaryColour` and a `manufactureDate`. If we change supplier, only one service has to know.
+- `VehicleFound` uses our words, not the Vehicle Information Service's. Theirs has a `primaryColour` and a `manufactureDate`, and its own names for fuels. If we change supplier, only one service has to know.
 
 {: .talk }
 
@@ -517,7 +519,7 @@ There's more than one project to test now, so `Cardinal.WebApp.Tests` has become
 
 `CardinalApp` puts it in place of the real one, and removes the consumers. When a test needs a message to arrive, it gives one to the handler:
 
-{% example code/tests/Cardinal.Tests/CardinalApp.cs lines="80-86" %}
+{% example code/tests/Cardinal.Tests/CardinalApp.cs lines="81-87" %}
 
 So nothing happens in the background, and no test has to wait to see whether something has finished:
 

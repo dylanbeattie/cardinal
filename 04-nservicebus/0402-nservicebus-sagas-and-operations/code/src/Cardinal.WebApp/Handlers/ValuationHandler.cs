@@ -16,7 +16,7 @@ public class ValuationHandler(CardinalDbContext db)
 
 	public Task Handle(StopWaitingForValuation message, IMessageHandlerContext context)
 		=> UpdateAsync(message.QuoteRequestId, request => {
-			if (request.ValuationStatus != ValuationStatus.LookingUp) return;
+			if (request.ValuationStatus != ValuationStatus.Pending) return;
 			request.ValuationStatus = ValuationStatus.Unavailable;
 		}, context.CancellationToken);
 

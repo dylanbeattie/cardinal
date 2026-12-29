@@ -12,8 +12,8 @@ public class QuoteRequest {
 	[MaxLength(10)]
 	public required string Registration { get; set; }
 
-	// From the Vehicle Information Service. Empty until VehicleStatus is Found.
-	public VehicleStatus VehicleStatus { get; set; }
+	// From the Vehicle Information Service. Empty until VehicleLookupStatus is Found.
+	public VehicleLookupStatus VehicleLookupStatus { get; set; }
 
 	[MaxLength(50)]
 	public string? Make { get; set; }
@@ -24,8 +24,7 @@ public class QuoteRequest {
 	[MaxLength(50)]
 	public string? Colour { get; set; }
 
-	[MaxLength(50)]
-	public string? FuelType { get; set; }
+	public FuelType? FuelType { get; set; }
 
 	[MaxLength(50)]
 	public string? BodyType { get; set; }
@@ -36,7 +35,7 @@ public class QuoteRequest {
 	public int? YearOfManufacture { get; set; }
 
 	/// <summary>In cc. Electric cars don't have one.</summary>
-	public int? EngineSize { get; set; }
+	public int? EngineSizeInCc { get; set; }
 
 	[MaxLength(254)]
 	public string? EmailAddress { get; set; }

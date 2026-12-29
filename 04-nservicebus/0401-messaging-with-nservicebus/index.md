@@ -93,7 +93,7 @@ Now the vehicle service. This is the whole of its `Program.cs`:
 
 And this is its handler:
 
-{% example code/src/Cardinal.VehicleService/LookUpVehicleHandler.cs lines="7-30" mark_lines="10-12, 14, 29" %}
+{% example code/src/Cardinal.VehicleService/LookUpVehicleHandler.cs lines="7-36" mark_lines="10-12, 14, 35" %}
 
 `context` is how a handler does anything with messages: it can `Send`, `Publish` or `Reply`. The `try`, the `catch` and the call to `Retry` have gone. If the Vehicle Information Service is down, `GetVehicleAsync` throws an exception, and that's all we have to do.
 
@@ -200,7 +200,7 @@ The aggregator has a `context` now, like every handler. It still locks the round
 
 {% example code/src/Cardinal.WebApp/Data/CardinalDbContext.cs lines="11-17" mark_lines="11-17" %}
 
-There's no `QuoteFailed` any more, so a round only knows how many insurers never answered:
+There's no `QuoteFailed` any more. An insurer that fails looks just like one that never answers, and the quotes page already knows what to say about those. So does the email, now that a round can count them:
 
 {% example code/src/Cardinal.WebApp/Data/QuoteRound.cs lines="19-29" mark_lines="27-28" %}
 
@@ -280,8 +280,8 @@ Here's every line of C# in `src`, including the blank ones:
 | | Before | After |
 |---|---|---|
 | `Cardinal.Plumbing` | 607 | 87 |
-| `Cardinal.WebApp` | 1,613 | 1,507 |
-| Everything | 3,174 | 2,463 |
+| `Cardinal.WebApp` | 1,612 | 1,506 |
+| Everything | 3,193 | 2,482 |
 
 The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the session attribute, the locks and the deadlines took up most of the space.
 

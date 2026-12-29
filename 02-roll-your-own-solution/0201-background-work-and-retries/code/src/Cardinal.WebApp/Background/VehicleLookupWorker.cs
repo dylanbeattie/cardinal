@@ -9,7 +9,7 @@ namespace Cardinal.WebApp.Background;
 /// Looks up cars in the background, so that no customer's request has to wait for it.
 /// </summary>
 public class VehicleLookupWorker(
-	Channel<VehicleLookup> channel,
+	Channel<VehicleLookupRequest> channel,
 	IServiceScopeFactory scopes,
 	IHttpClientFactory http,
 	IConfiguration configuration,
@@ -26,11 +26,14 @@ public class VehicleLookupWorker(
 		return Parallel.ForEachAsync(channel.Reader.ReadAllAsync(stopping), options, LookUpAsync);
 	}
 
-	private async ValueTask LookUpAsync(VehicleLookup lookup, CancellationToken stopping) {
+	private async ValueTask LookUpAsync(
+		VehicleLookupRequest lookupRequest,
+		CancellationToken stopping
+	) {
 		try {
 			await using var scope = scopes.CreateAsyncScope();
 			var db = scope.ServiceProvider.GetRequiredService<CardinalDbContext>();
-			var request = await db.QuoteRequests.FindAsync([lookup.QuoteRequestId], stopping);
+			var request = await db.QuoteRequests.FindAsync([lookupRequest.QuoteRequestId], stopping);
 			if (request is null) return;
 
 			await FindVehicleAsync(request, stopping);
@@ -40,7 +43,7 @@ public class VehicleLookupWorker(
 			logger.LogError(
 				exception,
 				"Couldn't look up the car for quote request {Id}",
-				lookup.QuoteRequestId
+				lookupRequest.QuoteRequestId
 			);
 		}
 	}
@@ -73,7 +76,7 @@ public class VehicleLookupWorker(
 			await Task.Delay(wait, stopping);
 			wait *= 2;
 		}
-		request.VehicleStatus = VehicleStatus.Unavailable;
+		request.VehicleLookupStatus = VehicleLookupStatus.Failed;
 	}
 
 	/// <summary>Returns null if the service says the registration number isn't valid.</summary>
@@ -94,18 +97,24 @@ public class VehicleLookupWorker(
 
 	private static void SaveVehicle(QuoteRequest request, VehicleReply? vehicle) {
 		if (vehicle is null) {
-			request.VehicleStatus = VehicleStatus.NotRecognised;
+			request.VehicleLookupStatus = VehicleLookupStatus.InvalidRegistration;
 			return;
 		}
-		request.VehicleStatus = VehicleStatus.Found;
+		request.VehicleLookupStatus = VehicleLookupStatus.Found;
 		request.Registration = vehicle.Registration;
 		request.Make = vehicle.Make;
 		request.Model = vehicle.Model;
 		request.Colour = vehicle.PrimaryColour;
-		request.FuelType = vehicle.FuelType;
+		request.FuelType = vehicle.FuelType switch {
+			"Petrol" => FuelType.Petrol,
+			"Diesel" => FuelType.Diesel,
+			"Electric" => FuelType.Electric,
+			"Hybrid Electric (Clean)" or "Electric Diesel" => FuelType.Hybrid,
+			_ => FuelType.Other
+		};
 		request.BodyType = vehicle.BodyType;
 		request.Transmission = vehicle.Transmission;
 		request.YearOfManufacture = vehicle.ManufactureDate.Year;
-		request.EngineSize = vehicle.EngineSize;
+		request.EngineSizeInCc = vehicle.EngineSize;
 	}
 }

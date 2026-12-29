@@ -49,10 +49,10 @@ public class Capybara(IHttpClientFactory http, IConfiguration configuration) : I
 					request.Car.YearOfManufacture,
 					EngineCapacityCc = request.Car.EngineSize ?? 0,
 					Fuel = request.Car.FuelType switch {
-						"Petrol" => "petrol",
-						"Diesel" => "diesel",
-						"Electric" => "electric",
-						"Hybrid Electric (Clean)" or "Electric Diesel" => "hybrid",
+						FuelType.Petrol => "petrol",
+						FuelType.Diesel => "diesel",
+						FuelType.Electric => "electric",
+						FuelType.Hybrid => "hybrid",
 						_ => "other"
 					},
 					ValueMinor = request.Car.Value * 100

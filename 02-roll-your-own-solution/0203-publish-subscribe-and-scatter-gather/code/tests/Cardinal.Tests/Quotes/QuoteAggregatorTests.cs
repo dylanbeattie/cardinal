@@ -61,7 +61,7 @@ public sealed class QuoteAggregatorTests : IDisposable {
 
 	[Fact]
 	public async Task If_nobody_has_a_quote_the_email_says_so() {
-		var round = app.SaveRound(round => round.InsurersAsked = 1);
+		var round = app.SaveRound(round => round.InsurersAsked = ["Aardvark"]);
 
 		await app.Receive(new QuoteFailed(round.Id, "Aardvark"));
 
