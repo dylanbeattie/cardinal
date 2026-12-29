@@ -10,6 +10,6 @@ builder.Services.AddSingleton(
 );
 builder.Services.AddSingleton<Retry>();
 builder.Services.AddMessaging();
-builder.Services.AddMessageHandler<LookUpVehicle, LookUpVehicleHandler>();
+builder.Services.AddMessageHandler<LookupVehicle, LookupVehicleHandler>();
 
 builder.Build().Run();

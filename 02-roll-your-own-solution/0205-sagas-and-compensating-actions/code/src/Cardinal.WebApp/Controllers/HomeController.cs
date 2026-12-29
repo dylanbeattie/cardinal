@@ -18,7 +18,7 @@ public class HomeController(CardinalDbContext db, IMessageBus bus) : Controller 
 
 		var request = new QuoteRequest { Registration = form.Registration! };
 		db.QuoteRequests.Add(request);
-		await bus.SendAsync(new LookUpVehicle(request.Id, request.Registration));
+		await bus.SendAsync(new LookupVehicle(request.Id, request.Registration));
 		await db.SaveChangesAsync();
 		return RedirectToAction("Vehicle", "Quote", new { id = request.Id });
 	}

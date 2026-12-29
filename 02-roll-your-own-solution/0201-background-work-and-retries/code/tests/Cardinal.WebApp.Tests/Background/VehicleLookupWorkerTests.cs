@@ -10,7 +10,7 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 
 	[Fact]
 	public async Task Saves_the_car() {
-		var request = await app.WaitForVehicle(LookUp("AB12CDE"));
+		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
 
 		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
 		request.Make.ShouldBe("SEAT");
@@ -34,7 +34,7 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 			}
 			""");
 
-		var request = await app.WaitForVehicle(LookUp("AB12CDE"));
+		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
 
 		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
 		request.EngineSizeInCc.ShouldBeNull();
@@ -49,7 +49,7 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 			FakeExternalServices.VEHICLE_REPLY
 		);
 
-		var request = await app.WaitForVehicle(LookUp("AB12CDE"));
+		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
 
 		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
 		app.External.Requests.Count.ShouldBe(3);
@@ -65,7 +65,7 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 			TimeSpan.FromSeconds(1.5)
 		);
 
-		var request = await app.WaitForVehicle(LookUp("AB12CDE"));
+		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
 
 		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
 		app.External.Requests.Count.ShouldBe(2);
@@ -75,7 +75,7 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 	public async Task Gives_up_after_three_attempts() {
 		app.External.Get(FakeExternalServices.VEHICLE, "", HttpStatusCode.InternalServerError);
 
-		var request = await app.WaitForVehicle(LookUp("AB12CDE"));
+		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
 
 		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Failed);
 		app.External.Requests.Count.ShouldBe(3);
@@ -89,7 +89,7 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 			HttpStatusCode.BadRequest
 		);
 
-		var request = await app.WaitForVehicle(LookUp("AB12CDE"));
+		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
 
 		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.InvalidRegistration);
 		app.External.Requests.Count.ShouldBe(1);
@@ -108,13 +108,13 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 			FakeExternalServices.VEHICLE_REPLY.Replace("Petrol", theirs)
 		);
 
-		var request = await app.WaitForVehicle(LookUp("AB12CDE"));
+		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
 
 		request.FuelType.ShouldBe(ours);
 	}
 
 	/// <summary>Saves a registration number and queues the lookup, as the home page does.</summary>
-	private Guid LookUp(string registration) {
+	private Guid Lookup(string registration) {
 		var request = new QuoteRequest { Registration = registration };
 		app.Query(db => {
 			db.QuoteRequests.Add(request);

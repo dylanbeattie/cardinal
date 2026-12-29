@@ -4,13 +4,13 @@ using Cardinal.VehicleService;
 
 namespace Cardinal.Tests.Services;
 
-public sealed class LookUpVehicleHandlerTests()
+public sealed class LookupVehicleHandlerTests()
 	: ServiceTest(("VehicleInformation:Url", "http://localhost:5236")) {
-	private readonly LookUpVehicle command = new(Guid.NewGuid(), "AB12CDE");
+	private readonly LookupVehicle command = new(Guid.NewGuid(), "AB12CDE");
 
 	[Fact]
 	public async Task A_car_is_found()
-		=> (await LookUp())
+		=> (await Lookup())
 			.ShouldBe(new VehicleFound(
 				command.QuoteRequestId,
 				"AB12CDE",
@@ -33,7 +33,7 @@ public sealed class LookUpVehicleHandlerTests()
 			FakeExternalServices.VEHICLE_REPLY
 		);
 
-		(await LookUp()).ShouldBeOfType<VehicleFound>();
+		(await Lookup()).ShouldBeOfType<VehicleFound>();
 
 		External.Requests.Count.ShouldBe(3);
 	}
@@ -48,7 +48,7 @@ public sealed class LookUpVehicleHandlerTests()
 			TimeSpan.FromSeconds(1.5)
 		);
 
-		(await LookUp()).ShouldBeOfType<VehicleFound>();
+		(await Lookup()).ShouldBeOfType<VehicleFound>();
 
 		External.Requests.Count.ShouldBe(2);
 	}
@@ -57,7 +57,7 @@ public sealed class LookUpVehicleHandlerTests()
 	public async Task Gives_up_after_three_attempts() {
 		External.Get(FakeExternalServices.VEHICLE, "", HttpStatusCode.InternalServerError);
 
-		(await LookUp()).ShouldBe(new VehicleLookupFailed(command.QuoteRequestId));
+		(await Lookup()).ShouldBe(new VehicleLookupFailed(command.QuoteRequestId));
 
 		External.Requests.Count.ShouldBe(3);
 	}
@@ -66,7 +66,7 @@ public sealed class LookUpVehicleHandlerTests()
 	public async Task Does_not_try_again_if_the_registration_isnt_valid() {
 		External.Get(FakeExternalServices.VEHICLE, "", HttpStatusCode.BadRequest);
 
-		(await LookUp()).ShouldBe(new VehicleNotRecognised(command.QuoteRequestId));
+		(await Lookup()).ShouldBe(new VehicleNotRecognised(command.QuoteRequestId));
 
 		External.Requests.Count.ShouldBe(1);
 	}
@@ -84,8 +84,8 @@ public sealed class LookUpVehicleHandlerTests()
 			FakeExternalServices.VEHICLE_REPLY.Replace("Petrol", theirs)
 		);
 
-		(await LookUp()).ShouldBeOfType<VehicleFound>().FuelType.ShouldBe(ours);
+		(await Lookup()).ShouldBeOfType<VehicleFound>().FuelType.ShouldBe(ours);
 	}
 
-	private Task<object> LookUp() => Handle<LookUpVehicleHandler, LookUpVehicle>(command);
+	private Task<object> Lookup() => Handle<LookupVehicleHandler, LookupVehicle>(command);
 }

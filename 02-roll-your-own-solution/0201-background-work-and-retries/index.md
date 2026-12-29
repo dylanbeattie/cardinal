@@ -102,7 +102,7 @@ This loop never finishes. When the queue is empty, it waits for the next message
 
 It looks up one car at a time, on purpose. We're assuming that the Vehicle Information Service is one big program: while one request is delayed, the others are stuck behind it. Asking about several cars at once wouldn't get us any answers sooner.
 
-Next, `LookUpAsync` deals with one message. It loads the request, finds the car, and saves the result:
+Next, `LookupAsync` deals with one message. It loads the request, finds the car, and saves the result:
 
 {% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="24-47" %}
 
@@ -110,7 +110,7 @@ Next, `LookUpAsync` deals with one message. It loads the request, finds the car,
 
 `UpdateFromVehicleReply` is the extension method we wrote in 0102, and it doesn't need to change.
 
-Two things in `LookUpAsync` are easy to get wrong:
+Two things in `LookupAsync` are easy to get wrong:
 
 - **We create our own scope.** A `DbContext` normally lasts as long as one web request. There's no web request here, so there's no scope unless we make one.
 - **We catch every exception.** An exception in a controller gives one customer an error page. An exception that escapes from a `BackgroundService` stops the whole application, for everybody.

@@ -81,7 +81,7 @@ Everything comes from nuget.org. We don't need the showcase's `nuget.config`, wh
   the name, and the queue. Each insurer is a separate endpoint, `Cardinal.QuoteService.Aardvark`.
 - All the shared configuration is in one extension method, as in the showcase's `SharedConventions.cs`, with a callback
   for what's different. Each service's `Program.cs` should be a few lines.
-- Commands need a route: `routing.RouteToEndpoint(typeof(LookUpVehicle), "Cardinal.VehicleService")`, in the
+- Commands need a route: `routing.RouteToEndpoint(typeof(LookupVehicle), "Cardinal.VehicleService")`, in the
   **sender**. Events and replies don't. A command with no route throws when it's sent, not at startup.
 - **Only the web app needs a database.** On RabbitMQ, an endpoint with no sagas and no outbox needs no persistence. The
   showcase gives every endpoint SQL Server and an outbox. We don't: 0205's services have no database either, and what

@@ -19,7 +19,7 @@ public sealed class HomeControllerTests : IDisposable {
 		var request = app.Query(db => db.QuoteRequests.Single());
 		redirect.RouteValues!["id"].ShouldBe(request.Id);
 		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Pending);
-		app.Bus.Messages.ShouldHaveSingleItem().ShouldBe(new LookUpVehicle(request.Id, "AB12CDE"));
+		app.Bus.Messages.ShouldHaveSingleItem().ShouldBe(new LookupVehicle(request.Id, "AB12CDE"));
 	}
 
 	[Fact]

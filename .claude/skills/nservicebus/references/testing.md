@@ -20,8 +20,8 @@ public class ExampleHandlerTests {
 		context.FindPublishedMessage<VehicleNotRecognised>().ShouldNotBeNull();
 	}
 
-	private class ExampleHandler : IHandleMessages<LookUpVehicle> {
-		public Task Handle(LookUpVehicle command, IMessageHandlerContext context)
+	private class ExampleHandler : IHandleMessages<LookupVehicle> {
+		public Task Handle(LookupVehicle command, IMessageHandlerContext context)
 			=> context.Publish(new VehicleNotRecognised(command.QuoteRequestId));
 	}
 }

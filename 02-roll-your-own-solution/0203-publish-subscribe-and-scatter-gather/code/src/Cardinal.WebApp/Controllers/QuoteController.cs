@@ -50,7 +50,7 @@ public class QuoteController(
 			return RedirectToAction(nameof(Vehicle), new { id });
 		request.VehicleLookupStatus = VehicleLookupStatus.Pending;
 		await db.SaveChangesAsync();
-		await bus.SendAsync(new LookUpVehicle(id, request.Registration));
+		await bus.SendAsync(new LookupVehicle(id, request.Registration));
 		return RedirectToAction(nameof(Vehicle), new { id });
 	}
 

@@ -110,7 +110,7 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 
 		(await Submit(tryAgain, [])).ShouldBe(page);
 
-		app.Bus.Messages.OfType<LookUpVehicle>().Count().ShouldBe(2);
+		app.Bus.Messages.OfType<LookupVehicle>().Count().ShouldBe(2);
 		(await GetPage(page)).ShouldContain("Finding your car");
 	}
 

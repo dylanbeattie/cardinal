@@ -5,13 +5,13 @@ using Cardinal.Plumbing;
 
 namespace Cardinal.VehicleService;
 
-public class LookUpVehicleHandler(
+public class LookupVehicleHandler(
 	IMessageBus bus,
 	Retry retry,
 	IHttpClientFactory http,
 	VehicleInformationSettings settings
-) : IMessageHandler<LookUpVehicle> {
-	public async Task HandleAsync(LookUpVehicle command, CancellationToken stopping) {
+) : IMessageHandler<LookupVehicle> {
+	public async Task HandleAsync(LookupVehicle command, CancellationToken stopping) {
 		VehicleReply? vehicle;
 		try {
 			vehicle = await retry.RunAsync(

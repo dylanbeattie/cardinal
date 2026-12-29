@@ -27,7 +27,7 @@ Our system works whenever nothing goes wrong. Here are two lines from `HomeContr
 
 ```csharp
 await db.SaveChangesAsync();
-await bus.SendAsync(new LookUpVehicle(request.Id, request.Registration));
+await bus.SendAsync(new LookupVehicle(request.Id, request.Registration));
 ```
 
 If the web app stops after the first line, or RabbitMQ isn't there, we've saved a customer and never sent the message. That's 0201's lost customer again. If we swap them, we could send a message about a customer we never saved. There's no order that's right.
@@ -344,7 +344,7 @@ Lots of sites disable the button after the first click. Is that enough?
 
 In 0202 we asked what happens to a message that can never be handled. `MessageConsumer` puts it back in the queue, waits a second, and tries again, for ever. That's called a **poison message**. Ten of them would use up everything the consumer can do at once, and nothing else would be handled at all.
 
-Try it. On RabbitMQ's management page, open the `LookUpVehicle` queue, and use **Publish message** to send the word `garbage`. Then look at the vehicle service's logs. Stop the AppHost to make it end.
+Try it. On RabbitMQ's management page, open the `LookupVehicle` queue, and use **Publish message** to send the word `garbage`. Then look at the vehicle service's logs. Stop the AppHost to make it end.
 
 We need a limit, and somewhere to put the ones that reach it. RabbitMQ can do both. In `Topology`:
 

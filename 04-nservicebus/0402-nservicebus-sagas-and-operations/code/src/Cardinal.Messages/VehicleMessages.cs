@@ -2,7 +2,7 @@ using NServiceBus;
 
 namespace Cardinal.Messages;
 
-public record LookUpVehicle(Guid QuoteRequestId, string Registration) : ICommand;
+public record LookupVehicle(Guid QuoteRequestId, string Registration) : ICommand;
 
 public record VehicleFound(
 	Guid QuoteRequestId,

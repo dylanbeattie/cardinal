@@ -1,17 +1,31 @@
 using System.Net;
 using System.Net.Http.Json;
 using Cardinal.Messages;
+using Cardinal.Plumbing;
 
 namespace Cardinal.VehicleService;
 
-public class LookUpVehicleHandler(
+public class LookupVehicleHandler(
+	IMessageBus bus,
+	Retry retry,
 	IHttpClientFactory http,
 	VehicleInformationSettings settings
-) : IHandleMessages<LookUpVehicle> {
-	public async Task Handle(LookUpVehicle command, IMessageHandlerContext context) {
-		var vehicle = await ActuallyLookupVehicleAsync(command.Registration, context.CancellationToken);
+) : IMessageHandler<LookupVehicle> {
+	public async Task HandleAsync(LookupVehicle command, CancellationToken stopping) {
+		VehicleReply? vehicle;
+		try {
+			vehicle = await retry.RunAsync(
+				$"look up {command.Registration}",
+				cancel => ActuallyLookupVehicleAsync(command.Registration, cancel),
+				stopping
+			);
+		} catch (Exception) when (!stopping.IsCancellationRequested) {
+			await bus.PublishAsync(new VehicleLookupFailed(command.QuoteRequestId), stopping);
+			return;
+		}
+
 		if (vehicle is null) {
-			await context.Publish(new VehicleNotRecognised(command.QuoteRequestId));
+			await bus.PublishAsync(new VehicleNotRecognised(command.QuoteRequestId), stopping);
 			return;
 		}
 		var found = new VehicleFound(
@@ -32,7 +46,7 @@ public class LookUpVehicleHandler(
 			vehicle.ManufactureDate.Year,
 			vehicle.EngineSize
 		);
-		await context.Publish(found);
+		await bus.PublishAsync(found, stopping);
 	}
 
 	/// <summary>Returns null if the service says the registration number isn't valid.</summary>

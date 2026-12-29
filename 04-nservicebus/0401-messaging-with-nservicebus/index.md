@@ -93,7 +93,7 @@ Now the vehicle service. This is the whole of its `Program.cs`:
 
 And this is its handler:
 
-{% example code/src/Cardinal.VehicleService/LookUpVehicleHandler.cs lines="7-36" mark_lines="10-12, 14, 35" %}
+{% example code/src/Cardinal.VehicleService/LookupVehicleHandler.cs lines="7-36" mark_lines="10-12, 14, 35" %}
 
 `context` is how a handler does anything with messages: it can `Send`, `Publish` or `Reply`. The `try`, the `catch` and the call to `Retry` have gone. If the Vehicle Information Service is down, `ActuallyLookupVehicleAsync` throws an exception, and that's all we have to do.
 

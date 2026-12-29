@@ -27,7 +27,7 @@ public sealed class EndpointTests(RabbitMqFixture rabbitmq) : IAsyncDisposable {
 
 		await WaitUntil(() => !recorder.Received.IsEmpty);
 		var request = app.Query(db => db.QuoteRequests.Single());
-		recorder.Received.ShouldHaveSingleItem().ShouldBe(new LookUpVehicle(request.Id, "AB12CDE"));
+		recorder.Received.ShouldHaveSingleItem().ShouldBe(new LookupVehicle(request.Id, "AB12CDE"));
 	}
 
 	[Fact]
@@ -114,9 +114,9 @@ public sealed class EndpointTests(RabbitMqFixture rabbitmq) : IAsyncDisposable {
 	}
 
 	public sealed class Handlers(Recorder recorder)
-		: IHandleMessages<LookUpVehicle>, IHandleMessages<Hopeless> {
+		: IHandleMessages<LookupVehicle>, IHandleMessages<Hopeless> {
 
-		public Task Handle(LookUpVehicle message, IMessageHandlerContext context) {
+		public Task Handle(LookupVehicle message, IMessageHandlerContext context) {
 			recorder.Received.Add(message);
 			return Task.CompletedTask;
 		}

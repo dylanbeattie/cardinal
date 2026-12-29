@@ -55,7 +55,7 @@ Keep these jobs in separate methods:
 |---|---|---|
 | Ask once | `ActuallyLookupVehicleAsync` | Makes one request, and returns the answer. Throws an exception if there isn't one |
 | Keep trying | `LookupVehicleAsync` | Timeouts, retries, waiting and logging. Returns a failed status when it gives up |
-| Save it | `LookUpAsync` | Loads the entity, applies the result, and saves, all in one place |
+| Save it | `LookupAsync` | Loads the entity, applies the result, and saves, all in one place |
 | Copy the reply | `UpdateFromVehicleReply` | Turns the service's names and values into ours |
 
 - **`DoSomething` and `ActuallyDoSomething`.** A method called `ActuallyDoSomething` is the *actual* API call, HTTP call
@@ -104,6 +104,8 @@ Keep these jobs in separate methods:
   ```
 
 - When two things could both be called `request`, say which: `lookupRequest` and `quoteRequest`.
+- "Lookup" is always one word in code, so never `LookUp`: `LookupVehicle`, `LookupAsync`, `VehicleLookupQueue`. In
+  prose and log messages, the verb is still "look up".
 - In test names, write `Does_not`, not `Doesnt`.
 - Remove `using` directives that nothing uses.
 

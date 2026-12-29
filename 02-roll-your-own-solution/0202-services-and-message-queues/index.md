@@ -162,7 +162,7 @@ Delete `Class1.cs`. There are two kinds of message, and the difference matters m
 
 The interfaces are empty. They're labels, so that the compiler can stop us mixing up the two.
 
-A **command** is an instruction. `LookUpVehicle` means "please look this up", and exactly one service should do it. An **event** is news. `VehicleFound` means "this happened", and whoever sent it doesn't know who's listening.
+A **command** is an instruction. `LookupVehicle` means "please look this up", and exactly one service should do it. An **event** is news. `VehicleFound` means "this happened", and whoever sent it doesn't know who's listening.
 
 {% example code/src/Cardinal.Messages/VehicleMessages.cs %}
 
@@ -170,7 +170,7 @@ A **command** is an instruction. `LookUpVehicle` means "please look this up", an
 
 One command, and three ways it can turn out. Look at what's in them:
 
-- `LookUpVehicle` has the registration number as well as the ID. The channel's message only had an ID, because the worker could look up the rest. The vehicle service won't have a database, so the message has to contain everything it needs.
+- `LookupVehicle` has the registration number as well as the ID. The channel's message only had an ID, because the worker could look up the rest. The vehicle service won't have a database, so the message has to contain everything it needs.
 - `VehicleFound` uses our words, not the Vehicle Information Service's. Theirs has a `primaryColour` and a `manufactureDate`, and its own names for fuels. If we change supplier, only one service has to know.
 
 {: .talk }
@@ -203,7 +203,7 @@ This is the most important file in the project, because it's where commands and 
 
 ```mermaid
 flowchart LR
-  W[Web app] -- send --> C[LookUpVehicle queue] --> V[Vehicle service]
+  W[Web app] -- send --> C[LookupVehicle queue] --> V[Vehicle service]
   V -- publish --> X[VehicleFound exchange]
   X --> Q1[Web app's queue] --> W2[Web app]
   X --> Q2[Valuation service's queue] --> VS[Valuation service]
@@ -310,7 +310,7 @@ Copy `VehicleInformationSettings.cs` from the `Configuration` folder too, and ch
 
 And here's the handler:
 
-{% example code/src/Cardinal.VehicleService/LookUpVehicleHandler.cs %}
+{% example code/src/Cardinal.VehicleService/LookupVehicleHandler.cs %}
 
 Compare it with the old worker. It asks the same question in the same way, but it never touches the database. It publishes an event, and what happens next is somebody else's business.
 
@@ -376,7 +376,7 @@ This is what lost the customer in 0201:
 1. On the vehicle service's failure dashboard, set the chance of a delay to 100%, and both delays to 4000 milliseconds.
 2. Look up a car.
 3. While the page says "Finding your car", stop `vehicle-service` on the Aspire dashboard.
-4. Look at the `LookUpVehicle` queue. There's our message, waiting.
+4. Look at the `LookupVehicle` queue. There's our message, waiting.
 5. Start `vehicle-service` again.
 
 A few seconds later, there's the car. The message was in RabbitMQ, and the vehicle service hadn't acknowledged it. It works the other way round too: stop the web app, and the answer waits in the web app's queue until it's back.
@@ -464,7 +464,7 @@ One copy of the vehicle service does ten lookups at a time. If that isn't enough
 
 {% example code/src/Cardinal.AppHost/AppHost.cs lines="26-29" mark_lines="27" %}
 
-That's all. The three copies share the `LookUpVehicle` queue, and RabbitMQ gives each message to one of them. These are called **competing consumers**. Look up a few cars, and watch the three logs in the Aspire dashboard.
+That's all. The three copies share the `LookupVehicle` queue, and RabbitMQ gives each message to one of them. These are called **competing consumers**. Look up a few cars, and watch the three logs in the Aspire dashboard.
 
 Now set the delay to 4000 milliseconds again, look up several cars in different tabs, and stop one of the three copies while they're all busy. Every customer still gets their car. RabbitMQ sees that the copy has gone, and gives its messages to the other two.
 
@@ -532,7 +532,7 @@ So nothing happens in the background, and no test has to wait to see whether som
 
 **The services' tests** give a handler one message, and check what it sends in reply:
 
-{% example code/tests/Cardinal.Tests/Services/LookUpVehicleHandlerTests.cs lines="57-63" %}
+{% example code/tests/Cardinal.Tests/Services/LookupVehicleHandlerTests.cs lines="57-63" %}
 
 **The plumbing's tests use a real RabbitMQ**, because a fake one would only tell us whether RabbitMQ works the way we think it does. [Testcontainers](https://dotnet.testcontainers.org/) starts one, and removes it afterwards:
 

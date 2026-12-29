@@ -137,7 +137,7 @@ var database = NpgsqlDataSource.Create(builder.Configuration.GetConnectionString
 builder.Services.AddDatabase(database);
 builder.AddEndpoint("Cardinal.WebApp", (endpoint, routing) => {
 	endpoint.UseDatabase(database);
-	routing.RouteToEndpoint(typeof(LookUpVehicle), "Cardinal.VehicleService");
+	routing.RouteToEndpoint(typeof(LookupVehicle), "Cardinal.VehicleService");
 	routing.RouteToEndpoint(typeof(SendEmail), "Cardinal.EmailService");
 	routing.RouteToEndpoint(typeof(CheckPayment), "Cardinal.PaymentGateway");
 	routing.RouteToEndpoint(typeof(RefundPayment), "Cardinal.PaymentGateway");
@@ -200,7 +200,7 @@ public class ExampleController(CardinalDbContext db, ITransactionalSession bus) 
 	public async Task<IActionResult> Index(string registration) {
 		var request = new QuoteRequest { Registration = registration };
 		db.QuoteRequests.Add(request);
-		await bus.Send(new LookUpVehicle(request.Id, request.Registration));
+		await bus.Send(new LookupVehicle(request.Id, request.Registration));
 		await db.SaveChangesAsync();
 		return RedirectToAction("Vehicle", "Quote", new { request.Id });
 	}

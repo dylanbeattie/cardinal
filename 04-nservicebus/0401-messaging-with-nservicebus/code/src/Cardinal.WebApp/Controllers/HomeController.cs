@@ -24,7 +24,7 @@ public class HomeController(
 
 		var request = new QuoteRequest { Registration = form.Registration! };
 		db.QuoteRequests.Add(request);
-		await bus.Send(new LookUpVehicle(request.Id, request.Registration));
+		await bus.Send(new LookupVehicle(request.Id, request.Registration));
 		var seconds = configuration.GetValue("Vehicles:DeadlineSeconds", 15);
 		await bus.Send(new StopWaitingForVehicle(request.Id), Deadline.In(seconds));
 		await db.SaveChangesAsync();

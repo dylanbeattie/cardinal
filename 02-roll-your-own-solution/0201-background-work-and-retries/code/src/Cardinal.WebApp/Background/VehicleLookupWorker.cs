@@ -17,11 +17,11 @@ public class VehicleLookupWorker(
 ) : BackgroundService {
 	protected override async Task ExecuteAsync(CancellationToken stopping) {
 		await foreach (var request in queue.Dequeue(stopping)) {
-			await LookUpAsync(request, stopping);
+			await LookupAsync(request, stopping);
 		}
 	}
 
-	private async Task LookUpAsync(
+	private async Task LookupAsync(
 		VehicleLookupRequest lookupRequest,
 		CancellationToken stopping
 	) {

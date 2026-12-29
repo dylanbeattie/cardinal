@@ -30,7 +30,7 @@ builder.AddEndpoint("Cardinal.WebApp", (endpoint, routing) => {
 	endpoint.UseDatabase(database);
 	routing.RouteToEndpoint(typeof(GetQuotes), "Cardinal.WebApp");
 	routing.RouteToEndpoint(typeof(StartPurchase), "Cardinal.WebApp");
-	routing.RouteToEndpoint(typeof(LookUpVehicle), "Cardinal.VehicleService");
+	routing.RouteToEndpoint(typeof(LookupVehicle), "Cardinal.VehicleService");
 	routing.RouteToEndpoint(typeof(SendEmail), "Cardinal.EmailService");
 	routing.RouteToEndpoint(typeof(CheckPayment), "Cardinal.PaymentGateway");
 	routing.RouteToEndpoint(typeof(RefundPayment), "Cardinal.PaymentGateway");
