@@ -53,11 +53,18 @@ Keep these jobs in separate methods:
 
 | Job | Example | What it does |
 |---|---|---|
-| Ask once | `GetVehicleAsync` | Makes one request, and returns the answer. Throws an exception if there isn't one |
+| Ask once | `ActuallyLookupVehicleAsync` | Makes one request, and returns the answer. Throws an exception if there isn't one |
 | Keep trying | `LookupVehicleAsync` | Timeouts, retries, waiting and logging. Returns a failed status when it gives up |
 | Save it | `LookUpAsync` | Loads the entity, applies the result, and saves, all in one place |
 | Copy the reply | `UpdateFromVehicleReply` | Turns the service's names and values into ours |
 
+- **`DoSomething` and `ActuallyDoSomething`.** A method called `ActuallyDoSomething` is the *actual* API call, HTTP call
+  or whatever it is. It has no error handling, retries, logging or circuit breakers: if something goes wrong, it throws
+  an exception. `DoSomething` wraps it in all of those. So `LookupVehicleAsync` calls `ActuallyLookupVehicleAsync`.
+- Never put a `try`, a loop or a fallback in an `Actually...` method. Put it in the method that calls it.
+- The name still fits when something else does the wrapping: `Retry` and `CircuitBreaker` in chapters 2 and 3, and
+  NServiceBus in chapter 4.
+- Chapter 1 has no retries, so there's nothing to wrap, and its method is just `GetVehicle`.
 - The methods that ask **return** what they found. They don't change the entity they were given.
 - When there's more than one way to have no answer, return a status and the reply as a tuple:
   `Task<(VehicleLookupStatus, VehicleReply?)>`. The caller takes it apart: `var (status, reply) = await ...`.
@@ -71,7 +78,10 @@ Keep these jobs in separate methods:
 - Code that converts between a service's types and ours goes in an extension block, in a static class called
   `SomethingExtensions` after the type it extends, such as `Data/QuoteRequestExtensions.cs`. The entity doesn't know
   about any external service.
-- `FromVehicleReply` makes a new object. `UpdateFromVehicleReply` changes one that exists.
+- `UpdateFromVehicleReply` changes an object that already exists, so the same method works whether the entity is new or
+  came from the database: `var request = new QuoteRequest(); request.UpdateFromVehicleReply(reply);`.
+- For that to work, an entity that's filled in a step at a time has no `required` properties. They're nullable, or a
+  string that starts empty, from the first episode that uses it.
 - When a handler takes several messages, register them all with one extension method, in a file next to the handler:
   `VehicleHandlerExtensions.AddVehicleMessageHandlers()`.
 
@@ -101,4 +111,6 @@ Keep these jobs in separate methods:
 
 A pattern can go into an earlier episode only if everything it needs is already there. `VehicleLookupStatus` first
 appears in 0201, so chapter 1 can't return it. Use the closest thing that fits the episode, and keep the same method
-and file names where you can. Don't drop `required` from a property to make a pattern fit.
+and file names where you can. If a later episode
+needs a looser version of a class, use the looser version from the beginning, so readers don't write something and then
+rewrite it.

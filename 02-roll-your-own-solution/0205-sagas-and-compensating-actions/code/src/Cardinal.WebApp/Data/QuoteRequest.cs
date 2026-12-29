@@ -10,10 +10,10 @@ public class QuoteRequest {
 	public Guid Id { get; set; }
 
 	[MaxLength(10)]
-	public required string Registration {
+	public string Registration {
 		get;
 		set => field = value.ToUpperInvariant().Replace(" ", "", StringComparison.Ordinal);
-	}
+	} = "";
 
 	// From the Vehicle Information Service. Empty until VehicleLookupStatus is Found.
 	public VehicleLookupStatus VehicleLookupStatus { get; set; }

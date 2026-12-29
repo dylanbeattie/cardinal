@@ -48,25 +48,25 @@ Keep the [failure dashboard]({{ '/external-services/failure-simulator' | relativ
 
 ## Step 1: Make Room for a Car We Haven't Found Yet
 
-We want to save the customer's registration number as soon as they give it to us. We can't do that yet, because `QuoteRequest` insists on knowing the make, the model and everything else about the car.
+We want to save the customer's registration number as soon as they give it to us, before we know anything else about the car. `QuoteRequest` can already do that, because all the car's details are optional.
 
-We also need to know why those details are missing. Are we still looking? Did the lookup fail? A new enum says how far we've got:
+But if they're missing, we need to know why. Are we still looking? Did the lookup fail? A new enum says how far we've got:
 
 {% example code/src/Cardinal.WebApp/Data/VehicleLookupStatus.cs %}
 
 `Pending` comes first, so it's the default: that's where every new request starts.
 
-Now add it to `QuoteRequest`, and make the car's details optional:
+Now add it to `QuoteRequest`, and change `Registration`:
 
-{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="8-40" mark_lines="12-15, 17-18, 21, 24, 27, 29, 32, 35, 37" %}
+{% example code/src/Cardinal.WebApp/Data/QuoteRequest.cs lines="8-21" mark_lines="12-15, 17-18" %}
 
-`Registration` is still `required`. It's the one thing we always know. But until now, we saved the registration number that the service sent back. Now we're saving what the customer typed, which could be `ab12 cde`, so the property tidies it up: capital letters, and no spaces. `field` is the value that the property stores, so we don't have to declare a field of our own.
+Until now, we saved the registration number that the service sent back. Soon we'll be saving what the customer typed, which could be `ab12 cde`, so the property tidies it up: capital letters, and no spaces. `field` is the value that the property stores, so we don't have to declare a field of our own.
 
-Nothing looks different when we run this. We've only made it possible to save half a car.
+Nothing looks different when we run this. We've only made it possible to say why we don't have a car.
 
 {: .talk }
 
-We used to have a rule that every quote request has a car, and the compiler enforced it. Now any code that uses `Make` has to know whether the lookup has finished. That's a real cost. How else could we model a request that's waiting for its car?
+In 0102, every quote request had a car by the time we saved it. Now some of them don't, and the compiler can't tell which. Any code that uses `Make` has to know whether the lookup has finished. How else could we model a request that's waiting for its car?
 
 ## Step 2: Somewhere to Put the Work
 
@@ -110,9 +110,7 @@ Next, `LookUpAsync` deals with one message. It loads the request, finds the car,
 
 `LookupVehicleAsync` returns two things: a status, and the service's reply if there was one. It doesn't change the quote request, so everything we save is here, in one place.
 
-In 0102, `FromVehicleReply` made a new quote request from the reply. Now the quote request is already in the database when the reply arrives, so we need a method that updates it. Add this one to `QuoteRequestExtensions`:
-
-{% example code/src/Cardinal.WebApp/Data/QuoteRequestExtensions.cs mark_lines="6-25" %}
+`UpdateFromVehicleReply` is the extension method we wrote in 0102, and it doesn't need to change.
 
 Two things in `LookUpAsync` are easy to get wrong:
 
@@ -125,7 +123,8 @@ Two things in `LookUpAsync` are easy to get wrong:
 private async Task<(VehicleLookupStatus, VehicleReply?)> LookupVehicleAsync(
 	QuoteRequest request, CancellationToken stopping) {
 	try {
-		return await GetVehicleAsync(request.Registration, TimeSpan.FromSeconds(5), stopping);
+		var timeout = TimeSpan.FromSeconds(5);
+		return await ActuallyLookupVehicleAsync(request.Registration, timeout, stopping);
 	} catch (Exception exception) when (!stopping.IsCancellationRequested) {
 		logger.LogWarning(
 			"Couldn't look up {Registration}: {Message}",
@@ -137,7 +136,9 @@ private async Task<(VehicleLookupStatus, VehicleReply?)> LookupVehicleAsync(
 }
 ```
 
-The last method is `GetVehicle` from `HomeController`, moved here and made asynchronous. It used to return null for a registration number that isn't valid. Now it returns a status, because there's more than one reason to have no car:
+`LookupVehicleAsync` doesn't make the HTTP request itself. That's the job of the last method, `ActuallyLookupVehicleAsync`. We'll use names like this from now on. A method called `ActuallyDoSomething` makes the actual call, once, and doesn't try to deal with anything that goes wrong. `DoSomething` calls it, and decides what to do about failures. When we add retries, only `LookupVehicleAsync` has to change.
+
+This is `GetVehicle` from `HomeController`, moved here and made asynchronous. It used to return null for a registration number that isn't valid. Now it returns a status, because there's more than one reason to have no car:
 
 {% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="75-91" %}
 
@@ -157,7 +158,7 @@ Now `HomeController` doesn't need to call the service. It saves what the custome
 
 {% example code/src/Cardinal.WebApp/Controllers/HomeController.cs lines="1-26" mark_lines="2, 12, 21, 24" %}
 
-The code that called the service has gone, and so has everything it needed: `IHttpClientFactory`, the `VehicleInformationSettings` and three `using` directives. Nothing uses `FromVehicleReply` any more, so delete that too.
+The code that called the service has gone, and so has everything it needed: `IHttpClientFactory`, the `VehicleInformationSettings` and three `using` directives.
 
 The order is important. We save first, then send the message. The other way round, the worker could read the message and look for a quote request that isn't in the database yet.
 

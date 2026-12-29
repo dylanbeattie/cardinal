@@ -95,7 +95,7 @@ And this is its handler:
 
 {% example code/src/Cardinal.VehicleService/LookUpVehicleHandler.cs lines="7-36" mark_lines="10-12, 14, 35" %}
 
-`context` is how a handler does anything with messages: it can `Send`, `Publish` or `Reply`. The `try`, the `catch` and the call to `Retry` have gone. If the Vehicle Information Service is down, `GetVehicleAsync` throws an exception, and that's all we have to do.
+`context` is how a handler does anything with messages: it can `Send`, `Publish` or `Reply`. The `try`, the `catch` and the call to `Retry` have gone. If the Vehicle Information Service is down, `ActuallyLookupVehicleAsync` throws an exception, and that's all we have to do.
 
 `Retry` had another job: it gave up on a slow request. NServiceBus doesn't do that. `HttpClient` gives up by itself, but not for 100 seconds, so we've changed that to 4.
 
@@ -281,7 +281,7 @@ Here's every line of C# in `src`, including the blank ones:
 |---|---|---|
 | `Cardinal.Plumbing` | 607 | 87 |
 | `Cardinal.WebApp` | 1,615 | 1,509 |
-| Everything | 3,208 | 2,498 |
+| Everything | 3,211 | 2,501 |
 
 The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the session attribute, the locks and the deadlines took up most of the space.
 

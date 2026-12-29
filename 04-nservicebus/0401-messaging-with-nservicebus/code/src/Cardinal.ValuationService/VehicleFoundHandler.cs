@@ -10,11 +10,11 @@ public class VehicleFoundHandler(
 	private record ValuationReply(int EstimatedValue);
 
 	public async Task Handle(VehicleFound vehicle, IMessageHandlerContext context) {
-		var value = await GetValueAsync(vehicle, context.CancellationToken);
+		var value = await ActuallyGetValueAsync(vehicle, context.CancellationToken);
 		await context.Publish(new VehicleValued(vehicle.QuoteRequestId, value));
 	}
 
-	private async Task<int> GetValueAsync(VehicleFound vehicle, CancellationToken cancel) {
+	private async Task<int> ActuallyGetValueAsync(VehicleFound vehicle, CancellationToken cancel) {
 		using var client = http.CreateClient();
 		var url = $"{configuration["VehicleValuation:Url"]}/v1/valuations";
 		using var response = await client.PostAsJsonAsync(url, new {

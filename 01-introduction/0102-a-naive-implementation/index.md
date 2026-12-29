@@ -100,11 +100,11 @@ The service's address comes from `appsettings.json`. `Program.cs` binds the `Veh
 
 We could look up `"VehicleInformation:Url"` by name instead, but if we got the name wrong, we'd only find out when a customer looked up a car. The compiler checks the name of a property.
 
-`GetVehicle` calls the service, and does nothing else. Turning the reply into a quote request is a separate job, so it has a method of its own:
+`GetVehicle` calls the service, and does nothing else. Copying the reply into our quote request is a separate job, so it has a method of its own:
 
 {% example code/src/Cardinal.WebApp/Data/QuoteRequestExtensions.cs %}
 
-It's an extension, so we can write `QuoteRequest.FromVehicleReply(reply)`, but the `QuoteRequest` class itself doesn't have to know anything about the service.
+It's an extension method, so we can write `request.UpdateFromVehicleReply(reply)`, but the `QuoteRequest` class itself doesn't have to know anything about the service.
 
 The service has its own names for fuels, such as "Hybrid Electric (Clean)". Every insurer has different ones, so we turn the service's name into one of ours as soon as we get it:
 

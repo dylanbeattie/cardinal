@@ -17,7 +17,7 @@ public class VehicleFoundHandler(
 		try {
 			value = await retry.RunAsync(
 				$"value {vehicle.Registration}",
-				cancel => GetValueAsync(vehicle, cancel),
+				cancel => ActuallyGetValueAsync(vehicle, cancel),
 				stopping
 			);
 		} catch (Exception) when (!stopping.IsCancellationRequested) {
@@ -27,7 +27,7 @@ public class VehicleFoundHandler(
 		await bus.PublishAsync(new VehicleValued(vehicle.QuoteRequestId, value), stopping);
 	}
 
-	private async Task<int> GetValueAsync(VehicleFound vehicle, CancellationToken cancel) {
+	private async Task<int> ActuallyGetValueAsync(VehicleFound vehicle, CancellationToken cancel) {
 		using var client = http.CreateClient();
 		var url = $"{configuration["VehicleValuation:Url"]}/v1/valuations";
 		using var response = await client.PostAsJsonAsync(url, new {

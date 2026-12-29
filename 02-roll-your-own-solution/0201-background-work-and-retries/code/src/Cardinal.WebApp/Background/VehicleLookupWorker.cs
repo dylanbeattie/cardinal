@@ -54,7 +54,7 @@ public class VehicleLookupWorker(
 		var wait = settings.Wait;
 		while (true) {
 			try {
-				return await GetVehicleAsync(request.Registration, timeout, stopping);
+				return await ActuallyLookupVehicleAsync(request.Registration, timeout, stopping);
 			} catch (Exception exception) when (!stopping.IsCancellationRequested) {
 				logger.LogWarning(
 					"Attempt {Attempt} of {Attempts} to look up {Registration} failed: {Message}",
@@ -73,7 +73,7 @@ public class VehicleLookupWorker(
 	}
 
 	/// <summary>Asks the service once. Throws an exception if it doesn't answer.</summary>
-	private async Task<(VehicleLookupStatus, VehicleReply?)> GetVehicleAsync(
+	private async Task<(VehicleLookupStatus, VehicleReply?)> ActuallyLookupVehicleAsync(
 		string registration,
 		TimeSpan timeout,
 		CancellationToken stopping

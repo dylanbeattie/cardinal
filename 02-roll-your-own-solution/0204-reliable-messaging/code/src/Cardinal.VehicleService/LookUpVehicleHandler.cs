@@ -16,7 +16,7 @@ public class LookUpVehicleHandler(
 		try {
 			vehicle = await retry.RunAsync(
 				$"look up {command.Registration}",
-				cancel => GetVehicleAsync(command.Registration, cancel),
+				cancel => ActuallyLookupVehicleAsync(command.Registration, cancel),
 				stopping
 			);
 		} catch (Exception) when (!stopping.IsCancellationRequested) {
@@ -50,7 +50,10 @@ public class LookUpVehicleHandler(
 	}
 
 	/// <summary>Returns null if the service says the registration number isn't valid.</summary>
-	private async Task<VehicleReply?> GetVehicleAsync(string registration, CancellationToken cancel) {
+	private async Task<VehicleReply?> ActuallyLookupVehicleAsync(
+		string registration,
+		CancellationToken cancel
+	) {
 		using var client = http.CreateClient();
 		var url = $"{settings.Url}"
 			+ $"/v1/trade/vehicles/registration/{Uri.EscapeDataString(registration)}";

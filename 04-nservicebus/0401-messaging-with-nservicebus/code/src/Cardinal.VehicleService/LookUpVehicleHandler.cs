@@ -9,7 +9,7 @@ public class LookUpVehicleHandler(
 	VehicleInformationSettings settings
 ) : IHandleMessages<LookUpVehicle> {
 	public async Task Handle(LookUpVehicle command, IMessageHandlerContext context) {
-		var vehicle = await GetVehicleAsync(command.Registration, context.CancellationToken);
+		var vehicle = await ActuallyLookupVehicleAsync(command.Registration, context.CancellationToken);
 		if (vehicle is null) {
 			await context.Publish(new VehicleNotRecognised(command.QuoteRequestId));
 			return;
@@ -36,7 +36,10 @@ public class LookUpVehicleHandler(
 	}
 
 	/// <summary>Returns null if the service says the registration number isn't valid.</summary>
-	private async Task<VehicleReply?> GetVehicleAsync(string registration, CancellationToken cancel) {
+	private async Task<VehicleReply?> ActuallyLookupVehicleAsync(
+		string registration,
+		CancellationToken cancel
+	) {
 		using var client = http.CreateClient();
 		var url = $"{settings.Url}"
 			+ $"/v1/trade/vehicles/registration/{Uri.EscapeDataString(registration)}";

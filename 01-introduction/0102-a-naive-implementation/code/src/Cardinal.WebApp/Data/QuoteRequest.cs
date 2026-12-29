@@ -10,26 +10,26 @@ public class QuoteRequest {
 
 	// From the Vehicle Information Service
 	[MaxLength(10)]
-	public required string Registration { get; set; }
+	public string Registration { get; set; } = "";
 
 	[MaxLength(50)]
-	public required string Make { get; set; }
+	public string? Make { get; set; }
 
 	[MaxLength(100)]
-	public required string Model { get; set; }
+	public string? Model { get; set; }
 
 	[MaxLength(50)]
-	public required string Colour { get; set; }
+	public string? Colour { get; set; }
 
-	public required FuelType FuelType { get; set; }
-
-	[MaxLength(50)]
-	public required string BodyType { get; set; }
+	public FuelType? FuelType { get; set; }
 
 	[MaxLength(50)]
-	public required string Transmission { get; set; }
+	public string? BodyType { get; set; }
 
-	public required int YearOfManufacture { get; set; }
+	[MaxLength(50)]
+	public string? Transmission { get; set; }
+
+	public int? YearOfManufacture { get; set; }
 
 	/// <summary>In cc. Electric cars don't have one.</summary>
 	public int? EngineSizeInCc { get; set; }
