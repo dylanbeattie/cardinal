@@ -22,7 +22,7 @@ We take the slow vehicle lookup out of the request, retry it with backoff, and k
 
 ## The Problem
 
-In [0103]({{ '/01-introduction/0103-how-it-all-goes-wrong/' | relative_url }}), we made the Vehicle Information Service slow. The customer clicked Find My Car, looked at a page that wasn't doing anything for five seconds, and then met the sad cardinal. We kept no record that they'd ever visited.
+In [0103]({{ '/01-introduction/0103-how-it-all-goes-wrong/' | relative_url }}), we made the Vehicle Information Service slow. The customer clicked Find My Car, looked at a page that wasn't doing anything for ten seconds, and then met the sad cardinal. We kept no record that they'd ever visited.
 
 There are three separate problems here:
 
@@ -115,7 +115,7 @@ Two things in `LookupAsync` are easy to get wrong:
 - **We create our own [scope](https://learn.microsoft.com/en-us/dotnet/core/extensions/scoped-service).** A [`DbContext`](https://learn.microsoft.com/en-us/ef/core/dbcontext-configuration/) normally lasts as long as one web request. There's no web request here, so there's no scope unless we make one.
 - **We catch every exception.** An exception in a controller gives one customer an error page. An exception that escapes from a `BackgroundService` stops the whole application, for everybody.
 
-`LookupVehicleAsync` decides what to do if the lookup fails. For now, we try once, wait five seconds at most, and then give up. We'll be coming back to this one, too:
+`LookupVehicleAsync` decides what to do if the lookup fails. For now, we try once, wait five seconds at most, and then give up. In chapter 1 we waited ten, because the customer only got one chance. Now that a failed lookup doesn't lose them, we can give up sooner and let them try again. We'll be coming back to this one, too:
 
 ```csharp
 private async Task<(VehicleLookupStatus, VehicleReply?)> LookupVehicleAsync(
@@ -252,7 +252,7 @@ Set the delay to 8000 milliseconds again, and look up a car. This time we find i
 
 ```
 Attempt 1 of 3 to look up AB12CDE failed:
-  The request was canceled due to the configured HttpClient.Timeout of 10 seconds elapsing.
+  The request was canceled due to the configured HttpClient.Timeout of 5 seconds elapsing.
 ```
 
 {: .talk }
