@@ -15,14 +15,14 @@ public sealed class QuoteControllerTests : IDisposable {
 
 	[Fact]
 	public void The_email_page_saves_the_address_and_values_the_car() {
-		var id = app.SaveRequest(request => request.EstimatedValue = null);
+		var id = app.SaveRequest(quoteRequest => quoteRequest.EstimatedValue = null);
 
 		app.CreateController<QuoteController>()
 			.Vehicle(id, new VehicleForm { EmailAddress = "sam@example.com" });
 
-		var request = app.Query(db => db.QuoteRequests.Single());
-		request.EmailAddress.ShouldBe("sam@example.com");
-		request.EstimatedValue.ShouldBe(2125);
+		var quoteRequest = app.Query(db => db.QuoteRequests.Single());
+		quoteRequest.EmailAddress.ShouldBe("sam@example.com");
+		quoteRequest.EstimatedValue.ShouldBe(2125);
 		var sent = JsonDocument.Parse(
 			app.External.RequestTo(FakeExternalServices.VALUATION).Body
 		).RootElement;
@@ -142,9 +142,9 @@ public sealed class QuoteControllerTests : IDisposable {
 		string bullfrog,
 		string capybara
 	) {
-		GetQuotes(app.SaveRequest(request => {
-			request.FuelType = fuel;
-			request.EngineSizeInCc = null;
+		GetQuotes(app.SaveRequest(quoteRequest => {
+			quoteRequest.FuelType = fuel;
+			quoteRequest.EngineSizeInCc = null;
 		}));
 
 		var sent = app.External.RequestTo(FakeExternalServices.AARDVARK_QUOTE).Body;

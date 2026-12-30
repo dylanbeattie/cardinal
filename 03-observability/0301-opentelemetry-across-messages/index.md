@@ -196,7 +196,7 @@ So we need some more, that a person who's never heard of RabbitMQ would care abo
 
 There's one line for each, wherever the thing happens. In `QuoteController`, when a customer asks for quotes:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="5, 12-17, 205-210" mark_lines="5, 15-16, 207" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="5, 12-17, 208-213" mark_lines="5, 15-16, 210" %}
 
 In `QuoteAggregator`, when an insurer answers:
 

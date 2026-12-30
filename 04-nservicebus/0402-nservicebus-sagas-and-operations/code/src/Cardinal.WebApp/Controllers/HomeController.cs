@@ -32,17 +32,17 @@ public class HomeController(
 		// Save our own changes in the same transaction.
 		var sql = session.SynchronizedStorageSession.SqlPersistenceSession();
 		db.Database.SetDbConnection(sql.Connection);
-		db.Database.UseTransaction(sql.Transaction);
+		await db.Database.UseTransactionAsync(sql.Transaction);
 
-		var request = new QuoteRequest { Registration = form.Registration! };
-		db.QuoteRequests.Add(request);
-		await session.Send(new LookupVehicle(request.Id, request.Registration));
+		var quoteRequest = new QuoteRequest { Registration = form.Registration! };
+		db.QuoteRequests.Add(quoteRequest);
+		await session.Send(new LookupVehicle(quoteRequest.Id, quoteRequest.Registration));
 		var seconds = configuration.GetValue("Vehicles:DeadlineSeconds", 15);
-		await session.Send(new StopWaitingForVehicle(request.Id), Deadline.In(seconds));
+		await session.Send(new StopWaitingForVehicle(quoteRequest.Id), Deadline.In(seconds));
 		await db.SaveChangesAsync();
 
 		await session.Commit();
-		return RedirectToAction("Vehicle", "Quote", new { id = request.Id });
+		return RedirectToAction("Vehicle", "Quote", new { id = quoteRequest.Id });
 	}
 
 	[HttpGet]

@@ -86,19 +86,19 @@ public class PaymentController(
 		};
 		db.SaveChanges();
 
-		var request = quote.QuoteRequest!;
+		var quoteRequest = quote.QuoteRequest!;
 		var body = new StringBuilder();
-		body.AppendLine($"Dear {request.Title} {request.LastName},");
+		body.AppendLine($"Dear {quoteRequest.Title} {quoteRequest.LastName},");
 		body.AppendLine();
-		body.AppendLine($"Your {request.Make} {request.Model}, {request.Registration}, is insured"
-			+ $" with {quote.Insurer} from {request.StartDate:d MMMM yyyy}.");
+		body.AppendLine($"Your {quoteRequest.Make} {quoteRequest.Model}, {quoteRequest.Registration}"
+			+ $", is insured with {quote.Insurer} from {quoteRequest.StartDate:d MMMM yyyy}.");
 		body.AppendLine();
 		body.AppendLine($"* Policy number: {quote.PolicyNumber}");
 		body.AppendLine($"* You paid: £{quote.AnnualPremium:N2}");
 		body.AppendLine($"* Payment reference: {quote.PaymentReference}");
 		body.AppendLine();
 		body.AppendLine("Thank you for using Cardinal.");
-		mail.Send(request.EmailAddress!, "Your car insurance policy", body.ToString());
+		mail.Send(quoteRequest.EmailAddress!, "Your car insurance policy", body.ToString());
 
 		return View(quote);
 	}

@@ -68,8 +68,10 @@ internal sealed class CardinalApp : WebApplicationFactory<Program> {
 	public async Task<QuoteRequest> WaitForVehicle(Guid id) {
 		var cancel = TestContext.Current.CancellationToken;
 		for (var i = 0; i < 1000; i++) {
-			var request = Query(db => db.QuoteRequests.Single(request => request.Id == id));
-			if (request.VehicleLookupStatus != VehicleLookupStatus.Pending) return request;
+			var quoteRequest = Query(
+				db => db.QuoteRequests.Single(quoteRequest => quoteRequest.Id == id)
+			);
+			if (quoteRequest.VehicleLookupStatus != VehicleLookupStatus.Pending) return quoteRequest;
 			await Task.Delay(10, cancel);
 		}
 		throw new TimeoutException("The vehicle lookup didn't finish.");
@@ -77,7 +79,7 @@ internal sealed class CardinalApp : WebApplicationFactory<Program> {
 
 	/// <summary>Saves a customer who's filled in every page and is ready to ask for quotes.</summary>
 	public Guid SaveRequest(Action<QuoteRequest>? change = null) {
-		var request = new QuoteRequest {
+		var quoteRequest = new QuoteRequest {
 			Registration = "AB12CDE",
 			VehicleLookupStatus = VehicleLookupStatus.Found,
 			Make = "SEAT",
@@ -98,11 +100,11 @@ internal sealed class CardinalApp : WebApplicationFactory<Program> {
 			LicenceType = LicenceType.FullUk,
 			LicenceYears = 15
 		};
-		change?.Invoke(request);
+		change?.Invoke(quoteRequest);
 		return Query(db => {
-			db.QuoteRequests.Add(request);
+			db.QuoteRequests.Add(quoteRequest);
 			db.SaveChanges();
-			return request.Id;
+			return quoteRequest.Id;
 		});
 	}
 

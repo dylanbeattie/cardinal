@@ -160,7 +160,7 @@ The settings say which insurers we're expecting to hear from, and how long we'll
 
 Now the `Cover` action can save a round, publish one event, and let the customer go:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="151-197" mark_lines="151, 167-175, 177-195" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="154-200" mark_lines="154, 170-178, 180-198" %}
 
 Delete everything that used to follow it: the calls to the insurers, and the email. Delete `GetAardvarkQuote`, `GetBullfrogQuote` and `GetCapybaraQuote` too, and `snakeCase`. The controller doesn't need an `HttpClient` or a mail sender any more, so its constructor gets shorter:
 
@@ -172,7 +172,7 @@ That's about 230 lines gone. In the `Models` folder, delete the four records tha
 
 The quotes page has to cope with a round that isn't finished. It shows the latest one:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="200-206, 216-223" mark_lines="201-205, 216-222" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="203-209, 219-226" mark_lines="204-208, 219-225" %}
 
 The table moves to [a view of its own](https://learn.microsoft.com/en-us/aspnet/core/mvc/views/partial), because soon we'll want to fetch it without the rest of the page:
 
@@ -190,7 +190,7 @@ When we publish an event, we're not supposed to know who's listening. Now the we
 
 What's left in `Quotes.cshtml` is everything around it:
 
-{% example code/src/Cardinal.WebApp/Views/Quote/Quotes.cshtml exclude_lines="18-21" mark_lines="1, 4, 8, 10-16" %}
+{% example code/src/Cardinal.WebApp/Views/Quote/Quotes.cshtml exclude_lines="24-27" mark_lines="1, 4, 9-10, 13-22" %}
 
 The `<div>` has two [`data-` attributes](https://developer.mozilla.org/en-US/docs/Web/HTML/How_to/Use_data_attributes) that nothing uses yet. `Url.Action` doesn't need the `QuoteList` action to exist.
 
@@ -300,11 +300,11 @@ There's a gap to watch out for. A quote could arrive after we've sent the page, 
 
 Add an action that returns only the table:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="208-214" mark_lines="208-213" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="211-217" mark_lines="211-216" %}
 
 And add the scripts to `Quotes.cshtml`:
 
-{% example code/src/Cardinal.WebApp/Views/Quote/Quotes.cshtml lines="18-21" mark_lines="18-21" %}
+{% example code/src/Cardinal.WebApp/Views/Quote/Quotes.cshtml lines="24-27" mark_lines="24-27" %}
 
 Ask for quotes, and watch each spinner turn into an answer.
 

@@ -17,33 +17,32 @@ public class CompleteRoundHandler(
 			.SingleAsync(round => round.Id == message.RoundId, context.CancellationToken);
 		round.CompletedAt = DateTime.UtcNow;
 
-		var request = round.QuoteRequest!;
+		var quoteRequest = round.QuoteRequest!;
 		await context.Send(new SendEmail(
-			request.EmailAddress!,
+			quoteRequest.EmailAddress!,
 			"Your car insurance quotes",
-			WriteEmail(request, round)
+			WriteEmail(quoteRequest, round)
 		));
-		await context.Publish(new QuotesChanged(request.Id));
+		await context.Publish(new QuotesChanged(quoteRequest.Id));
 		await db.SaveChangesAsync(context.CancellationToken);
 	}
 
-	private string WriteEmail(QuoteRequest request, QuoteRound round) {
+	private string WriteEmail(QuoteRequest quoteRequest, QuoteRound round) {
 		var quotes = round.Quotes;
 		var body = new StringBuilder();
-		body.AppendLine($"Dear {request.Title} {request.LastName},");
+		body.AppendLine($"Dear {quoteRequest.Title} {quoteRequest.LastName},");
 		body.AppendLine();
 		if (quotes.All(quote => quote.AnnualPremium is null)) {
 			body.AppendLine("We're sorry, but we couldn't get you a quote for your"
-				+ $" {request.Make} {request.Model}, {request.Registration}.");
+				+ $" {quoteRequest.Make} {quoteRequest.Model}, {quoteRequest.Registration}.");
 			body.AppendLine();
 			body.AppendLine("To change your cover and try again,"
-				+ $" visit {configuration["PublicUrl"]}/quote/{request.Id}/cover");
+				+ $" visit {configuration["PublicUrl"]}/quote/{quoteRequest.Id}/cover");
 			return body.ToString();
 		}
 
-		body.AppendLine(
-			$"Here are your quotes to insure your {request.Make} {request.Model}, {request.Registration}:"
-		);
+		body.AppendLine($"Here are your quotes to insure your {quoteRequest.Make}"
+			+ $" {quoteRequest.Model}, {quoteRequest.Registration}:");
 		body.AppendLine();
 		foreach (var quote in quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue)) {
 			body.AppendLine(quote.Status switch {
@@ -57,7 +56,7 @@ public class CompleteRoundHandler(
 		}
 		body.AppendLine();
 		body.AppendLine("To buy one of these policies,"
-			+ $" visit {configuration["PublicUrl"]}/quote/{request.Id}/quotes");
+			+ $" visit {configuration["PublicUrl"]}/quote/{quoteRequest.Id}/quotes");
 		return body.ToString();
 	}
 }

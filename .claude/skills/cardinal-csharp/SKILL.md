@@ -79,7 +79,7 @@ Keep these jobs in separate methods:
   `SomethingExtensions` after the type it extends, such as `Data/QuoteRequestExtensions.cs`. The entity doesn't know
   about any external service.
 - `UpdateFromVehicleReply` changes an object that already exists, so the same method works whether the entity is new or
-  came from the database: `var request = new QuoteRequest(); request.UpdateFromVehicleReply(reply);`.
+  came from the database: `var quoteRequest = new QuoteRequest(); quoteRequest.UpdateFromVehicleReply(reply);`.
 - For that to work, an entity that's filled in a step at a time has no `required` properties. They're nullable, or a
   string that starts empty, from the first episode that uses it.
 - When a handler takes several messages, register them all with one extension method, in a file next to the handler:
@@ -99,11 +99,13 @@ Keep these jobs in separate methods:
 - Return early, instead of putting the main path inside an `if`:
 
   ```csharp
-  if (request.VehicleLookupStatus != VehicleLookupStatus.Failed)
+  if (quoteRequest.VehicleLookupStatus != VehicleLookupStatus.Failed)
   	return RedirectToAction(nameof(Vehicle), new { id });
   ```
 
-- When two things could both be called `request`, say which: `lookupRequest` and `quoteRequest`.
+- A `QuoteRequest` is always called `quoteRequest`, never `request`, so that nobody confuses it with an HTTP request.
+  That includes parameters, lambdas and views.
+- When two other things could both be called `request`, say which, such as `lookupRequest`.
 - "Lookup" is always one word in code, so never `LookUp`: `LookupVehicle`, `LookupAsync`, `VehicleLookupQueue`. In
   prose and log messages, the verb is still "look up".
 - When we override a method or implement an interface, the parameters have the same names as in the base class or the

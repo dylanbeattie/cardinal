@@ -1,19 +1,25 @@
 @model QuoteRound
 @{
 	ViewData["Title"] = "Your quotes";
-	var request = Model.QuoteRequest!;
+	var quoteRequest = Model.QuoteRequest!;
 }
 
 <h1>Your quotes</h1>
-<p>For your @request.YearOfManufacture @request.Make @request.Model, @request.Registration.</p>
+<p>
+	For your @quoteRequest.YearOfManufacture @quoteRequest.Make @quoteRequest.Model,
+	@quoteRequest.Registration.
+</p>
 
 <div id="quotes"
-	data-quote-request-id="@request.Id"
-	data-list-url="@Url.Action("QuoteList", new { request.Id })"
+	data-quote-request-id="@quoteRequest.Id"
+	data-list-url="@Url.Action("QuoteList", new { quoteRequest.Id })"
 	aria-live="polite">
 	<partial name="_QuoteList" model="Model" />
 </div>
-<p><a asp-controller="Quote" asp-action="Cover" asp-route-id="@request.Id">Change your cover</a></p>
+<p>
+	<a asp-controller="Quote" asp-action="Cover"
+		asp-route-id="@quoteRequest.Id">Change your cover</a>
+</p>
 
 @section Scripts {
 	<script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>

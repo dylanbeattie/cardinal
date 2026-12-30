@@ -29,105 +29,108 @@ public class QuoteController(
 
 	[HttpGet]
 	public IActionResult Vehicle(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		return request.VehicleLookupStatus switch {
-			VehicleLookupStatus.Pending => View("VehicleLookingUp", request),
-			VehicleLookupStatus.InvalidRegistration => View("VehicleNotRecognised", request),
-			VehicleLookupStatus.Failed => View("VehicleUnavailable", request),
-			_ => View(new VehicleForm { EmailAddress = request.EmailAddress, Vehicle = request })
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		return quoteRequest.VehicleLookupStatus switch {
+			VehicleLookupStatus.Pending => View("VehicleLookingUp", quoteRequest),
+			VehicleLookupStatus.InvalidRegistration => View("VehicleNotRecognised", quoteRequest),
+			VehicleLookupStatus.Failed => View("VehicleUnavailable", quoteRequest),
+			_ => View(new VehicleForm {
+				EmailAddress = quoteRequest.EmailAddress,
+				Vehicle = quoteRequest
+			})
 		};
 	}
 
 	/// <summary>For the script on the "Finding your car" page.</summary>
 	[HttpGet]
 	public IActionResult Status(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		return Json(new { Status = request.VehicleLookupStatus.ToString() });
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		return Json(new { Status = quoteRequest.VehicleLookupStatus.ToString() });
 	}
 
 	/// <summary>For the script on the "Valuing your car" page.</summary>
 	[HttpGet]
 	public IActionResult Valuation(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		return Json(new { Status = request.ValuationStatus.ToString() });
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		return Json(new { Status = quoteRequest.ValuationStatus.ToString() });
 	}
 
 	/// <summary>Looks up the car again, after a lookup that failed.</summary>
 	[HttpPost]
 	public async Task<IActionResult> Lookup(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		if (request.VehicleLookupStatus != VehicleLookupStatus.Failed)
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		if (quoteRequest.VehicleLookupStatus != VehicleLookupStatus.Failed)
 			return RedirectToAction(nameof(Vehicle), new { id });
-		request.VehicleLookupStatus = VehicleLookupStatus.Pending;
+		quoteRequest.VehicleLookupStatus = VehicleLookupStatus.Pending;
 		await db.SaveChangesAsync();
-		await bus.SendAsync(new LookupVehicle(id, request.Registration));
+		await bus.SendAsync(new LookupVehicle(id, quoteRequest.Registration));
 		return RedirectToAction(nameof(Vehicle), new { id });
 	}
 
 	[HttpPost]
 	public IActionResult Vehicle(Guid id, VehicleForm form) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		var found = request.VehicleLookupStatus == VehicleLookupStatus.Found;
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		var found = quoteRequest.VehicleLookupStatus == VehicleLookupStatus.Found;
 		if (!found) return RedirectToAction(nameof(Vehicle), new { id });
 		if (!ModelState.IsValid) {
-			form.Vehicle = request;
+			form.Vehicle = quoteRequest;
 			return View(form);
 		}
 
-		request.EmailAddress = form.EmailAddress;
+		quoteRequest.EmailAddress = form.EmailAddress;
 		db.SaveChanges();
 		return RedirectToAction(nameof(Value), new { id });
 	}
 
 	[HttpGet]
 	public IActionResult Value(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		var lookingUp = request.ValuationStatus == ValuationStatus.Pending;
-		if (lookingUp) return View("ValueLookingUp", request);
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		var lookingUp = quoteRequest.ValuationStatus == ValuationStatus.Pending;
+		if (lookingUp) return View("ValueLookingUp", quoteRequest);
 		return View(new ValueForm {
-			Value = request.Value ?? request.EstimatedValue,
-			Vehicle = request
+			Value = quoteRequest.Value ?? quoteRequest.EstimatedValue,
+			Vehicle = quoteRequest
 		});
 	}
 
 	[HttpPost]
 	public IActionResult Value(Guid id, ValueForm form) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
 		if (!ModelState.IsValid) {
-			form.Vehicle = request;
+			form.Vehicle = quoteRequest;
 			return View(form);
 		}
 
-		request.Value = form.Value;
+		quoteRequest.Value = form.Value;
 		db.SaveChanges();
 		return RedirectToAction(nameof(Driver), new { id });
 	}
 
 	[HttpGet]
 	public IActionResult Driver(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
 		return View(new DriverForm {
-			Title = request.Title,
-			FirstName = request.FirstName,
-			LastName = request.LastName,
-			DateOfBirth = request.DateOfBirth,
-			LicenceType = request.LicenceType,
-			LicenceYears = request.LicenceYears
+			Title = quoteRequest.Title,
+			FirstName = quoteRequest.FirstName,
+			LastName = quoteRequest.LastName,
+			DateOfBirth = quoteRequest.DateOfBirth,
+			LicenceType = quoteRequest.LicenceType,
+			LicenceYears = quoteRequest.LicenceYears
 		});
 	}
 
 	[HttpPost]
 	public IActionResult Driver(Guid id, DriverForm form) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
 
 		var today = DateOnly.FromDateTime(DateTime.Today);
 		if (form.DateOfBirth > today.AddYears(-16)) ModelState.AddModelError(
@@ -140,31 +143,31 @@ public class QuoteController(
 		);
 		if (!ModelState.IsValid) return View(form);
 
-		request.Title = form.Title;
-		request.FirstName = form.FirstName;
-		request.LastName = form.LastName;
-		request.DateOfBirth = form.DateOfBirth;
-		request.LicenceType = form.LicenceType;
-		request.LicenceYears = form.LicenceYears;
+		quoteRequest.Title = form.Title;
+		quoteRequest.FirstName = form.FirstName;
+		quoteRequest.LastName = form.LastName;
+		quoteRequest.DateOfBirth = form.DateOfBirth;
+		quoteRequest.LicenceType = form.LicenceType;
+		quoteRequest.LicenceYears = form.LicenceYears;
 		db.SaveChanges();
 		return RedirectToAction(nameof(Cover), new { id });
 	}
 
 	[HttpGet]
 	public IActionResult Cover(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
 		return View(new CoverForm {
-			CoverType = request.CoverType ?? CoverType.Comprehensive,
-			NoClaimsYears = request.NoClaimsYears,
-			StartDate = request.StartDate ?? DateOnly.FromDateTime(DateTime.Today).AddDays(1)
+			CoverType = quoteRequest.CoverType ?? CoverType.Comprehensive,
+			NoClaimsYears = quoteRequest.NoClaimsYears,
+			StartDate = quoteRequest.StartDate ?? DateOnly.FromDateTime(DateTime.Today).AddDays(1)
 		});
 	}
 
 	[HttpPost]
 	public IActionResult Cover(Guid id, CoverForm form) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
 
 		var today = DateOnly.FromDateTime(DateTime.Today);
 		if (form.StartDate < today || form.StartDate > today.AddDays(60)) {
@@ -175,26 +178,25 @@ public class QuoteController(
 		}
 		if (!ModelState.IsValid) return View(form);
 
-		request.CoverType = form.CoverType;
-		request.NoClaimsYears = form.NoClaimsYears;
-		request.StartDate = form.StartDate;
+		quoteRequest.CoverType = form.CoverType;
+		quoteRequest.NoClaimsYears = form.NoClaimsYears;
+		quoteRequest.StartDate = form.StartDate;
 		db.SaveChanges();
 
 		// Ask each insurer in turn, while the customer waits.
 		var quotes = new List<Quote> {
-			GetAardvarkQuote(request),
-			GetBullfrogQuote(request),
-			GetCapybaraQuote(request)
+			GetAardvarkQuote(quoteRequest),
+			GetBullfrogQuote(quoteRequest),
+			GetCapybaraQuote(quoteRequest)
 		};
 		db.Quotes.AddRange(quotes);
 		db.SaveChanges();
 
 		var body = new StringBuilder();
-		body.AppendLine($"Dear {request.Title} {request.LastName},");
+		body.AppendLine($"Dear {quoteRequest.Title} {quoteRequest.LastName},");
 		body.AppendLine();
-		body.AppendLine(
-			$"Here are your quotes to insure your {request.Make} {request.Model}, {request.Registration}:"
-		);
+		body.AppendLine($"Here are your quotes to insure your {quoteRequest.Make}"
+			+ $" {quoteRequest.Model}, {quoteRequest.Registration}:");
 		body.AppendLine();
 		foreach (var quote in quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue)) {
 			body.AppendLine(quote.AnnualPremium is null
@@ -204,21 +206,21 @@ public class QuoteController(
 		body.AppendLine();
 		var link = Url.Action(nameof(Quotes), "Quote", new { id }, Request.Scheme);
 		body.AppendLine($"To buy one of these policies, visit {link}");
-		mail.Send(request.EmailAddress!, "Your car insurance quotes", body.ToString());
+		mail.Send(quoteRequest.EmailAddress!, "Your car insurance quotes", body.ToString());
 
 		return RedirectToAction(nameof(Quotes), new { id });
 	}
 
 	[HttpGet]
 	public IActionResult Quotes(Guid id) {
-		var request = db.QuoteRequests
-			.Include(request => request.Quotes)
-			.SingleOrDefault(request => request.Id == id);
-		if (request is null) return NotFound();
-		return View(request);
+		var quoteRequest = db.QuoteRequests
+			.Include(quoteRequest => quoteRequest.Quotes)
+			.SingleOrDefault(quoteRequest => quoteRequest.Id == id);
+		if (quoteRequest is null) return NotFound();
+		return View(quoteRequest);
 	}
 
-	private Quote GetAardvarkQuote(QuoteRequest request) {
+	private Quote GetAardvarkQuote(QuoteRequest quoteRequest) {
 		var credentials = $"{configuration["Aardvark:Username"]}:{configuration["Aardvark:Password"]}";
 		using var client = http.CreateClient();
 		var url = $"{configuration["Aardvark:Url"]}/api/v1/quotes";
@@ -228,11 +230,11 @@ public class QuoteController(
 			},
 			Content = JsonContent.Create(new {
 				Driver = new {
-					request.Title,
-					request.FirstName,
-					request.LastName,
-					request.DateOfBirth,
-					LicenceType = request.LicenceType switch {
+					quoteRequest.Title,
+					quoteRequest.FirstName,
+					quoteRequest.LastName,
+					quoteRequest.DateOfBirth,
+					LicenceType = quoteRequest.LicenceType switch {
 						LicenceType.FullUk => "FULL_UK",
 						LicenceType.FullUkAutomatic => "FULL_UK_AUTOMATIC",
 						LicenceType.ProvisionalUk => "PROVISIONAL_UK",
@@ -240,32 +242,32 @@ public class QuoteController(
 						LicenceType.FullEuropean => "FULL_EUROPEAN",
 						_ => "FULL_INTERNATIONAL"
 					},
-					LicenceHeldYears = request.LicenceYears,
-					NoClaimsBonusYears = request.NoClaimsYears
+					LicenceHeldYears = quoteRequest.LicenceYears,
+					NoClaimsBonusYears = quoteRequest.NoClaimsYears
 				},
 				Vehicle = new {
-					request.Registration,
-					request.Make,
-					request.Model,
-					request.YearOfManufacture,
+					quoteRequest.Registration,
+					quoteRequest.Make,
+					quoteRequest.Model,
+					quoteRequest.YearOfManufacture,
 					// Aardvark wants litres, to one decimal place.
-					EngineSizeLitres = Math.Round((request.EngineSizeInCc ?? 0) / 1000m, 1),
-					FuelType = request.FuelType switch {
+					EngineSizeLitres = Math.Round((quoteRequest.EngineSizeInCc ?? 0) / 1000m, 1),
+					FuelType = quoteRequest.FuelType switch {
 						FuelType.Petrol => "PETROL",
 						FuelType.Diesel => "DIESEL",
 						FuelType.Electric => "ELECTRIC",
 						FuelType.Hybrid => "HYBRID",
 						_ => "OTHER"
 					},
-					request.Value
+					quoteRequest.Value
 				},
 				Cover = new {
-					Type = request.CoverType switch {
+					Type = quoteRequest.CoverType switch {
 						CoverType.Comprehensive => "COMPREHENSIVE",
 						CoverType.ThirdPartyFireAndTheft => "THIRD_PARTY_FIRE_AND_THEFT",
 						_ => "THIRD_PARTY_ONLY"
 					},
-					request.StartDate
+					quoteRequest.StartDate
 				}
 			})
 		});
@@ -278,7 +280,7 @@ public class QuoteController(
 		)!;
 
 		return new() {
-			QuoteRequestId = request.Id,
+			QuoteRequestId = quoteRequest.Id,
 			Insurer = "Aardvark",
 			Reference = reply.QuoteId,
 			AnnualPremium = reply.AnnualPremium,
@@ -287,18 +289,18 @@ public class QuoteController(
 		};
 	}
 
-	private Quote GetBullfrogQuote(QuoteRequest request) {
+	private Quote GetBullfrogQuote(QuoteRequest quoteRequest) {
 		var authorization = new AuthenticationHeaderValue("Bearer", configuration["Bullfrog:Token"]);
 		var xml = new XElement("QuoteRequest",
 			new XElement("Proposer",
-				new XElement("Title", request.Title),
-				new XElement("Forename", request.FirstName),
-				new XElement("Surname", request.LastName),
+				new XElement("Title", quoteRequest.Title),
+				new XElement("Forename", quoteRequest.FirstName),
+				new XElement("Surname", quoteRequest.LastName),
 				new XElement(
 					"DateOfBirth",
-					request.DateOfBirth!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+					quoteRequest.DateOfBirth!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
 				),
-				new XElement("LicenceCode", request.LicenceType switch {
+				new XElement("LicenceCode", quoteRequest.LicenceType switch {
 					LicenceType.FullUk => "F",
 					LicenceType.FullUkAutomatic => "A",
 					LicenceType.ProvisionalUk => "P",
@@ -306,33 +308,33 @@ public class QuoteController(
 					LicenceType.FullEuropean => "X",
 					_ => "I"
 				}),
-				new XElement("LicenceYears", request.LicenceYears),
-				new XElement("NCD", request.NoClaimsYears)
+				new XElement("LicenceYears", quoteRequest.LicenceYears),
+				new XElement("NCD", quoteRequest.NoClaimsYears)
 			),
 			new XElement("Vehicle",
-				new XElement("RegNo", request.Registration),
-				new XElement("Make", request.Make),
-				new XElement("Model", request.Model),
-				new XElement("Year", request.YearOfManufacture),
-				new XElement("CC", request.EngineSizeInCc ?? 0),
-				new XElement("Fuel", request.FuelType switch {
+				new XElement("RegNo", quoteRequest.Registration),
+				new XElement("Make", quoteRequest.Make),
+				new XElement("Model", quoteRequest.Model),
+				new XElement("Year", quoteRequest.YearOfManufacture),
+				new XElement("CC", quoteRequest.EngineSizeInCc ?? 0),
+				new XElement("Fuel", quoteRequest.FuelType switch {
 					FuelType.Petrol => "P",
 					FuelType.Diesel => "D",
 					FuelType.Electric => "E",
 					FuelType.Hybrid => "H",
 					_ => "O"
 				}),
-				new XElement("Value", request.Value)
+				new XElement("Value", quoteRequest.Value)
 			),
 			new XElement("Cover",
-				new XAttribute("Code", request.CoverType switch {
+				new XAttribute("Code", quoteRequest.CoverType switch {
 					CoverType.Comprehensive => "C",
 					CoverType.ThirdPartyFireAndTheft => "TPFT",
 					_ => "TPO"
 				}),
 				new XAttribute(
 					"StartDate",
-					request.StartDate!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+					quoteRequest.StartDate!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
 				)
 			)
 		);
@@ -367,7 +369,7 @@ public class QuoteController(
 		}
 
 		return new() {
-			QuoteRequestId = request.Id,
+			QuoteRequestId = quoteRequest.Id,
 			Insurer = "Bullfrog",
 			Reference = reference,
 			AnnualPremium = (decimal?) reply.Element("PremiumPence") / 100,
@@ -376,7 +378,7 @@ public class QuoteController(
 		};
 	}
 
-	private Quote GetCapybaraQuote(QuoteRequest request) {
+	private Quote GetCapybaraQuote(QuoteRequest quoteRequest) {
 		using var client = http.CreateClient();
 		var tokenUrl = $"{configuration["Capybara:Url"]}/oauth/token";
 		using var tokenResponse = client.Send(new HttpRequestMessage(HttpMethod.Post, tokenUrl) {
@@ -397,11 +399,11 @@ public class QuoteController(
 			Headers = { Authorization = new("Bearer", token.AccessToken) },
 			Content = JsonContent.Create(new {
 				Policyholder = new {
-					request.Title,
-					GivenName = request.FirstName,
-					FamilyName = request.LastName,
-					BirthDate = request.DateOfBirth,
-					LicenceKind = request.LicenceType switch {
+					quoteRequest.Title,
+					GivenName = quoteRequest.FirstName,
+					FamilyName = quoteRequest.LastName,
+					BirthDate = quoteRequest.DateOfBirth,
+					LicenceKind = quoteRequest.LicenceType switch {
 						LicenceType.FullUk => "uk_full",
 						LicenceType.FullUkAutomatic => "uk_full_automatic",
 						LicenceType.ProvisionalUk => "uk_provisional",
@@ -409,31 +411,31 @@ public class QuoteController(
 						LicenceType.FullEuropean => "european_full",
 						_ => "international_full"
 					},
-					LicenceHeldMonths = request.LicenceYears * 12,
-					request.NoClaimsYears
+					LicenceHeldMonths = quoteRequest.LicenceYears * 12,
+					quoteRequest.NoClaimsYears
 				},
 				Vehicle = new {
-					RegistrationMark = request.Registration,
-					request.Make,
-					request.Model,
-					request.YearOfManufacture,
-					EngineCapacityCc = request.EngineSizeInCc ?? 0,
-					Fuel = request.FuelType switch {
+					RegistrationMark = quoteRequest.Registration,
+					quoteRequest.Make,
+					quoteRequest.Model,
+					quoteRequest.YearOfManufacture,
+					EngineCapacityCc = quoteRequest.EngineSizeInCc ?? 0,
+					Fuel = quoteRequest.FuelType switch {
 						FuelType.Petrol => "petrol",
 						FuelType.Diesel => "diesel",
 						FuelType.Electric => "electric",
 						FuelType.Hybrid => "hybrid",
 						_ => "other"
 					},
-					ValueMinor = request.Value * 100
+					ValueMinor = quoteRequest.Value * 100
 				},
 				Cover = new {
-					Level = request.CoverType switch {
+					Level = quoteRequest.CoverType switch {
 						CoverType.Comprehensive => 1,
 						CoverType.ThirdPartyFireAndTheft => 2,
 						_ => 3
 					},
-					StartsAt = request.StartDate!.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)
+					StartsAt = quoteRequest.StartDate!.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)
 				}
 			}, options: snakeCase)
 		});
@@ -444,7 +446,7 @@ public class QuoteController(
 		)!.Data;
 
 		return new() {
-			QuoteRequestId = request.Id,
+			QuoteRequestId = quoteRequest.Id,
 			Insurer = "Capybara",
 			Reference = quotation.Id,
 			AnnualPremium = quotation.Premium?.AmountMinor / 100m,

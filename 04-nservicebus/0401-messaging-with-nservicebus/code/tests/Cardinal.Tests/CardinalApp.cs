@@ -108,7 +108,7 @@ internal sealed class CardinalApp(RabbitMqFixture? rabbitmq = null)
 
 	/// <summary>Saves a customer who's filled in every page and is ready to ask for quotes.</summary>
 	public Guid SaveRequest(Action<QuoteRequest>? change = null) {
-		var request = new QuoteRequest {
+		var quoteRequest = new QuoteRequest {
 			Registration = "AB12CDE",
 			VehicleLookupStatus = VehicleLookupStatus.Found,
 			Make = "SEAT",
@@ -130,11 +130,11 @@ internal sealed class CardinalApp(RabbitMqFixture? rabbitmq = null)
 			LicenceType = LicenceType.FullUk,
 			LicenceYears = 15
 		};
-		change?.Invoke(request);
+		change?.Invoke(quoteRequest);
 		return Query(db => {
-			db.QuoteRequests.Add(request);
+			db.QuoteRequests.Add(quoteRequest);
 			db.SaveChanges();
-			return request.Id;
+			return quoteRequest.Id;
 		});
 	}
 

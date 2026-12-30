@@ -135,9 +135,9 @@ public sealed class QuoteControllerTests : IDisposable {
 		string bullfrog,
 		string capybara
 	) {
-		GetQuotes(app.SaveRequest(request => {
-			request.FuelType = fuel;
-			request.EngineSizeInCc = null;
+		GetQuotes(app.SaveRequest(quoteRequest => {
+			quoteRequest.FuelType = fuel;
+			quoteRequest.EngineSizeInCc = null;
 		}));
 
 		var sent = app.External.RequestTo(FakeExternalServices.AARDVARK_QUOTE).Body;

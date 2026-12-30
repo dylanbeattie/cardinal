@@ -86,12 +86,12 @@ public class PaymentController(
 			_ => throw new InvalidOperationException($"Unknown insurer: {quote.Insurer}")
 		};
 
-		var request = quote.QuoteRequest!;
+		var quoteRequest = quote.QuoteRequest!;
 		var body = new StringBuilder();
-		body.AppendLine($"Dear {request.Title} {request.LastName},");
+		body.AppendLine($"Dear {quoteRequest.Title} {quoteRequest.LastName},");
 		body.AppendLine();
-		body.AppendLine($"Your {request.Make} {request.Model}, {request.Registration}, is insured"
-			+ $" with {quote.Insurer} from {request.StartDate:d MMMM yyyy}.");
+		body.AppendLine($"Your {quoteRequest.Make} {quoteRequest.Model}, {quoteRequest.Registration}"
+			+ $", is insured with {quote.Insurer} from {quoteRequest.StartDate:d MMMM yyyy}.");
 		body.AppendLine();
 		body.AppendLine($"* Policy number: {quote.PolicyNumber}");
 		body.AppendLine($"* You paid: £{quote.AnnualPremium:N2}");
@@ -99,7 +99,7 @@ public class PaymentController(
 		body.AppendLine();
 		body.AppendLine("Thank you for using Cardinal.");
 		await bus.SendAsync(new SendEmail(
-			request.EmailAddress!,
+			quoteRequest.EmailAddress!,
 			"Your car insurance policy",
 			body.ToString()
 		));

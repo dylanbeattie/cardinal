@@ -9,9 +9,9 @@ public class CardinalDbContext(DbContextOptions<CardinalDbContext> options) : Db
 	public DbSet<Purchase> Purchases => Set<Purchase>();
 
 	/// <summary>
-	/// Finds a request. Anybody else who tries to lock it has to wait until we've finished.
+	/// Finds a quote request. Anybody else who tries to lock it has to wait until we've finished.
 	/// </summary>
-	public Task<QuoteRequest?> LockRequestAsync(Guid id, CancellationToken cancel)
+	public Task<QuoteRequest?> LockQuoteRequestAsync(Guid id, CancellationToken cancel)
 		=> QuoteRequests
 			.FromSql($"""SELECT * FROM "QuoteRequests" WHERE "Id" = {id} FOR UPDATE""")
 			.SingleOrDefaultAsync(cancel);

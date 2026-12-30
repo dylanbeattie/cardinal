@@ -30,11 +30,11 @@ public class HomeController(
 			return View(form);
 		}
 
-		var request = new QuoteRequest();
-		request.UpdateFromVehicleReply(reply);
-		db.QuoteRequests.Add(request);
+		var quoteRequest = new QuoteRequest();
+		quoteRequest.UpdateFromVehicleReply(reply);
+		db.QuoteRequests.Add(quoteRequest);
 		db.SaveChanges();
-		return RedirectToAction("Vehicle", "Quote", new { id = request.Id });
+		return RedirectToAction("Vehicle", "Quote", new { id = quoteRequest.Id });
 	}
 
 	[HttpGet]

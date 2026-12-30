@@ -16,10 +16,10 @@ public sealed class HomeControllerTests : IDisposable {
 
 		var redirect = result.ShouldBeOfType<RedirectToActionResult>();
 		redirect.ActionName.ShouldBe("Vehicle");
-		var request = app.Query(db => db.QuoteRequests.Single());
-		redirect.RouteValues!["id"].ShouldBe(request.Id);
-		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Pending);
-		app.Bus.Messages.ShouldHaveSingleItem().ShouldBe(new LookupVehicle(request.Id, "AB12CDE"));
+		var quoteRequest = app.Query(db => db.QuoteRequests.Single());
+		redirect.RouteValues!["id"].ShouldBe(quoteRequest.Id);
+		quoteRequest.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Pending);
+		app.Bus.Messages.ShouldHaveSingleItem().ShouldBe(new LookupVehicle(quoteRequest.Id, "AB12CDE"));
 	}
 
 	[Fact]

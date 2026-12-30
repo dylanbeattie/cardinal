@@ -119,14 +119,14 @@ Two things in `LookupAsync` are easy to get wrong:
 
 ```csharp
 private async Task<(VehicleLookupStatus, VehicleReply?)> LookupVehicleAsync(
-	QuoteRequest request, CancellationToken stoppingToken) {
+	QuoteRequest quoteRequest, CancellationToken stoppingToken) {
 	try {
 		var timeout = TimeSpan.FromSeconds(5);
-		return await ActuallyLookupVehicleAsync(request.Registration, timeout, stoppingToken);
+		return await ActuallyLookupVehicleAsync(quoteRequest.Registration, timeout, stoppingToken);
 	} catch (Exception exception) when (!stoppingToken.IsCancellationRequested) {
 		logger.LogWarning(
 			"Couldn't look up {Registration}: {Message}",
-			request.Registration,
+			quoteRequest.Registration,
 			exception.Message
 		);
 		return (VehicleLookupStatus.Failed, null);
@@ -178,7 +178,7 @@ A [`<progress>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Ele
 
 In `QuoteController`, the `Vehicle` action chooses a view to suit the status. A second, tiny action returns the status on its own:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="29-47" exclude_lines="35-36" mark_lines="33-34, 37-38, 41-47" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="29-50" exclude_lines="35-36" mark_lines="33-34, 37-41, 44-50" %}
 
 A short script asks for that status once a second, and reloads the page when it changes:
 
@@ -188,7 +188,7 @@ If a check fails, the script tries again a second later. The lookup is running o
 
 There's one more way in. Somebody could send the email form before we've found the car, and we'd ask for the value of a car with no make or model. The other `Vehicle` action needs to check for that:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="62-71" mark_lines="66-67" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="65-74" mark_lines="69-70" %}
 
 Look up the car again, with the same four-second delay. We get an answer straight away, something to look at, and then the car, without touching anything.
 
@@ -212,11 +212,11 @@ If the service isn't answering, there's nothing wrong with what they typed, and 
 
 Add both views to the `Vehicle` action:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="29-39" mark_lines="35-36" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="29-42" mark_lines="35-36" %}
 
 The Try Again button puts another message in the queue, so the controller needs the queue too:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="7, 16-23, 49-60" mark_lines="7, 21-22, 49-60" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="7, 16-23, 52-63" mark_lines="7, 21-22, 52-63" %}
 
 It only does that if the last lookup failed. If the customer clicks twice, the second click finds that we're already looking, and does nothing.
 
@@ -336,7 +336,7 @@ The old tests for `HomeController` checked that it had saved the car. It doesn't
 
 Background work is harder to test, because the test can't tell when it's finished. Our tests do what the browser does, and keep checking:
 
-{% example code/tests/Cardinal.WebApp.Tests/CardinalApp.cs lines="64-76" %}
+{% example code/tests/Cardinal.WebApp.Tests/CardinalApp.cs lines="64-78" %}
 
 The retry tests count how many requests the service received:
 

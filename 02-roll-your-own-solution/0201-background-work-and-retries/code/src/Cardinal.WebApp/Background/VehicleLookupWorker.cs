@@ -47,18 +47,18 @@ public class VehicleLookupWorker(
 	}
 
 	private async Task<(VehicleLookupStatus, VehicleReply?)> LookupVehicleAsync(
-		QuoteRequest request, CancellationToken stoppingToken) {
+		QuoteRequest quoteRequest, CancellationToken stoppingToken) {
 		var attempt = 1;
 		var attempts = settings.Attempts;
 		var timeout = settings.Timeout;
 		var wait = settings.Wait;
 		while (true) {
 			try {
-				return await ActuallyLookupVehicleAsync(request.Registration, timeout, stoppingToken);
+				return await ActuallyLookupVehicleAsync(quoteRequest.Registration, timeout, stoppingToken);
 			} catch (Exception exception) when (!stoppingToken.IsCancellationRequested) {
 				logger.LogWarning(
 					"Attempt {Attempt} of {Attempts} to look up {Registration} failed: {Message}",
-					attempt, attempts, request.Registration, exception.Message
+					attempt, attempts, quoteRequest.Registration, exception.Message
 				);
 			}
 

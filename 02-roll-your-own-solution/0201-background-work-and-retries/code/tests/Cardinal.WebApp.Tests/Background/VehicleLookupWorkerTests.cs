@@ -10,12 +10,12 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 
 	[Fact]
 	public async Task Saves_the_car() {
-		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
+		var quoteRequest = await app.WaitForVehicle(Lookup("AB12CDE"));
 
-		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
-		request.Make.ShouldBe("SEAT");
-		request.YearOfManufacture.ShouldBe(2012);
-		request.EngineSizeInCc.ShouldBe(1198);
+		quoteRequest.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
+		quoteRequest.Make.ShouldBe("SEAT");
+		quoteRequest.YearOfManufacture.ShouldBe(2012);
+		quoteRequest.EngineSizeInCc.ShouldBe(1198);
 	}
 
 	[Fact]
@@ -34,10 +34,10 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 			}
 			""");
 
-		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
+		var quoteRequest = await app.WaitForVehicle(Lookup("AB12CDE"));
 
-		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
-		request.EngineSizeInCc.ShouldBeNull();
+		quoteRequest.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
+		quoteRequest.EngineSizeInCc.ShouldBeNull();
 	}
 
 	[Fact]
@@ -49,9 +49,9 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 			FakeExternalServices.VEHICLE_REPLY
 		);
 
-		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
+		var quoteRequest = await app.WaitForVehicle(Lookup("AB12CDE"));
 
-		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
+		quoteRequest.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
 		app.External.Requests.Count.ShouldBe(3);
 	}
 
@@ -65,9 +65,9 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 			TimeSpan.FromSeconds(1.5)
 		);
 
-		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
+		var quoteRequest = await app.WaitForVehicle(Lookup("AB12CDE"));
 
-		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
+		quoteRequest.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Found);
 		app.External.Requests.Count.ShouldBe(2);
 	}
 
@@ -75,9 +75,9 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 	public async Task Gives_up_after_three_attempts() {
 		app.External.Get(FakeExternalServices.VEHICLE, "", HttpStatusCode.InternalServerError);
 
-		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
+		var quoteRequest = await app.WaitForVehicle(Lookup("AB12CDE"));
 
-		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Failed);
+		quoteRequest.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Failed);
 		app.External.Requests.Count.ShouldBe(3);
 	}
 
@@ -89,9 +89,9 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 			HttpStatusCode.BadRequest
 		);
 
-		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
+		var quoteRequest = await app.WaitForVehicle(Lookup("AB12CDE"));
 
-		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.InvalidRegistration);
+		quoteRequest.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.InvalidRegistration);
 		app.External.Requests.Count.ShouldBe(1);
 	}
 
@@ -108,22 +108,22 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 			FakeExternalServices.VEHICLE_REPLY.Replace("Petrol", theirs)
 		);
 
-		var request = await app.WaitForVehicle(Lookup("AB12CDE"));
+		var quoteRequest = await app.WaitForVehicle(Lookup("AB12CDE"));
 
-		request.FuelType.ShouldBe(ours);
+		quoteRequest.FuelType.ShouldBe(ours);
 	}
 
 	/// <summary>Saves a registration number and queues the lookup, as the home page does.</summary>
 	private Guid Lookup(string registration) {
-		var request = new QuoteRequest { Registration = registration };
+		var quoteRequest = new QuoteRequest { Registration = registration };
 		app.Query(db => {
-			db.QuoteRequests.Add(request);
+			db.QuoteRequests.Add(quoteRequest);
 			return db.SaveChanges();
 		});
 		app.Services
-			.GetRequiredService<VehicleLookupQueue>().Enqueue(new(request.Id))
+			.GetRequiredService<VehicleLookupQueue>().Enqueue(new(quoteRequest.Id))
 			.ShouldBeTrue();
-		return request.Id;
+		return quoteRequest.Id;
 	}
 
 	public void Dispose() => app.Dispose();

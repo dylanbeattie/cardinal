@@ -27,7 +27,7 @@ Our system works whenever nothing goes wrong. Here are two lines from `HomeContr
 
 ```csharp
 await db.SaveChangesAsync();
-await bus.SendAsync(new LookupVehicle(request.Id, request.Registration));
+await bus.SendAsync(new LookupVehicle(quoteRequest.Id, quoteRequest.Registration));
 ```
 
 If the web app stops after the first line, or RabbitMQ isn't there, we've saved a customer and never sent the message. That's 0201's lost customer again. If we swap them, we could send a message about a customer we never saved. There's no order that's right.
@@ -326,7 +326,7 @@ We already have a suitable ID. Choose the `RoundId` when we show the form, inste
 
 {% example code/src/Cardinal.WebApp/Views/Quote/Cover.cshtml lines="9-10" mark_lines="10" %}
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="140-149, 152-209" mark_lines="144, 165-171, 177, 203-207" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="143-152, 155-212" mark_lines="147, 168-174, 180, 206-210" %}
 
 Two clicks give us the same `RoundId`, so the second one goes straight to the quotes.
 

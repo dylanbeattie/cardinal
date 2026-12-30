@@ -130,7 +130,7 @@ We can't name the insurers that failed any more, but we can count the ones that 
 
 Then `Cover` sends it, instead of publishing `QuoteRequested` and setting a deadline. The saga does both of those now:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="202-229" mark_lines="205-206, 224-226" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="206-233" mark_lines="209-210, 228-230" %}
 
 Delete `QuoteAggregator`, `QuoteHandler` and `LockRoundAsync`, along with `AddScoped<QuoteAggregator>()` in `Program.cs`. `StopWaitingForQuotes` can go too.
 
@@ -328,8 +328,8 @@ Work out what your own plumbing costs. How many days did it take to write? How m
 | Lines of C# in `src` | 0301 | 0401 | 0402 |
 |---|---|---|---|
 | `Cardinal.Plumbing` | 607 | 172 | 106 |
-| `Cardinal.WebApp` | 1,615 | 1,529 | 1,612 |
-| Everything | 3,211 | 2,641 | 2,640 |
+| `Cardinal.WebApp` | 1,620 | 1,531 | 1,615 |
+| Everything | 3,216 | 2,643 | 2,643 |
 
 We've written about as much code as we've deleted, and the web app got **bigger** again. Splitting each saga into decisions and work means more classes, more messages, and more `using` directives. If all we wanted was less code, we could have stopped after 0401.
 

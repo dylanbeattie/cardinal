@@ -19,10 +19,10 @@ public class ValuationHandler(CardinalDbContext db)
 		int? value,
 		CancellationToken cancel
 	) {
-		var request = await db.QuoteRequests.FindAsync([id], cancel);
-		if (request is null) return;
-		request.ValuationStatus = status;
-		request.EstimatedValue = value;
+		var quoteRequest = await db.QuoteRequests.FindAsync([id], cancel);
+		if (quoteRequest is null) return;
+		quoteRequest.ValuationStatus = status;
+		quoteRequest.EstimatedValue = value;
 		await db.SaveChangesAsync(cancel);
 	}
 }

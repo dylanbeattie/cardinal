@@ -18,11 +18,11 @@ public class HomeController(
 	public IActionResult Index(RegistrationForm form) {
 		if (!ModelState.IsValid) return View(form);
 
-		var request = new QuoteRequest { Registration = form.Registration! };
-		db.QuoteRequests.Add(request);
+		var quoteRequest = new QuoteRequest { Registration = form.Registration! };
+		db.QuoteRequests.Add(quoteRequest);
 		db.SaveChanges();
-		lookups.Enqueue(new(request.Id));
-		return RedirectToAction("Vehicle", "Quote", new { id = request.Id });
+		lookups.Enqueue(new(quoteRequest.Id));
+		return RedirectToAction("Vehicle", "Quote", new { id = quoteRequest.Id });
 	}
 
 	[HttpGet]

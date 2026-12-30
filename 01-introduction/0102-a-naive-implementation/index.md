@@ -106,7 +106,7 @@ We could look up `"VehicleInformation:Url"` by name instead, but if we got the n
 
 {% example code/src/Cardinal.WebApp/Data/QuoteRequestExtensions.cs %}
 
-It's an [extension method](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/extension-methods), so we can write `request.UpdateFromVehicleReply(reply)`, but the `QuoteRequest` class itself doesn't have to know anything about the service.
+It's an [extension method](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/extension-methods), so we can write `quoteRequest.UpdateFromVehicleReply(reply)`, but the `QuoteRequest` class itself doesn't have to know anything about the service.
 
 The service has its own names for fuels, such as "Hybrid Electric (Clean)". Every insurer has different ones, so we turn the service's name into one of ours as soon as we get it:
 
@@ -128,19 +128,19 @@ The link is there because this is a workshop. A stack trace tells an attacker wh
 
 This is the most important method in the application, and the one that causes the most trouble later. When the customer clicks Get My Quotes, it asks three insurers for a price, one after another, saves the answers and sends an email:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="141-187" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="144-189" %}
 
 Each insurer has a method of its own, because no two of them agree about anything. Aardvark wants JSON, a username and password, and the engine size in litres:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="198-265" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="200-267" %}
 
 Bullfrog wants XML, a [bearer token](https://datatracker.ietf.org/doc/html/rfc6750) and British dates. It doesn't reply with a price, either: it replies with a reference, and we have to keep asking until the price is ready:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="267-354" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="269-356" %}
 
 Capybara wants us to get an [OAuth token](https://oauth.net/2/grant-types/client-credentials/) first, then send money in pence and licence history in months:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="356-431" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="358-433" %}
 
 {: .talk }
 

@@ -16,11 +16,11 @@ public class HomeController(CardinalDbContext db, IMessageBus bus) : Controller 
 	public async Task<IActionResult> Index(RegistrationForm form) {
 		if (!ModelState.IsValid) return View(form);
 
-		var request = new QuoteRequest { Registration = form.Registration! };
-		db.QuoteRequests.Add(request);
+		var quoteRequest = new QuoteRequest { Registration = form.Registration! };
+		db.QuoteRequests.Add(quoteRequest);
 		await db.SaveChangesAsync();
-		await bus.SendAsync(new LookupVehicle(request.Id, request.Registration));
-		return RedirectToAction("Vehicle", "Quote", new { id = request.Id });
+		await bus.SendAsync(new LookupVehicle(quoteRequest.Id, quoteRequest.Registration));
+		return RedirectToAction("Vehicle", "Quote", new { id = quoteRequest.Id });
 	}
 
 	[HttpGet]

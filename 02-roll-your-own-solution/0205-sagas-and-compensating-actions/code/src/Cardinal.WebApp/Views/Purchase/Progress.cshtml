@@ -1,7 +1,7 @@
 @model Purchase
 @{
 	var quote = Model.Quote!;
-	var request = quote.QuoteRequest!;
+	var quoteRequest = quote.QuoteRequest!;
 	ViewData["Title"] = "Your policy";
 }
 
@@ -32,7 +32,7 @@
 		</p>
 		<p>
 			<a asp-controller="Quote" asp-action="Quotes"
-				asp-route-id="@request.Id">See your other quotes</a>
+				asp-route-id="@quoteRequest.Id">See your other quotes</a>
 		</p>
 		break;
 	case PurchaseState.Cancelled:
@@ -40,26 +40,26 @@
 		<p>We haven't taken any money, and you're not insured.</p>
 		<p>
 			<a asp-controller="Quote" asp-action="Quotes"
-				asp-route-id="@request.Id">Go back to your quotes</a>
+				asp-route-id="@quoteRequest.Id">Go back to your quotes</a>
 		</p>
 		break;
 	case PurchaseState.Completed:
 		<h1>You're insured!</h1>
 		<p>
-			Thank you, @request.FirstName. Your @request.Make @request.Model is insured with
-			@quote.Insurer from @($"{request.StartDate:d MMMM yyyy}").
+			Thank you, @quoteRequest.FirstName. Your @quoteRequest.Make @quoteRequest.Model is insured
+			with @quote.Insurer from @($"{quoteRequest.StartDate:d MMMM yyyy}").
 		</p>
 		<dl>
 			<dt>Policy number</dt>
 			<dd>@quote.PolicyNumber</dd>
 			<dt>Registration</dt>
-			<dd>@request.Registration</dd>
+			<dd>@quoteRequest.Registration</dd>
 			<dt>You paid</dt>
 			<dd>£@($"{quote.AnnualPremium:N2}")</dd>
 			<dt>Payment reference</dt>
 			<dd>@Model.PaymentReference</dd>
 		</dl>
-		<p>We've sent these details to @request.EmailAddress.</p>
+		<p>We've sent these details to @quoteRequest.EmailAddress.</p>
 		break;
 }
 

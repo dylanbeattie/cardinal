@@ -16,11 +16,11 @@ public sealed class HomeControllerTests : IDisposable {
 
 		var redirect = result.ShouldBeOfType<RedirectToActionResult>();
 		redirect.ActionName.ShouldBe("Vehicle");
-		var request = app.Query(db => db.QuoteRequests.Single());
-		redirect.RouteValues!["id"].ShouldBe(request.Id);
-		request.Make.ShouldBe("SEAT");
-		request.YearOfManufacture.ShouldBe(2012);
-		request.EngineSizeInCc.ShouldBe(1198);
+		var quoteRequest = app.Query(db => db.QuoteRequests.Single());
+		redirect.RouteValues!["id"].ShouldBe(quoteRequest.Id);
+		quoteRequest.Make.ShouldBe("SEAT");
+		quoteRequest.YearOfManufacture.ShouldBe(2012);
+		quoteRequest.EngineSizeInCc.ShouldBe(1198);
 	}
 
 	[Fact]

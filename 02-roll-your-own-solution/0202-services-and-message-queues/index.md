@@ -342,7 +342,7 @@ dotnet add src/Cardinal.WebApp reference src/Cardinal.Messages src/Cardinal.Plum
 
 It looks almost the same, but `SendAsync` doesn't finish until RabbitMQ has the message. The Try Again button in `QuoteController` does it too:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="7-8, 18-24, 58-69" mark_lines="7-8, 23, 60, 66-67" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="7-8, 18-24, 61-72" mark_lines="7-8, 23, 63, 69-70" %}
 
 Delete `using Cardinal.WebApp.Background;` from both.
 
@@ -448,11 +448,11 @@ If we never get a value, they can still carry on. They probably have a good idea
 
 In `QuoteController`, add an action for the script, and choose the right view:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="50-56, 88-97" mark_lines="50-56, 91-92" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="53-59, 91-100" mark_lines="53-59, 94-95" %}
 
 And now the `Vehicle` action only has to save an email address:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="72-85" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="75-88" %}
 
 Delete `ValuationReply.cs`, and the `VehicleValuation` settings from the web app's `appsettings.json`. There's a new column, so delete `cardinal.db` too.
 

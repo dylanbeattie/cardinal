@@ -9,21 +9,21 @@ public class ValuationHandler(CardinalDbContext db)
 	: IHandleMessages<VehicleValued>, IHandleMessages<StopWaitingForValuation> {
 
 	public Task Handle(VehicleValued message, IMessageHandlerContext context)
-		=> UpdateAsync(message.QuoteRequestId, request => {
-			request.ValuationStatus = ValuationStatus.Found;
-			request.EstimatedValue = message.EstimatedValue;
+		=> UpdateAsync(message.QuoteRequestId, quoteRequest => {
+			quoteRequest.ValuationStatus = ValuationStatus.Found;
+			quoteRequest.EstimatedValue = message.EstimatedValue;
 		}, context.CancellationToken);
 
 	public Task Handle(StopWaitingForValuation message, IMessageHandlerContext context)
-		=> UpdateAsync(message.QuoteRequestId, request => {
-			if (request.ValuationStatus != ValuationStatus.Pending) return;
-			request.ValuationStatus = ValuationStatus.Failed;
+		=> UpdateAsync(message.QuoteRequestId, quoteRequest => {
+			if (quoteRequest.ValuationStatus != ValuationStatus.Pending) return;
+			quoteRequest.ValuationStatus = ValuationStatus.Failed;
 		}, context.CancellationToken);
 
 	private async Task UpdateAsync(Guid id, Action<QuoteRequest> update, CancellationToken cancel) {
-		var request = await db.QuoteRequests.FindAsync([id], cancel);
-		if (request is null) return;
-		update(request);
+		var quoteRequest = await db.QuoteRequests.FindAsync([id], cancel);
+		if (quoteRequest is null) return;
+		update(quoteRequest);
 		await db.SaveChangesAsync(cancel);
 	}
 }

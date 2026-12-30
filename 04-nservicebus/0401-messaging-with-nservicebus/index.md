@@ -195,7 +195,7 @@ There's a price for all of this. `Commit` sends a message through RabbitMQ to th
 
 `Lookup` in `QuoteController` sends a message too, so it needs the same steps:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="48-72" mark_lines="51-61, 67, 69-70" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="51-75" mark_lines="54-64, 70, 72-73" %}
 
 We open the session before we look for the request, because we can't change a connection once we've started using it. If we return early, we never commit, and that's fine: there's nothing to save.
 
@@ -231,7 +231,7 @@ We've made two choices that aren't in the sample. We set `CommitDelayIncrement`,
 
 Now `Cover` only has to say what it needs:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="168-173, 195-202, 220-226" mark_lines="169, 171-172, 199, 202, 221-224" %}
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="171-176, 198-205, 223-229" mark_lines="172, 174-175, 202, 205, 224-227" %}
 
 `Return` in `PurchaseController`, and the form in `RetrieveController`, use the attribute too.
 
@@ -325,8 +325,8 @@ Here's every line of C# in `src`, including the blank ones:
 | | Before | After |
 |---|---|---|
 | `Cardinal.Plumbing` | 607 | 172 |
-| `Cardinal.WebApp` | 1,615 | 1,529 |
-| Everything | 3,211 | 2,641 |
+| `Cardinal.WebApp` | 1,620 | 1,531 |
+| Everything | 3,216 | 2,643 |
 
 The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the transactional sessions and the lock took up a lot of the space.
 
@@ -361,7 +361,7 @@ The tests for our plumbing have gone, along with the plumbing, except for the ci
 
 The web app's tests still use a real PostgreSQL. What we do have to test is that we've plugged everything in properly. These use a real RabbitMQ, and the last one checks that `IsLastTry` is right about which try is the last:
 
-{% example code/tests/Cardinal.Tests/Messaging/EndpointTests.cs lines="21-58" %}
+{% example code/tests/Cardinal.Tests/Messaging/EndpointTests.cs lines="21-59" %}
 
 ## Exercise: Use the Attribute Everywhere
 

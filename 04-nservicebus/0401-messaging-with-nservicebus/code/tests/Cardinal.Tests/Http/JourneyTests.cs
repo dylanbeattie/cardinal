@@ -166,9 +166,9 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 
 	[Fact]
 	public async Task If_the_valuation_fails_the_customer_can_carry_on() {
-		var id = app.SaveRequest(request => {
-			request.ValuationStatus = ValuationStatus.Pending;
-			request.EstimatedValue = request.Value = null;
+		var id = app.SaveRequest(quoteRequest => {
+			quoteRequest.ValuationStatus = ValuationStatus.Pending;
+			quoteRequest.EstimatedValue = quoteRequest.Value = null;
 		});
 		(await GetPage($"/quote/{id}/value"))
 			.ShouldContain($"data-status-url=\"/quote/{id}/valuation\"");

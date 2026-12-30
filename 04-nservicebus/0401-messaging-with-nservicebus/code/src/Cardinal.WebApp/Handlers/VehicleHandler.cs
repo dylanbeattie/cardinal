@@ -10,37 +10,37 @@ public class VehicleHandler(CardinalDbContext db)
 		IHandleMessages<VehicleLookupFailed> {
 
 	public Task Handle(VehicleFound message, IMessageHandlerContext context)
-		=> UpdateAsync(message.QuoteRequestId, request => {
-			request.VehicleLookupStatus = VehicleLookupStatus.Found;
-			request.Registration = message.Registration;
-			request.Make = message.Make;
-			request.Model = message.Model;
-			request.Colour = message.Colour;
-			request.FuelType = message.FuelType;
-			request.BodyType = message.BodyType;
-			request.Transmission = message.Transmission;
-			request.YearOfManufacture = message.YearOfManufacture;
-			request.EngineSizeInCc = message.EngineSizeInCc;
+		=> UpdateAsync(message.QuoteRequestId, quoteRequest => {
+			quoteRequest.VehicleLookupStatus = VehicleLookupStatus.Found;
+			quoteRequest.Registration = message.Registration;
+			quoteRequest.Make = message.Make;
+			quoteRequest.Model = message.Model;
+			quoteRequest.Colour = message.Colour;
+			quoteRequest.FuelType = message.FuelType;
+			quoteRequest.BodyType = message.BodyType;
+			quoteRequest.Transmission = message.Transmission;
+			quoteRequest.YearOfManufacture = message.YearOfManufacture;
+			quoteRequest.EngineSizeInCc = message.EngineSizeInCc;
 		}, context.CancellationToken);
 
 	public Task Handle(VehicleNotRecognised message, IMessageHandlerContext context)
 		=> UpdateAsync(
 			message.QuoteRequestId,
-			request => request.VehicleLookupStatus = VehicleLookupStatus.InvalidRegistration,
+			quoteRequest => quoteRequest.VehicleLookupStatus = VehicleLookupStatus.InvalidRegistration,
 			context.CancellationToken
 		);
 
 	public Task Handle(VehicleLookupFailed message, IMessageHandlerContext context)
 		=> UpdateAsync(
 			message.QuoteRequestId,
-			request => request.VehicleLookupStatus = VehicleLookupStatus.Failed,
+			quoteRequest => quoteRequest.VehicleLookupStatus = VehicleLookupStatus.Failed,
 			context.CancellationToken
 		);
 
 	private async Task UpdateAsync(Guid id, Action<QuoteRequest> update, CancellationToken cancel) {
-		var request = await db.QuoteRequests.FindAsync([id], cancel);
-		if (request is null) return;
-		update(request);
+		var quoteRequest = await db.QuoteRequests.FindAsync([id], cancel);
+		if (quoteRequest is null) return;
+		update(quoteRequest);
 		await db.SaveChangesAsync(cancel);
 	}
 }

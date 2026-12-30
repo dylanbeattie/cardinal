@@ -15,105 +15,108 @@ public class QuoteController(
 ) : Controller {
 	[HttpGet]
 	public IActionResult Vehicle(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		return request.VehicleLookupStatus switch {
-			VehicleLookupStatus.Pending => View("VehicleLookingUp", request),
-			VehicleLookupStatus.InvalidRegistration => View("VehicleNotRecognised", request),
-			VehicleLookupStatus.Failed => View("VehicleUnavailable", request),
-			_ => View(new VehicleForm { EmailAddress = request.EmailAddress, Vehicle = request })
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		return quoteRequest.VehicleLookupStatus switch {
+			VehicleLookupStatus.Pending => View("VehicleLookingUp", quoteRequest),
+			VehicleLookupStatus.InvalidRegistration => View("VehicleNotRecognised", quoteRequest),
+			VehicleLookupStatus.Failed => View("VehicleUnavailable", quoteRequest),
+			_ => View(new VehicleForm {
+				EmailAddress = quoteRequest.EmailAddress,
+				Vehicle = quoteRequest
+			})
 		};
 	}
 
 	/// <summary>For the script on the "Finding your car" page.</summary>
 	[HttpGet]
 	public IActionResult Status(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		return Json(new { Status = request.VehicleLookupStatus.ToString() });
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		return Json(new { Status = quoteRequest.VehicleLookupStatus.ToString() });
 	}
 
 	/// <summary>For the script on the "Valuing your car" page.</summary>
 	[HttpGet]
 	public IActionResult Valuation(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		return Json(new { Status = request.ValuationStatus.ToString() });
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		return Json(new { Status = quoteRequest.ValuationStatus.ToString() });
 	}
 
 	/// <summary>Looks up the car again, after a lookup that failed.</summary>
 	[HttpPost]
 	public async Task<IActionResult> Lookup(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		if (request.VehicleLookupStatus != VehicleLookupStatus.Failed)
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		if (quoteRequest.VehicleLookupStatus != VehicleLookupStatus.Failed)
 			return RedirectToAction(nameof(Vehicle), new { id });
-		request.VehicleLookupStatus = VehicleLookupStatus.Pending;
-		await bus.SendAsync(new LookupVehicle(id, request.Registration));
+		quoteRequest.VehicleLookupStatus = VehicleLookupStatus.Pending;
+		await bus.SendAsync(new LookupVehicle(id, quoteRequest.Registration));
 		await db.SaveChangesAsync();
 		return RedirectToAction(nameof(Vehicle), new { id });
 	}
 
 	[HttpPost]
 	public IActionResult Vehicle(Guid id, VehicleForm form) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		var found = request.VehicleLookupStatus == VehicleLookupStatus.Found;
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		var found = quoteRequest.VehicleLookupStatus == VehicleLookupStatus.Found;
 		if (!found) return RedirectToAction(nameof(Vehicle), new { id });
 		if (!ModelState.IsValid) {
-			form.Vehicle = request;
+			form.Vehicle = quoteRequest;
 			return View(form);
 		}
 
-		request.EmailAddress = form.EmailAddress;
+		quoteRequest.EmailAddress = form.EmailAddress;
 		db.SaveChanges();
 		return RedirectToAction(nameof(Value), new { id });
 	}
 
 	[HttpGet]
 	public IActionResult Value(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
-		var lookingUp = request.ValuationStatus == ValuationStatus.Pending;
-		if (lookingUp) return View("ValueLookingUp", request);
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
+		var lookingUp = quoteRequest.ValuationStatus == ValuationStatus.Pending;
+		if (lookingUp) return View("ValueLookingUp", quoteRequest);
 		return View(new ValueForm {
-			Value = request.Value ?? request.EstimatedValue,
-			Vehicle = request
+			Value = quoteRequest.Value ?? quoteRequest.EstimatedValue,
+			Vehicle = quoteRequest
 		});
 	}
 
 	[HttpPost]
 	public IActionResult Value(Guid id, ValueForm form) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
 		if (!ModelState.IsValid) {
-			form.Vehicle = request;
+			form.Vehicle = quoteRequest;
 			return View(form);
 		}
 
-		request.Value = form.Value;
+		quoteRequest.Value = form.Value;
 		db.SaveChanges();
 		return RedirectToAction(nameof(Driver), new { id });
 	}
 
 	[HttpGet]
 	public IActionResult Driver(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
 		return View(new DriverForm {
-			Title = request.Title,
-			FirstName = request.FirstName,
-			LastName = request.LastName,
-			DateOfBirth = request.DateOfBirth,
-			LicenceType = request.LicenceType,
-			LicenceYears = request.LicenceYears
+			Title = quoteRequest.Title,
+			FirstName = quoteRequest.FirstName,
+			LastName = quoteRequest.LastName,
+			DateOfBirth = quoteRequest.DateOfBirth,
+			LicenceType = quoteRequest.LicenceType,
+			LicenceYears = quoteRequest.LicenceYears
 		});
 	}
 
 	[HttpPost]
 	public IActionResult Driver(Guid id, DriverForm form) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
 
 		var today = DateOnly.FromDateTime(DateTime.Today);
 		if (form.DateOfBirth > today.AddYears(-16)) ModelState.AddModelError(
@@ -126,32 +129,32 @@ public class QuoteController(
 		);
 		if (!ModelState.IsValid) return View(form);
 
-		request.Title = form.Title;
-		request.FirstName = form.FirstName;
-		request.LastName = form.LastName;
-		request.DateOfBirth = form.DateOfBirth;
-		request.LicenceType = form.LicenceType;
-		request.LicenceYears = form.LicenceYears;
+		quoteRequest.Title = form.Title;
+		quoteRequest.FirstName = form.FirstName;
+		quoteRequest.LastName = form.LastName;
+		quoteRequest.DateOfBirth = form.DateOfBirth;
+		quoteRequest.LicenceType = form.LicenceType;
+		quoteRequest.LicenceYears = form.LicenceYears;
 		db.SaveChanges();
 		return RedirectToAction(nameof(Cover), new { id });
 	}
 
 	[HttpGet]
 	public IActionResult Cover(Guid id) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
 		return View(new CoverForm {
 			RoundId = Guid.NewGuid(),
-			CoverType = request.CoverType ?? CoverType.Comprehensive,
-			NoClaimsYears = request.NoClaimsYears,
-			StartDate = request.StartDate ?? DateOnly.FromDateTime(DateTime.Today).AddDays(1)
+			CoverType = quoteRequest.CoverType ?? CoverType.Comprehensive,
+			NoClaimsYears = quoteRequest.NoClaimsYears,
+			StartDate = quoteRequest.StartDate ?? DateOnly.FromDateTime(DateTime.Today).AddDays(1)
 		});
 	}
 
 	[HttpPost]
 	public async Task<IActionResult> Cover(Guid id, CoverForm form) {
-		var request = db.QuoteRequests.Find(id);
-		if (request is null) return NotFound();
+		var quoteRequest = db.QuoteRequests.Find(id);
+		if (quoteRequest is null) return NotFound();
 
 		var today = DateOnly.FromDateTime(DateTime.Today);
 		if (form.StartDate < today || form.StartDate > today.AddDays(60)) {
@@ -165,14 +168,14 @@ public class QuoteController(
 		// If we've already had this form, with the same answers, the customer clicked twice. If the
 		// answers are different, they used the Back button to change them, and they want new quotes.
 		var usedBefore = await db.QuoteRounds.AnyAsync(round => round.Id == form.RoundId);
-		var sameAnswers = request.CoverType == form.CoverType
-			&& request.NoClaimsYears == form.NoClaimsYears
-			&& request.StartDate == form.StartDate;
+		var sameAnswers = quoteRequest.CoverType == form.CoverType
+			&& quoteRequest.NoClaimsYears == form.NoClaimsYears
+			&& quoteRequest.StartDate == form.StartDate;
 		if (usedBefore && sameAnswers) return RedirectToAction(nameof(Quotes), new { id });
 
-		request.CoverType = form.CoverType;
-		request.NoClaimsYears = form.NoClaimsYears;
-		request.StartDate = form.StartDate;
+		quoteRequest.CoverType = form.CoverType;
+		quoteRequest.NoClaimsYears = form.NoClaimsYears;
+		quoteRequest.StartDate = form.StartDate;
 		var round = new QuoteRound {
 			Id = usedBefore ? Guid.NewGuid() : form.RoundId!.Value,
 			QuoteRequestId = id,
@@ -183,21 +186,21 @@ public class QuoteController(
 		db.QuoteRounds.Add(round);
 		await bus.PublishAsync(new QuoteRequested(round.Id,
 			new(
-				request.Registration,
-				request.Make!,
-				request.Model!,
-				request.FuelType!.Value,
-				request.YearOfManufacture!.Value,
-				request.EngineSizeInCc,
-				request.Value!.Value
+				quoteRequest.Registration,
+				quoteRequest.Make!,
+				quoteRequest.Model!,
+				quoteRequest.FuelType!.Value,
+				quoteRequest.YearOfManufacture!.Value,
+				quoteRequest.EngineSizeInCc,
+				quoteRequest.Value!.Value
 			),
 			new(
-				request.Title!,
-				request.FirstName!,
-				request.LastName!,
-				request.DateOfBirth!.Value,
-				request.LicenceType!.Value,
-				request.LicenceYears!.Value
+				quoteRequest.Title!,
+				quoteRequest.FirstName!,
+				quoteRequest.LastName!,
+				quoteRequest.DateOfBirth!.Value,
+				quoteRequest.LicenceType!.Value,
+				quoteRequest.LicenceYears!.Value
 			),
 			new(form.CoverType!.Value, form.NoClaimsYears!.Value, form.StartDate!.Value)));
 		try {
@@ -211,7 +214,7 @@ public class QuoteController(
 	[HttpGet]
 	public IActionResult Quotes(Guid id) {
 		var round = FindLatestRound(id);
-		if (round is null) return db.QuoteRequests.Any(request => request.Id == id)
+		if (round is null) return db.QuoteRequests.Any(quoteRequest => quoteRequest.Id == id)
 			? RedirectToAction(nameof(Cover), new { id })
 			: NotFound();
 		return View(round);

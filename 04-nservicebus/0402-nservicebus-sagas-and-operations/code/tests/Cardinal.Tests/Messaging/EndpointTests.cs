@@ -26,8 +26,9 @@ public sealed class EndpointTests(RabbitMqFixture rabbitmq) : IAsyncDisposable {
 		(await SubmitRegistration(app)).ShouldBe(HttpStatusCode.Redirect);
 
 		await WaitUntil(() => !recorder.Received.IsEmpty);
-		var request = app.Query(db => db.QuoteRequests.Single());
-		recorder.Received.ShouldHaveSingleItem().ShouldBe(new LookupVehicle(request.Id, "AB12CDE"));
+		var quoteRequest = app.Query(db => db.QuoteRequests.Single());
+		recorder.Received.ShouldHaveSingleItem()
+			.ShouldBe(new LookupVehicle(quoteRequest.Id, "AB12CDE"));
 	}
 
 	[Fact]

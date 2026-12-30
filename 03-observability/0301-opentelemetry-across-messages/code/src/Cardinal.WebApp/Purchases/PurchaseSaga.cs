@@ -64,9 +64,9 @@ public class PurchaseSaga(
 
 		purchase.Quote!.PolicyNumber = message.PolicyNumber;
 		purchase.MoveTo(PurchaseState.Completed);
-		await SendEmailAsync(purchase, "Your car insurance policy", (body, quote, request) => {
-			body.AppendLine($"Your {request.Make} {request.Model}, {request.Registration}, is insured"
-				+ $" with {quote.Insurer} from {request.StartDate:d MMMM yyyy}.");
+		await SendEmailAsync(purchase, "Your car insurance policy", (body, quote, quoteRequest) => {
+			body.AppendLine($"Your {quoteRequest.Make} {quoteRequest.Model}, {quoteRequest.Registration}"
+				+ $", is insured with {quote.Insurer} from {quoteRequest.StartDate:d MMMM yyyy}.");
 			body.AppendLine();
 			body.AppendLine($"* Policy number: {quote.PolicyNumber}");
 			body.AppendLine($"* You paid: £{quote.AnnualPremium:N2}");
@@ -91,9 +91,9 @@ public class PurchaseSaga(
 
 		purchase.MoveTo(PurchaseState.Refunded);
 		const string SUBJECT = "We couldn't set up your car insurance";
-		await SendEmailAsync(purchase, SUBJECT, (body, quote, request) => {
+		await SendEmailAsync(purchase, SUBJECT, (body, quote, quoteRequest) => {
 			body.AppendLine($"We're sorry. {quote.Insurer} couldn't set up the policy for your"
-				+ $" {request.Make} {request.Model}, {request.Registration}.");
+				+ $" {quoteRequest.Make} {quoteRequest.Model}, {quoteRequest.Registration}.");
 			body.AppendLine();
 			body.AppendLine($"YOU ARE NOT INSURED. We've refunded your £{quote.AnnualPremium:N2}.");
 		}, cancel);
@@ -127,13 +127,16 @@ public class PurchaseSaga(
 		Action<StringBuilder, Quote, QuoteRequest> write,
 		CancellationToken cancel
 	) {
-		var request = purchase.Quote!.QuoteRequest!;
+		var quoteRequest = purchase.Quote!.QuoteRequest!;
 		var body = new StringBuilder();
-		body.AppendLine($"Dear {request.Title} {request.LastName},");
+		body.AppendLine($"Dear {quoteRequest.Title} {quoteRequest.LastName},");
 		body.AppendLine();
-		write(body, purchase.Quote, request);
+		write(body, purchase.Quote, quoteRequest);
 		body.AppendLine();
 		body.AppendLine("Thank you for using Cardinal.");
-		return bus.SendAsync(new SendEmail(request.EmailAddress!, subject, body.ToString()), cancel);
+		return bus.SendAsync(
+			new SendEmail(quoteRequest.EmailAddress!, subject, body.ToString()),
+			cancel
+		);
 	}
 }

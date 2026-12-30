@@ -75,39 +75,38 @@ public class QuoteAggregator(
 			.ExecuteUpdateAsync(round => round.SetProperty(r => r.CompletedAt, DateTime.UtcNow), cancel);
 		if (changed == 0) return;
 
-		var request = await db.QuoteRequests
+		var quoteRequest = await db.QuoteRequests
 			.AsNoTracking()
-			.SingleAsync(request => request.Rounds.Any(round => round.Id == roundId), cancel);
+			.SingleAsync(quoteRequest => quoteRequest.Rounds.Any(round => round.Id == roundId), cancel);
 		var quotes = await db.Quotes
 			.AsNoTracking()
 			.Where(quote => quote.QuoteRoundId == roundId)
 			.ToListAsync(cancel);
 		await bus.SendAsync(
 			new SendEmail(
-				request.EmailAddress!,
+				quoteRequest.EmailAddress!,
 				"Your car insurance quotes",
-				WriteEmail(request, quotes)
+				WriteEmail(quoteRequest, quotes)
 			),
 			cancel
 		);
 	}
 
-	private string WriteEmail(QuoteRequest request, List<Quote> quotes) {
+	private string WriteEmail(QuoteRequest quoteRequest, List<Quote> quotes) {
 		var body = new StringBuilder();
-		body.AppendLine($"Dear {request.Title} {request.LastName},");
+		body.AppendLine($"Dear {quoteRequest.Title} {quoteRequest.LastName},");
 		body.AppendLine();
 		if (quotes.All(quote => quote.AnnualPremium is null)) {
 			body.AppendLine("We're sorry, but we couldn't get you a quote for your"
-				+ $" {request.Make} {request.Model}, {request.Registration}.");
+				+ $" {quoteRequest.Make} {quoteRequest.Model}, {quoteRequest.Registration}.");
 			body.AppendLine();
 			body.AppendLine("To change your cover and try again,"
-				+ $" visit {configuration["PublicUrl"]}/quote/{request.Id}/cover");
+				+ $" visit {configuration["PublicUrl"]}/quote/{quoteRequest.Id}/cover");
 			return body.ToString();
 		}
 
-		body.AppendLine(
-			$"Here are your quotes to insure your {request.Make} {request.Model}, {request.Registration}:"
-		);
+		body.AppendLine($"Here are your quotes to insure your {quoteRequest.Make}"
+			+ $" {quoteRequest.Model}, {quoteRequest.Registration}:");
 		body.AppendLine();
 		foreach (var quote in quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue)) {
 			body.AppendLine(quote.Status switch {
@@ -118,7 +117,7 @@ public class QuoteAggregator(
 		}
 		body.AppendLine();
 		body.AppendLine("To buy one of these policies,"
-			+ $" visit {configuration["PublicUrl"]}/quote/{request.Id}/quotes");
+			+ $" visit {configuration["PublicUrl"]}/quote/{quoteRequest.Id}/quotes");
 		return body.ToString();
 	}
 }
