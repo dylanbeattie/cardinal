@@ -13,14 +13,14 @@ a number on a page.
 | `Plumbing/IMessageBus.cs`, `IMessageHandler.cs`, `MessageEnvelope.cs` | 32 | `context`, `IHandleMessages<T>` and message headers |
 | `Plumbing/PlumbingExtensions.cs` | 20 | Assembly scanning |
 | `Plumbing/Retry.cs` | 46 | Recoverability, plus `HttpClient.Timeout` |
-| `Plumbing/CircuitBreaker.cs` | 67 | `OnConsecutiveFailures`, which isn't the same |
+| `Plumbing/CircuitBreaker.cs` | 67 | Nothing. 0401 keeps it, and 0402 deletes it |
 | `Plumbing/IInbox.cs`, `WebApp/Messaging/Inbox.cs` | 29 | The outbox, which also ignores duplicates |
 | `WebApp/Messaging/OutboxMessageBus.cs`, `OutboxDispatcher.cs` | 74 | The outbox, and the transactional session for controllers |
 | `WebApp/Quotes/QuoteDeadlineWorker.cs` | 23 | A saga timeout |
 | `WebApp/Purchases/PaymentCheckWorker.cs`, `PaymentChecker.cs` | 50 | A saga timeout |
 
-That's about 600 lines. Take off the shared configuration, the database setup and the `[SendsMessages]` attribute that
-we add. Also gone: `Cardinal.Messages`' own `ICommand` and `IEvent`, the `AddMessageHandler` list in every
+That's about 600 lines. Take off the shared configuration, the database setup and the transactional
+sessions that we add. Also gone: `Cardinal.Messages`' own `ICommand` and `IEvent`, the `AddMessageHandler` list in every
 `Program.cs`, the web app's four `...Extensions` classes that call it, the `ProcessedMessage` and `OutboxMessage`
 entities, and the tests for all of it.
 
@@ -29,7 +29,7 @@ entities, and the tests for all of it.
 - `Quotes/QuoteAggregator.cs` (114) and `Purchases/PurchaseSaga.cs` (130) become an NServiceBus saga each, plus
   handlers that save data and write emails. This code is about insurance, so most of it stays in some form. Don't
   count it as saved.
-- Handlers keep their logic, and lose their retry and error handling.
+- Handlers keep their logic, and lose their retries. They lose their error handling in 0402.
 
 ## What Stays
 
@@ -62,8 +62,9 @@ Lines of C# in `src`, including blank ones. Count again if the code changes, bec
 
 | | 0301 | 0401 | 0402 |
 |---|---|---|---|
-| `Cardinal.Plumbing` | 607 | 87 | 106 |
-| `Cardinal.WebApp` | 1,615 | 1,509 | 1,584 |
-| Everything | 3,211 | 2,501 | 2,612 |
+| `Cardinal.Plumbing` | 607 | 172 | 106 |
+| `Cardinal.WebApp` | 1,615 | 1,529 | 1,612 |
+| Everything | 3,211 | 2,641 | 2,640 |
 
-0402 has more code than 0401: splitting a saga into decisions and work adds classes and messages. The page says so.
+0402 is about the same size as 0401, though it loses the circuit breaker and `IsLastTry`: splitting a saga into
+decisions and work adds classes and messages. The page says so.

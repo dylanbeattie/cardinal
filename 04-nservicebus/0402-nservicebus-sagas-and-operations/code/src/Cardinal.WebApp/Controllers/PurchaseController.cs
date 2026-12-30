@@ -60,7 +60,7 @@ public class PurchaseController(
 	/// happened.
 	/// </summary>
 	[HttpGet]
-	[SendsMessages]
+	[RequiresTransactionalSession]
 	public async Task<IActionResult> Return(Guid id) {
 		var purchase = await db.Purchases.FindAsync(id);
 		if (purchase is null) return NotFound();

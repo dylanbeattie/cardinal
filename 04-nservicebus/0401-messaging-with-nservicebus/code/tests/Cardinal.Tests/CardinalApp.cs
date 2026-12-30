@@ -24,13 +24,15 @@ namespace Cardinal.Tests;
 internal sealed class CardinalApp(RabbitMqFixture? rabbitmq = null)
 	: WebApplicationFactory<Program> {
 
+	private readonly string database = PostgresFixture.NewDatabase();
+
 	public FakeExternalServices External { get; } = new();
 	public FakeMessageBus Bus { get; } = new();
 
 	protected override void ConfigureWebHost(IWebHostBuilder builder) {
 		// Not Development, which would start the Sass compiler for every test.
 		builder.UseEnvironment("Production");
-		builder.UseSetting("ConnectionStrings:cardinal", PostgresFixture.NewDatabase());
+		builder.UseSetting("ConnectionStrings:cardinal", database);
 		builder.UseSetting(
 			"ConnectionStrings:rabbitmq",
 			rabbitmq?.ConnectionString ?? "amqp://not-used"
@@ -46,7 +48,7 @@ internal sealed class CardinalApp(RabbitMqFixture? rabbitmq = null)
 			if (rabbitmq is not null) return;
 			// Don't start any background work. Tests say when each thing happens.
 			foreach (var worker in services.Where(IsBackgroundWork).ToList()) services.Remove(worker);
-			services.AddSingleton<ITransactionalSession>(Bus);
+			services.AddScoped<ITransactionalSession>(_ => new FakeSession(Bus, database));
 			services.AddSingleton<IMessageSession>(Bus);
 		});
 	}

@@ -1,7 +1,6 @@
 using System.Diagnostics.Metrics;
 using Cardinal.Messages;
 using Cardinal.WebApp.Data;
-using Cardinal.WebApp.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 
@@ -31,7 +30,7 @@ public sealed class BusinessMetricsTests : IDisposable {
 		var id = app.SavePurchase(PurchaseState.AwaitingPayment);
 
 		await app.Receive(new PaymentConfirmed(id, "pay_1"));
-		await app.Receive(new StopWaitingForPolicy(id));
+		await app.Receive(new PolicyActivationFailed(id));
 		await app.Receive(new PaymentRefunded(id));
 
 		received.GetMeasurementSnapshot().ShouldHaveSingleItem().Value.ShouldBe(207.52);

@@ -1,7 +1,6 @@
 using System.Text;
 using Cardinal.Messages;
 using Cardinal.WebApp.Data;
-using Cardinal.WebApp.Messaging;
 using Cardinal.WebApp.Telemetry;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,13 +13,12 @@ namespace Cardinal.WebApp.Purchases;
 /// </summary>
 public class PurchaseSaga(
 	CardinalDbContext db,
-	IConfiguration configuration,
 	BusinessMetrics metrics,
 	ILogger<PurchaseSaga> logger
 ) : IHandleMessages<PaymentConfirmed>,
 		IHandleMessages<PaymentNotMade>,
 		IHandleMessages<PolicyActivated>,
-		IHandleMessages<StopWaitingForPolicy>,
+		IHandleMessages<PolicyActivationFailed>,
 		IHandleMessages<PaymentRefunded> {
 
 	public async Task Handle(PaymentConfirmed message, IMessageHandlerContext context) {
@@ -37,16 +35,12 @@ public class PurchaseSaga(
 		purchase.NextCheckAt = null;
 		purchase.MoveTo(PurchaseState.Activating);
 		var quote = purchase.Quote!;
-		var activateWithin = configuration.GetValue("Policies:ActivateWithinSeconds", 30);
 		await context.Publish(new PolicyPaidFor(
 			purchase.Id,
 			quote.Insurer,
 			quote.Reference!,
-			message.PaymentReference,
-			DateTimeOffset.UtcNow.AddSeconds(activateWithin)
+			message.PaymentReference
 		));
-		var refundAfter = configuration.GetValue("Policies:RefundAfterSeconds", 45);
-		await context.Send(new StopWaitingForPolicy(purchase.Id), Deadline.In(refundAfter));
 		await db.SaveChangesAsync(cancel);
 		metrics.PaymentReceived(quote.Insurer, quote.AnnualPremium!.Value);
 	}
@@ -85,11 +79,10 @@ public class PurchaseSaga(
 		metrics.PolicySold(purchase.Quote.Insurer);
 	}
 
-	/// <summary>We've taken their money, and they're not insured. Give it back.</summary>
-	public async Task Handle(StopWaitingForPolicy message, IMessageHandlerContext context) {
+	public async Task Handle(PolicyActivationFailed message, IMessageHandlerContext context) {
 		var cancel = context.CancellationToken;
-		var purchase = await db.Purchases.FindAsync([message.PurchaseId], cancel);
-		if (purchase is not { State: PurchaseState.Activating }) return;
+		var purchase = await FindAsync(message.PurchaseId, PurchaseState.Activating, message, cancel);
+		if (purchase is null) return;
 
 		purchase.MoveTo(PurchaseState.Refunding);
 		await context.Send(new RefundPayment(purchase.Id, purchase.PaymentSessionId!));
@@ -117,7 +110,7 @@ public class PurchaseSaga(
 	private async Task<Purchase?> FindAsync(
 		Guid id,
 		PurchaseState expected,
-		IMessage message,
+		IEvent message,
 		CancellationToken cancel
 	) {
 		var purchase = await db.Purchases

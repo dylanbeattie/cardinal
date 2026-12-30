@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Cardinal.Messages;
+using Cardinal.Plumbing;
 
 namespace Cardinal.ValuationService;
 
@@ -10,7 +11,13 @@ public class VehicleFoundHandler(
 	private record ValuationReply(int EstimatedValue);
 
 	public async Task Handle(VehicleFound vehicle, IMessageHandlerContext context) {
-		var value = await ActuallyGetValueAsync(vehicle, context.CancellationToken);
+		int value;
+		try {
+			value = await ActuallyGetValueAsync(vehicle, context.CancellationToken);
+		} catch (Exception) when (context.IsLastTry) {
+			await context.Publish(new VehicleValuationFailed(vehicle.QuoteRequestId));
+			return;
+		}
 		await context.Publish(new VehicleValued(vehicle.QuoteRequestId, value));
 	}
 

@@ -1,14 +1,12 @@
 using Cardinal.Messages;
 using NServiceBus.DelayedDelivery;
 using NServiceBus.Extensibility;
-using NServiceBus.Persistence;
 using NServiceBus.Testing;
-using NServiceBus.TransactionalSession;
 
 namespace Cardinal.Tests;
 
-/// <summary>Keeps messages instead of sending them, for controllers and workers.</summary>
-internal sealed class FakeMessageBus : ITransactionalSession, IMessageSession {
+/// <summary>Keeps messages instead of sending them, for workers, and for FakeSession.</summary>
+internal sealed class FakeMessageBus : IMessageSession {
 	public List<object> Messages { get; } = [];
 
 	/// <summary>Messages that wouldn't arrive for a while.</summary>
@@ -38,21 +36,7 @@ internal sealed class FakeMessageBus : ITransactionalSession, IMessageSession {
 		lock (list) list.Add(message);
 	}
 
-	public Task Open(OpenSessionOptions options, CancellationToken cancel = default)
-		=> Task.CompletedTask;
-
-	public Task Commit(CancellationToken cancel = default) => Task.CompletedTask;
-
-	public void Dispose() {}
-
-	public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
 	// We don't use the rest of these.
-	public string SessionId => "test";
-
-	public ISynchronizedStorageSession SynchronizedStorageSession
-		=> throw new NotSupportedException();
-
 	public Task Send<T>(Action<T> build, SendOptions options, CancellationToken cancel = default)
 		=> throw new NotSupportedException();
 

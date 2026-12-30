@@ -1,6 +1,5 @@
 using Cardinal.Messages;
 using Cardinal.WebApp.Data;
-using Cardinal.WebApp.Messaging;
 using Cardinal.WebApp.Purchases;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,10 +16,9 @@ public sealed class PurchaseSagaTests : IDisposable {
 		await app.Receive(new PaymentConfirmed(id, "pay_1"));
 
 		StateOf(id).ShouldBe(PurchaseState.Activating);
-		var paid = app.Bus.Messages.ShouldHaveSingleItem().ShouldBeOfType<PolicyPaidFor>();
-		paid.ShouldBe(new(id, "Aardvark", "AQ-1", "pay_1", paid.ActivateBefore));
-		(paid.ActivateBefore - DateTimeOffset.UtcNow).TotalSeconds.ShouldBe(30, 5);
-		app.Bus.Later.ShouldHaveSingleItem().ShouldBe(new StopWaitingForPolicy(id));
+		app.Bus.Messages
+			.ShouldHaveSingleItem()
+			.ShouldBe(new PolicyPaidFor(id, "Aardvark", "AQ-1", "pay_1"));
 	}
 
 	[Fact]
@@ -43,7 +41,7 @@ public sealed class PurchaseSagaTests : IDisposable {
 	public async Task If_the_insurer_lets_us_down_the_customer_gets_their_money_back() {
 		var id = app.SavePurchase(PurchaseState.Activating);
 
-		await app.Receive(new StopWaitingForPolicy(id));
+		await app.Receive(new PolicyActivationFailed(id));
 		StateOf(id).ShouldBe(PurchaseState.Refunding);
 		app.Bus.Messages.ShouldHaveSingleItem().ShouldBe(new RefundPayment(id, "ps_1"));
 
@@ -52,16 +50,6 @@ public sealed class PurchaseSagaTests : IDisposable {
 		app.Bus.Emails
 			.ShouldHaveSingleItem().Body
 			.ShouldContain("YOU ARE NOT INSURED. We've refunded your £207.52.");
-	}
-
-	[Fact]
-	public async Task Once_theyre_insured_we_dont_give_their_money_back() {
-		var id = app.SavePurchase(PurchaseState.Completed);
-
-		await app.Receive(new StopWaitingForPolicy(id));
-
-		StateOf(id).ShouldBe(PurchaseState.Completed);
-		app.Bus.Messages.ShouldBeEmpty();
 	}
 
 	[Fact]

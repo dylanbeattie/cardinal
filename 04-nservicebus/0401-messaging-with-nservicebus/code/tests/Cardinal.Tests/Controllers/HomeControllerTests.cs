@@ -1,7 +1,6 @@
 using Cardinal.Messages;
 using Cardinal.WebApp.Controllers;
 using Cardinal.WebApp.Data;
-using Cardinal.WebApp.Messaging;
 using Cardinal.WebApp.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,7 +20,6 @@ public sealed class HomeControllerTests : IDisposable {
 		redirect.RouteValues!["id"].ShouldBe(request.Id);
 		request.VehicleLookupStatus.ShouldBe(VehicleLookupStatus.Pending);
 		app.Bus.Messages.ShouldHaveSingleItem().ShouldBe(new LookupVehicle(request.Id, "AB12CDE"));
-		app.Bus.Later.ShouldHaveSingleItem().ShouldBe(new StopWaitingForVehicle(request.Id));
 	}
 
 	[Fact]

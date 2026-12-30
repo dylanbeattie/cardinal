@@ -5,6 +5,8 @@ using Cardinal.QuoteService.Insurers;
 var builder = Host.CreateApplicationBuilder(args);
 builder.AddTelemetry();
 builder.Services.AddHttpClient();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<CircuitBreaker>();
 
 // Each copy of this service talks to one insurer. Cardinal.AppHost says which.
 var insurer = builder.Configuration["Insurer"];

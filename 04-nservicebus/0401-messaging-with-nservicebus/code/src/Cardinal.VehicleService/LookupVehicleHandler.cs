@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Cardinal.Messages;
+using Cardinal.Plumbing;
 
 namespace Cardinal.VehicleService;
 
@@ -9,7 +10,14 @@ public class LookupVehicleHandler(
 	VehicleInformationSettings settings
 ) : IHandleMessages<LookupVehicle> {
 	public async Task Handle(LookupVehicle command, IMessageHandlerContext context) {
-		var vehicle = await ActuallyLookupVehicleAsync(command.Registration, context.CancellationToken);
+		VehicleReply? vehicle;
+		try {
+			vehicle = await ActuallyLookupVehicleAsync(command.Registration, context.CancellationToken);
+		} catch (Exception) when (context.IsLastTry) {
+			await context.Publish(new VehicleLookupFailed(command.QuoteRequestId));
+			return;
+		}
+
 		if (vehicle is null) {
 			await context.Publish(new VehicleNotRecognised(command.QuoteRequestId));
 			return;

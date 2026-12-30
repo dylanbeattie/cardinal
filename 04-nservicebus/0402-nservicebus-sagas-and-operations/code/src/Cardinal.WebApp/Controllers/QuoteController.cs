@@ -15,7 +15,7 @@ namespace Cardinal.WebApp.Controllers;
 public class QuoteController(
 	CardinalDbContext db,
 	IConfiguration configuration,
-	ITransactionalSession bus,
+	ITransactionalSession session,
 	BusinessMetrics metrics
 ) : Controller {
 	[HttpGet]
@@ -48,17 +48,29 @@ public class QuoteController(
 
 	/// <summary>Looks up the car again, after a lookup that failed.</summary>
 	[HttpPost]
-	[SendsMessages]
 	public async Task<IActionResult> Lookup(Guid id) {
+		// Start a transaction. Until we commit it, nothing's saved, and nothing's sent.
+		await session.Open(new SqlPersistenceOpenSessionOptions {
+			// The default is two seconds, and customers are waiting.
+			CommitDelayIncrement = TimeSpan.FromMilliseconds(500)
+		});
+
+		// Save our own changes in the same transaction.
+		var sql = session.SynchronizedStorageSession.SqlPersistenceSession();
+		db.Database.SetDbConnection(sql.Connection);
+		db.Database.UseTransaction(sql.Transaction);
+
 		var request = db.QuoteRequests.Find(id);
 		if (request is null) return NotFound();
 		if (request.VehicleLookupStatus != VehicleLookupStatus.Failed)
 			return RedirectToAction(nameof(Vehicle), new { id });
 		request.VehicleLookupStatus = VehicleLookupStatus.Pending;
-		await bus.Send(new LookupVehicle(id, request.Registration));
+		await session.Send(new LookupVehicle(id, request.Registration));
 		var seconds = configuration.GetValue("Vehicles:DeadlineSeconds", 15);
-		await bus.Send(new StopWaitingForVehicle(id), Deadline.In(seconds));
+		await session.Send(new StopWaitingForVehicle(id), Deadline.In(seconds));
 		await db.SaveChangesAsync();
+
+		await session.Commit();
 		return RedirectToAction(nameof(Vehicle), new { id });
 	}
 
@@ -157,7 +169,7 @@ public class QuoteController(
 	}
 
 	[HttpPost]
-	[SendsMessages]
+	[RequiresTransactionalSession]
 	public async Task<IActionResult> Cover(Guid id, CoverForm form) {
 		// If the customer clicked twice, the second click waits here for the first to finish.
 		var request = await db.LockRequestAsync(id, HttpContext.RequestAborted);
@@ -211,7 +223,7 @@ public class QuoteController(
 			),
 			new(form.CoverType!.Value, form.NoClaimsYears!.Value, form.StartDate!.Value)
 		);
-		await bus.Send(new GetQuotes(details, round.InsurersAsked.Count));
+		await session.Send(new GetQuotes(details, round.InsurersAsked.Count));
 		await db.SaveChangesAsync();
 		metrics.QuotesRequested();
 		return RedirectToAction(nameof(Quotes), new { id });

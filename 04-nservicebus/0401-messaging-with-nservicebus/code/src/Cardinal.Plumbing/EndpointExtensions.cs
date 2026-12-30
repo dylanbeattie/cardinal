@@ -32,7 +32,9 @@ public static class EndpointExtensions {
 			endpoint.SendFailedMessagesTo("error");
 			endpoint.Recoverability()
 				.Immediate(immediate => immediate.NumberOfRetries(0))
-				.Delayed(delayed => delayed.NumberOfRetries(2).TimeIncrease(TimeSpan.FromSeconds(1)));
+				.Delayed(delayed => delayed
+					.NumberOfRetries(RetryExtensions.RETRIES)
+					.TimeIncrease(TimeSpan.FromSeconds(1)));
 			endpoint.Pipeline.Register(new SameTraceBehavior(), "Keeps an event in its sender's trace.");
 
 			customise?.Invoke(endpoint, routing);

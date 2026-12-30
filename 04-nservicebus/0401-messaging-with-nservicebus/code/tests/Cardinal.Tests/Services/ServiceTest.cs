@@ -1,3 +1,4 @@
+using Cardinal.Plumbing;
 using Cardinal.VehicleService;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,9 @@ public abstract class ServiceTest : IAsyncDisposable {
 	internal FakeExternalServices External { get; } = new();
 	internal FakeMessageBus Bus { get; } = new();
 
+	/// <summary>Pretends that NServiceBus has tried this message before, and it failed.</summary>
+	protected bool IsLastTry { get; set; }
+
 	protected ServiceTest(params (string Key, string Value)[] settings) {
 		var configuration = new ConfigurationBuilder().AddInMemoryCollection(
 			settings.Select(setting => KeyValuePair.Create(setting.Key, (string?) setting.Value))
@@ -28,6 +32,8 @@ public abstract class ServiceTest : IAsyncDisposable {
 			.AddSingleton(_ => configuration
 				.GetRequiredSection(VehicleInformationSettings.SECTION_NAME)
 				.Get<VehicleInformationSettings>()!)
+			.AddSingleton(TimeProvider.System)
+			.AddSingleton<CircuitBreaker>()
 			.BuildServiceProvider();
 	}
 
@@ -41,6 +47,7 @@ public abstract class ServiceTest : IAsyncDisposable {
 		var context = new TestableMessageHandlerContext {
 			CancellationToken = TestContext.Current.CancellationToken
 		};
+		if (IsLastTry) context.MessageHeaders[Headers.DelayedRetries] = $"{RetryExtensions.RETRIES}";
 		await ActivatorUtilities.CreateInstance<THandler>(services, dependencies)
 			.Handle(message, context);
 		Bus.KeepAll(context);

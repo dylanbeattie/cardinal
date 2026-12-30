@@ -151,10 +151,45 @@ builder.AddEndpoint("Cardinal.WebApp", (endpoint, routing) => {
 
 ## Controllers That Send Messages
 
-An attribute opens the session before the controller is created, and commits once the action has finished.
+There are two ways to do this, and 0401 shows both. The first two actions write it out:
 
 ```csharp
-// src/Cardinal.WebApp/Messaging/SendsMessagesAttribute.cs
+// src/Cardinal.WebApp/Controllers/HomeController.cs (part)
+	[HttpPost]
+	public async Task<IActionResult> Index(RegistrationForm form) {
+		if (!ModelState.IsValid) return View(form);
+
+		// Start a transaction. Until we commit it, nothing's saved, and nothing's sent.
+		await session.Open(new SqlPersistenceOpenSessionOptions {
+			// The default is two seconds, and customers are waiting.
+			CommitDelayIncrement = TimeSpan.FromMilliseconds(500)
+		});
+
+		// Save our own changes in the same transaction.
+		var sql = session.SynchronizedStorageSession.SqlPersistenceSession();
+		db.Database.SetDbConnection(sql.Connection);
+		db.Database.UseTransaction(sql.Transaction);
+
+		var request = new QuoteRequest { Registration = form.Registration! };
+		db.QuoteRequests.Add(request);
+		await session.Send(new LookupVehicle(request.Id, request.Registration));
+		await db.SaveChangesAsync();
+
+		await session.Commit();
+		return RedirectToAction("Vehicle", "Quote", new { id = request.Id });
+	}
+```
+
+- Open the session before using the `CardinalDbContext`: EF Core can't change a connection that's in use.
+- Without `Commit`, nothing's saved and nothing's sent, and there's no exception.
+
+From the third action onwards, use the attribute from Particular's
+[sample](https://docs.particular.net/samples/transactional-session/aspnetcore-webapi/). It opens the session before the
+controller is created, so `AddDatabase` gives the `CardinalDbContext` the right connection:
+
+```csharp
+// src/Cardinal.WebApp/Messaging/RequiresTransactionalSessionAttribute.cs
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NServiceBus.TransactionalSession;
 
@@ -164,45 +199,21 @@ namespace Cardinal.WebApp.Messaging;
 /// Saves this action's changes and sends its messages, or, if anything goes wrong, does neither.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
-public class SendsMessagesAttribute : Attribute, IAsyncResourceFilter {
-	public async Task OnResourceExecutionAsync(
-		ResourceExecutingContext context,
-		ResourceExecutionDelegate next
-	) {
-		var cancel = context.HttpContext.RequestAborted;
-		var session = context.HttpContext.RequestServices.GetRequiredService<ITransactionalSession>();
-		var options = new SqlPersistenceOpenSessionOptions {
-			// The default is two seconds, and customers are waiting.
-			CommitDelayIncrement = TimeSpan.FromMilliseconds(500)
-		};
-		await session.Open(options, cancel);
-		var result = await next();
-		if (result.Exception is null) await session.Commit(cancel);
-	}
-}
-```
+public sealed class RequiresTransactionalSessionAttribute()
+	: TypeFilterAttribute(typeof(TransactionalSessionFilter)) {
 
-The controller takes an `ITransactionalSession` where it used to take our `IMessageBus`:
-
-```csharp
-// src/Cardinal.WebApp/Controllers/ExampleController.cs
-using Cardinal.Messages;
-using Cardinal.WebApp.Data;
-using Cardinal.WebApp.Messaging;
-using Microsoft.AspNetCore.Mvc;
-using NServiceBus.TransactionalSession;
-
-namespace Cardinal.WebApp.Controllers;
-
-public class ExampleController(CardinalDbContext db, ITransactionalSession bus) : Controller {
-	[HttpPost]
-	[SendsMessages]
-	public async Task<IActionResult> Index(string registration) {
-		var request = new QuoteRequest { Registration = registration };
-		db.QuoteRequests.Add(request);
-		await bus.Send(new LookupVehicle(request.Id, request.Registration));
-		await db.SaveChangesAsync();
-		return RedirectToAction("Vehicle", "Quote", new { request.Id });
+	private class TransactionalSessionFilter(ITransactionalSession session) : IAsyncResourceFilter {
+		public async Task OnResourceExecutionAsync(
+			ResourceExecutingContext context,
+			ResourceExecutionDelegate next
+		) {
+			await session.Open(new SqlPersistenceOpenSessionOptions {
+				// The default is two seconds, and customers are waiting.
+				CommitDelayIncrement = TimeSpan.FromMilliseconds(500)
+			});
+			var result = await next();
+			if (result.Exception is null) await session.Commit();
+		}
 	}
 }
 ```

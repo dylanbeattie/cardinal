@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using System.Xml.Linq;
 using Cardinal.Messages;
+using Cardinal.Plumbing;
 using Cardinal.QuoteService;
 using Cardinal.QuoteService.Insurers;
 using NServiceBus.Testing;
@@ -213,19 +214,43 @@ public sealed class InsurerTests() : ServiceTest(
 	}
 
 	[Fact]
-	public async Task A_policy_isnt_activated_if_its_too_late() {
-		var late = PolicyPaidFor("Aardvark", "AQ-1") with {
-			ActivateBefore = DateTimeOffset.UtcNow.AddSeconds(-1)
-		};
+	public async Task If_the_last_try_to_activate_a_policy_fails_we_say_so() {
+		External.Post(FakeExternalServices.AARDVARK_ACTIVATE, "", HttpStatusCode.InternalServerError);
+		IsLastTry = true;
 
-		await Create<PolicyPaidForHandler>(Create<Aardvark>())
-			.Handle(late, new TestableMessageHandlerContext());
+		(await Activate<Aardvark>("Aardvark", "AQ-1"))
+			.ShouldBe(new PolicyActivationFailed(request.RoundId));
+	}
+
+	[Fact]
+	public async Task If_the_last_try_to_get_a_quote_fails_we_say_so() {
+		External.Post(
+			FakeExternalServices.AARDVARK_QUOTE,
+			"",
+			HttpStatusCode.InternalServerError
+		);
+		IsLastTry = true;
+
+		(await Ask<Aardvark>()).ShouldBe(new QuoteFailed(request.RoundId, "Aardvark"));
+	}
+
+	[Fact]
+	public async Task While_the_circuit_is_open_we_say_so_at_once() {
+		var breaker = Create<CircuitBreaker>();
+		for (var i = 0; i < 3; i++) {
+			await Should.ThrowAsync<InvalidOperationException>(
+				() => breaker.RunAsync<int>(() => throw new InvalidOperationException("On purpose."))
+			);
+		}
+
+		(await Handle<QuoteRequestedHandler, QuoteRequested>(request, Create<Aardvark>(), breaker))
+			.ShouldBe(new QuoteFailed(request.RoundId, "Aardvark"));
 
 		External.Requests.ShouldBeEmpty();
 	}
 
 	private PolicyPaidFor PolicyPaidFor(string insurer, string reference)
-		=> new(request.RoundId, insurer, reference, "pay_1", DateTimeOffset.UtcNow.AddSeconds(30));
+		=> new(request.RoundId, insurer, reference, "pay_1");
 
 	private async Task<object> Activate<T>(string insurer, string reference) where T : IInsurer {
 		Bus.Messages.Clear();

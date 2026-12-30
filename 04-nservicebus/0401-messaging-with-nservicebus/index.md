@@ -18,10 +18,10 @@ Particular Software, who make NServiceBus, paid for this series to be made. That
 ## What We'll Cover
 
 - Endpoints, messages and handlers
-- Commands, events, replies, and publish/subscribe over RabbitMQ
+- Commands, events, and publish/subscribe over RabbitMQ
 - Recoverability: delayed retries, and the error queue
 - The built-in outbox, and idempotency
-- Deadlines: what the customer sees when something fails
+- The last try: how the customer finds out when something fails
 - Side by side: the hand-rolled code vs the NServiceBus code
 
 ## The Problem
@@ -38,7 +38,7 @@ Cardinal works. It retries, it survives a crash, it never sends an email about n
 
 That's 607 lines of C#, and not one of them is about car insurance. We also have to look after them. When RabbitMQ changes, or somebody finds a bug, that's our problem.
 
-[NServiceBus](https://docs.particular.net/nservicebus/) does all of those jobs. It's a library, not a server: RabbitMQ is still there, and our messages still go through it. In this episode we'll swap our plumbing for theirs. The purchase saga stays as it is, in our own code, until 0402.
+[NServiceBus](https://docs.particular.net/nservicebus/) does nearly all of those jobs. It's a library, not a server: RabbitMQ is still there, and our messages still go through it. In this episode we'll swap our plumbing for theirs, and change as little else as we can. Cardinal should do the same things as before, in nearly the same way. The purchase saga stays as it is, in our own code, until 0402. So does the circuit breaker, and we'll see why.
 
 ## Step 1: The Messages
 
@@ -54,17 +54,7 @@ We wrote our own `ICommand` and `IEvent` in 0203. NServiceBus has [the same two]
 
 {% example code/src/Cardinal.Messages/VehicleMessages.cs mark_lines="1" %}
 
-There's a third one, `IMessage`, for [**replies**](https://docs.particular.net/nservicebus/messaging/reply-to-a-message). An insurer's answer isn't news for anybody who's interested. It goes back to whoever asked:
-
-{% example code/src/Cardinal.Messages/QuoteMessages.cs lines="39-51" mark_lines="48, 51" %}
-
-Four messages have gone: `VehicleLookupFailed`, `VehicleValuationFailed`, `QuoteFailed` and `PolicyActivationFailed`. Our handlers used to catch the last exception, and tell everybody that they'd given up. In NServiceBus, a handler doesn't know which attempt is the last one. It throws an exception, and somebody else decides what to do about it.
-
-So how does the customer find out? We'll stop waiting. We already do that for quotes, because an insurer that's crashed can't send us a `QuoteFailed`. Now we'll do it for everything.
-
-That needs one more change. Once we've stopped waiting for a policy, we'll give the customer their money back. If the insurer activates the policy after that, somebody gets free insurance. So the message says how long it's good for:
-
-{% example code/src/Cardinal.Messages/PurchaseMessages.cs lines="15-28" mark_lines="17-19, 24-25" %}
+The messages themselves don't change. Every service still says the same things to the others, including when something's gone wrong: `VehicleLookupFailed`, `VehicleValuationFailed`, `QuoteFailed` and `PolicyActivationFailed`.
 
 ## Step 2: An Endpoint
 
@@ -74,9 +64,13 @@ dotnet add src/Cardinal.Plumbing package NServiceBus
 dotnet add src/Cardinal.Plumbing package NServiceBus.RabbitMQ
 ```
 
-In NServiceBus, each service is an [**endpoint**](https://docs.particular.net/nservicebus/endpoints/). It has a name, and one queue, with the same name. All of ours are set up the same way, so we'll write that once:
+In NServiceBus, each service is an [**endpoint**](https://docs.particular.net/nservicebus/endpoints/). It has a name, and one queue, with the same name. All of ours are set up the same way, so we'll write that once. First, how many times to try again:
 
-{% example code/src/Cardinal.Plumbing/EndpointExtensions.cs exclude_lines="36" %}
+{% example code/src/Cardinal.Plumbing/RetryExtensions.cs %}
+
+We'll need `IsLastTry` in a minute. Then the endpoint:
+
+{% example code/src/Cardinal.Plumbing/EndpointExtensions.cs exclude_lines="38" %}
 
 - The [**transport**](https://docs.particular.net/transports/) is RabbitMQ. It could be Azure Service Bus, Amazon SQS or SQL Server, and our handlers wouldn't change.
 - [`EnableInstallers`](https://docs.particular.net/nservicebus/operations/installers) creates the queues and exchanges when the program starts. That was our `Topology`.
@@ -93,11 +87,19 @@ Now the vehicle service. This is the whole of its `Program.cs`:
 
 And this is its handler:
 
-{% example code/src/Cardinal.VehicleService/LookupVehicleHandler.cs lines="7-36" mark_lines="10-12, 14, 35" %}
+{% example code/src/Cardinal.VehicleService/LookupVehicleHandler.cs lines="8-24, 43-44" mark_lines="11-12, 15-17, 22, 43" %}
 
-`context` is how a handler does anything with messages: it can `Send`, `Publish` or `Reply`. The `try`, the `catch` and the call to `Retry` have gone. If the Vehicle Information Service is down, `ActuallyLookupVehicleAsync` throws an exception, and that's all we have to do.
+`context` is how a handler does anything with messages: it can `Send` or `Publish`. The call to `Retry` has gone. If the Vehicle Information Service is down, `ActuallyLookupVehicleAsync` throws an exception. We don't catch it, so NServiceBus does, and gives us the message again a second later.
 
-`Retry` had another job: it gave up on a slow request. NServiceBus doesn't do that. `HttpClient` gives up by itself, but [not for 100 seconds](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.timeout), so we've changed that to 4.
+The third time, we do catch it. NServiceBus won't try again after that, and somebody's waiting for an answer, so we publish `VehicleLookupFailed`, as we did before. NServiceBus doesn't tell a handler which try is its last. But it does count them, in one of the message's [headers](https://docs.particular.net/nservicebus/messaging/headers), and that's what `IsLastTry` looks at.
+
+Once we've published that, we've dealt with the message, so it doesn't go to the error queue. That's how 0301 worked too.
+
+{: .talk }
+
+We could leave the `catch` out. The message would go to the error queue, where somebody could look at it and try it again. But who would tell the customer? In 0402, we'll do it that way, and find another way to tell them.
+
+`Retry` had another job: it gave up on a slow request. NServiceBus doesn't do that. `HttpClient` gives up by itself, but [not for 100 seconds](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.timeout), so we've changed that to 4. `Retry` also waited longer each time. Now every try gets the same 4 seconds.
 
 {: .talk }
 
@@ -107,17 +109,17 @@ In our version, every kind of message had a queue of its own. Now every kind of 
 
 The valuation service, the email service and the payment gateway change in the same way. Each gets shorter:
 
-{% example code/src/Cardinal.ValuationService/VehicleFoundHandler.cs lines="6-15" mark_lines="9, 12-14" %}
+{% example code/src/Cardinal.ValuationService/VehicleFoundHandler.cs lines="7-22" mark_lines="10, 13, 16-18, 21" %}
+
+`RefundPayment` has never had a `catch`. If we can't give somebody their money back, that does belong in the error queue:
 
 {% example code/src/Cardinal.PaymentGateway/RefundPaymentHandler.cs mark_lines="5-10" %}
 
 The quote service is the same program, once for each insurer. Each copy needs its own queue, so each is an endpoint with its own name:
 
-{% example code/src/Cardinal.QuoteService/Program.cs lines="18-21" mark_lines="19" %}
+{% example code/src/Cardinal.QuoteService/Program.cs lines="20-23" mark_lines="21" %}
 
-{% example code/src/Cardinal.QuoteService/QuoteRequestedHandler.cs mark_lines="5-6, 8-12, 15-16, 20-26" %}
-
-`Reply` sends the answer back to whichever endpoint published the question. We don't say which, and we don't have to know.
+{% example code/src/Cardinal.QuoteService/QuoteRequestedHandler.cs mark_lines="9-12, 15-20, 25-26, 30-36" %}
 
 There's a trap in here. Bullfrog takes a few seconds to work out a price, so we keep asking until it's ready. Each of those requests is quick. If Bullfrog never finishes, none of them times out, and we'd ask for ever. `Retry` used to put a stop to that. Now we need a timeout for the whole job.
 
@@ -125,11 +127,25 @@ There's a trap in here. Bullfrog takes a few seconds to work out a price, so we 
 
 When we take away code that did several things, we have to replace all of them. This one only showed up because a test never finished.
 
-The other handler activates a policy. Here's where we check that it's not too late:
+The handler that activates a policy has the same timeout, and the same `catch`:
 
-{% example code/src/Cardinal.QuoteService/PolicyPaidForHandler.cs mark_lines="7-9, 13-15, 19-22" %}
+{% example code/src/Cardinal.QuoteService/PolicyPaidForHandler.cs mark_lines="6-9, 15-19, 22" %}
 
-This message might be late because our service was switched off for an hour, or because somebody found it in the error queue and sent it again. We don't need to know which.
+### Keeping the Circuit Breaker
+
+`Retry` has gone, but `CircuitBreaker` is still here. They look alike, but they do different jobs. NServiceBus looks after our messages. The circuit breaker looks after Aardvark. If Aardvark is down, there's no point in asking it three times for every customer, and no point in making the customer wait while we do.
+
+An open circuit is the one failure that we don't try again. We know what's going to happen, so we publish `QuoteFailed` straight away.
+
+The breaker used to wrap all of a message's attempts, and count them as one failure. Now NServiceBus is on the outside, so it counts every try. Each customer gets three, so three customers in a row is nine:
+
+{% example code/src/Cardinal.QuoteService/appsettings.json lines="21-26" mark_lines="23" %}
+
+NServiceBus has something of its own, called [automatic rate limiting](https://docs.particular.net/nservicebus/recoverability/#automatic-rate-limiting). After a number of failures in a row, the endpoint slows down, and tries one message at a time until something works. That's good when messages can wait. Ours can't, because somebody's watching the page. It would also slow down everything else in the endpoint, including activating a policy that somebody's paid for.
+
+{: .talk }
+
+Which of our other services would be better off with rate limiting than with a circuit breaker? What about sending email?
 
 ## Step 4: The Web App
 
@@ -158,65 +174,88 @@ Those twelve lines replace seventeen. We don't need `AddMessageHandler` any more
 
 The outbox works inside a handler. A controller isn't a handler: nobody sent it a message. So we have the problem from 0204 again. If we save and then send, a crash in between means that nobody ever looks up the customer's car.
 
-NServiceBus's answer is a [**transactional session**](https://docs.particular.net/nservicebus/transactional-session/). We open it before the action, and commit it afterwards. We've put that in an attribute:
+NServiceBus's answer is a [**transactional session**](https://docs.particular.net/nservicebus/transactional-session/). We open it, do our work, and commit it. The home page is the first place that needs one:
 
-{% example code/src/Cardinal.WebApp/Messaging/SendsMessagesAttribute.cs %}
+{% example code/src/Cardinal.WebApp/Controllers/HomeController.cs lines="12-38" mark_lines="12, 20-30, 33, 35-36" %}
 
-Now the home page can save the request, and send two messages:
+1. **Open it.** This starts a transaction in our database.
+2. **Join it.** The controller already has a `CardinalDbContext`, and that has its own connection. We give it the session's connection and transaction instead, so that our changes are in there too.
+3. **Do the work.** `Send` doesn't send anything yet, and what `SaveChangesAsync` saves isn't permanent yet.
+4. **Commit it.** Our changes and our messages are saved together, and then NServiceBus sends the messages.
 
-{% example code/src/Cardinal.WebApp/Controllers/HomeController.cs lines="12-32" mark_lines="12-16, 21, 27-29" %}
+If anything throws an exception before we get to `Commit`, the transaction is rolled back. There's no `QuoteRequest`, and no message.
 
-The first is the same as before. The second is the deadline. It's a message to ourselves, and [it arrives in 15 seconds](https://docs.particular.net/nservicebus/messaging/delayed-delivery):
+{: .warning }
 
-{% example code/src/Cardinal.WebApp/Messaging/Deadline.cs %}
-
-{% example code/src/Cardinal.WebApp/Messaging/Deadlines.cs %}
-
-When it does, one of two things has happened. Either we've found the car, and there's nothing to do, or we haven't, and we stop waiting:
-
-{% example code/src/Cardinal.WebApp/Handlers/VehicleHandler.cs lines="7-43" mark_lines="8-11, 13-14, 25, 27-30, 32, 36, 39-43" %}
-
-`Lookup` in `QuoteController` does the same as the home page. `ValuationHandler` does the same as this one.
-
-{: .note }
-
-If the car turns up after 15 seconds, we save it, and the customer sees it next time they look. A deadline is when we stop making somebody wait. It isn't when we stop being interested.
+If we forget `Commit`, the same thing happens, and there's no exception to tell us. The customer goes to a page for a request that doesn't exist.
 
 {: .talk }
 
 There's a price for all of this. `Commit` sends a message through RabbitMQ to the web app itself. That nearly always gets there before the transaction has finished, so it has to wait and try again. With the default settings, our messages went out about four seconds late. With `CommitDelayIncrement` set to half a second, it's about one. Our own outbox looked every 200 milliseconds. Is a second too long for somebody who's looking at a web page?
 
+`Lookup` in `QuoteController` sends a message too, so it needs the same steps:
+
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="48-72" mark_lines="51-61, 67, 69-70" %}
+
+We open the session before we look for the request, because we can't change a connection once we've started using it. If we return early, we never commit, and that's fine: there's nothing to save.
+
+That's the same code twice. It's tempting to tidy it up, but we'll leave it for now.
+
+### Handlers
+
+The web app's handlers hardly change at all. They have a new interface, and a `context`:
+
+{% example code/src/Cardinal.WebApp/Handlers/VehicleHandler.cs lines="7-38" mark_lines="8-10, 12, 24, 26, 30, 33, 37" %}
+
+`ValuationHandler` and `QuotesChangedHandler` are the same.
+
 ### Collecting the Quotes
 
-`QuoteDeadlineWorker` looked once a second for rounds that had taken too long. A message does that job now. `Cover` sends it when it asks for the quotes:
+`QuoteDeadlineWorker` looked once a second for rounds that had taken too long. NServiceBus can [deliver a message later](https://docs.particular.net/nservicebus/messaging/delayed-delivery), so we don't need a worker. We'll send a message to ourselves, and it arrives at the deadline:
 
-{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="157-162, 184-191, 209-215" mark_lines="158, 160-161, 188, 191, 210-213" %}
+{% example code/src/Cardinal.WebApp/Quotes/StopWaitingForQuotes.cs %}
+
+{% example code/src/Cardinal.WebApp/Messaging/Deadline.cs %}
+
+`Cover` sends it when it asks for the quotes, so `QuoteRound` doesn't need its `Deadline` any more. It has a round to save and two messages to send, so it needs a transactional session as well.
+
+That's the third time, and there's a [rule of three](https://en.wikipedia.org/wiki/Rule_of_three_(computer_programming)): write it once, write it again, and the third time, find a way to stop repeating yourself. By then, we've seen enough examples to know which parts are always the same.
+
+Particular have already done this one. It's an attribute, from their [ASP.NET Core sample](https://docs.particular.net/samples/transactional-session/aspnetcore-webapi/):
+
+{% example code/src/Cardinal.WebApp/Messaging/RequiresTransactionalSessionAttribute.cs %}
+
+It opens the session, runs our action, and commits if nothing went wrong. So where's the code that joins the transaction? This is a [resource filter](https://learn.microsoft.com/en-us/aspnet/core/mvc/controllers/filters#resource-filters), which runs before ASP.NET Core creates the controller. By the time the controller asks for a `CardinalDbContext`, the session's already open, and `AddDatabase` gives it the right connection.
+
+We've made two choices that aren't in the sample. We set `CommitDelayIncrement`, as before. And our actions still call `SaveChangesAsync` themselves, where the sample does it for them during the commit. We'd rather see it.
+
+Now `Cover` only has to say what it needs:
+
+{% example code/src/Cardinal.WebApp/Controllers/QuoteController.cs lines="168-173, 195-202, 220-226" mark_lines="169, 171-172, 199, 202, 221-224" %}
+
+`Return` in `PurchaseController`, and the form in `RetrieveController`, use the attribute too.
 
 The aggregator has a `context` now, like every handler. It still locks the round, for the same reason as in 0204. NServiceBus handles several messages at once too, and each has its own transaction:
 
-{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="9-77" mark_lines="19, 21, 23, 46, 48, 52-58, 61-63, 65-67, 69-76" %}
+{% example code/src/Cardinal.WebApp/Quotes/QuoteAggregator.cs lines="10-82" mark_lines="19, 21, 46, 48, 52-58, 61-62, 77-81" %}
 
-`Cover` needs a lock too, and that's new. When a customer clicks twice, we used to let the second click fail, catch the exception, and carry on. But `[SendsMessages]` has put the whole action in a transaction. In PostgreSQL, once anything fails, that's the end of the transaction, and we can't carry on. So the second click waits for the first:
+`QuoteHandler` gives it the answers, as before, and now the deadline too:
+
+{% example code/src/Cardinal.WebApp/Handlers/QuoteHandler.cs lines="8-37" mark_lines="9-12, 14, 20, 22, 26, 28, 33, 35-37" %}
+
+`Cover` needs a lock too, and that's new. When a customer clicks twice, we used to let the second click fail, catch the exception, and carry on. But `[RequiresTransactionalSession]` has put the whole action in a transaction. In PostgreSQL, once anything fails, that's the end of the transaction, and we can't carry on. So the second click waits for the first:
 
 {% example code/src/Cardinal.WebApp/Data/CardinalDbContext.cs lines="11-17" mark_lines="11-17" %}
 
-There's no `QuoteFailed` any more. An insurer that fails looks just like one that never answers, and the quotes page already knows what to say about those. So does the email, now that a round can count them:
-
-{% example code/src/Cardinal.WebApp/Data/QuoteRound.cs lines="19-29" mark_lines="27-28" %}
-
-The quotes page and the email both say so. Delete `QuoteStatus.Failed`, too.
-
 ### The Purchase Saga
 
-`PurchaseSaga` is still ours. Its handlers have a `context` now, and `PolicyActivationFailed` has turned into a deadline:
+`PurchaseSaga` is still ours, and it makes the same decisions. It just has a `context` to send its messages with:
 
-{% example code/src/Cardinal.WebApp/Purchases/PurchaseSaga.cs lines="36-52, 88-97" mark_lines="40-49, 88-92, 95" %}
-
-The insurer has 30 seconds to activate the policy. After 45, we give the money back. The gap is for a request that had already started when the 30 seconds ran out.
+{% example code/src/Cardinal.WebApp/Purchases/PurchaseSaga.cs lines="14-46, 82-90" mark_lines="18-22, 24-25, 38-43, 82-83, 88" %}
 
 {: .talk }
 
-That's still a guess. What if the insurer activates the policy, and its reply takes a minute to get to us? Then the customer has a policy and a refund. For now, `FindAsync` logs a warning. How would you make sure that somebody reads it?
+What if the insurer activates the policy, but its last reply never gets to us? We publish `PolicyActivationFailed`, and the customer has a policy and a refund. That could happen in 0301 too. NServiceBus can't fix it, because it doesn't know what happened at the insurer's end. How would you find out?
 
 `PaymentChecker` isn't in a handler or a controller, so it uses [`IMessageSession`](https://docs.particular.net/nservicebus/messaging/send-a-message), which sends a message at once. That's all right here. If saving fails, we ask about the payment twice, and that does no harm.
 
@@ -225,13 +264,13 @@ That's still a guess. What if the insurer activates the policy, and its reply ta
 This is the good part. Delete all of these:
 
 - From `Cardinal.Messages`: `ICommand` and `IEvent`, if you haven't already.
-- From `Cardinal.Plumbing`: `CircuitBreaker`, `IInbox`, `IMessageBus`, `IMessageHandler`, `MessageConsumer`, `MessageEnvelope`, `MessageTracing`, `PlumbingExtensions`, `PlumbingMetrics`, `RabbitMqConnection`, `RabbitMqMessageBus`, `Retry` and `Topology`.
+- From `Cardinal.Plumbing`: `IInbox`, `IMessageBus`, `IMessageHandler`, `MessageConsumer`, `MessageEnvelope`, `MessageTracing`, `PlumbingExtensions`, `PlumbingMetrics`, `RabbitMqConnection`, `RabbitMqMessageBus`, `Retry` and `Topology`.
 - From `Cardinal.WebApp`: `OutboxMessage`, `ProcessedMessage`, `Inbox`, `OutboxDispatcher`, `OutboxMessageBus` and `QuoteDeadlineWorker`.
-- From each service's `appsettings.json`: the settings for `Retry` and `CircuitBreaker`.
+- From each service's `appsettings.json`: the settings for `Retry`.
 
 It builds again. Run it, get some quotes, and buy a policy. It should look just as it did before, apart from that second.
 
-Open RabbitMQ's management page. There are eight queues for our eight endpoints, and one called `error`. There are 28 more with names like `nsb.v2.delay-level-05`. RabbitMQ can't deliver a message later by itself, so NServiceBus [built something that can](https://docs.particular.net/transports/rabbitmq/delayed-delivery): a message that's due in 45 seconds passes through a few of those on its way.
+Open RabbitMQ's management page. There are eight queues for our eight endpoints, and one called `error`. There are 28 more with names like `nsb.v2.delay-level-05`. RabbitMQ can't deliver a message later by itself, so NServiceBus [built something that can](https://docs.particular.net/transports/rabbitmq/delayed-delivery): a message that's due in 30 seconds passes through a few of those on its way.
 
 {: .note }
 
@@ -241,19 +280,25 @@ Once the trial has ended, each program logs an error about a licence when it sta
 
 Go to Aardvark's failure dashboard, at `http://localhost:5238/failures`, set server errors to 100%, and get some quotes.
 
-- On the Aspire dashboard, `aardvark-quotes` logs that it's going to try again in one second, then two. Then it moves the message to the error queue.
-- After 30 seconds, the customer gets an email with two quotes, and a line that says one insurer didn't answer in time.
-- In RabbitMQ, there's one message in `error`. Look at its headers. NServiceBus has added the exception, the stack trace, and the name of the queue that it came from.
+- On the Aspire dashboard, `aardvark-quotes` logs that it's going to try again in one second, then two.
+- After the third try, the quotes page says that we couldn't get an answer from Aardvark.
+- The customer gets an email with two quotes, and a line that says Aardvark didn't answer. We didn't have to wait 30 seconds for the deadline.
+- Ask for quotes three more times. By the fourth customer, `aardvark-quotes` has logged that the circuit is open, and Aardvark's answer arrives in about a second.
 
-Now try it with `vehicle-information`, on port 5236. After 15 seconds, the page says that we can't find the car right now, and offers to try again.
+Set it back to 0%, and try the same thing with `vehicle-information`, on port 5236. After about four seconds, the page says that we can't find the car right now, and offers to try again.
 
-Last, get some quotes from everybody, *then* break Aardvark, and buy its policy. After 45 seconds, the customer gets their money back.
+Next, get some quotes from everybody, *then* break Aardvark, and buy its policy. A few seconds later, the customer gets their money back.
 
-These used to be faster. When every try failed, our own version told the customer in about three seconds. We've swapped that for less code, and one rule that covers everything, including a service that isn't running.
+So what does end up in the error queue? Anything that nobody has a `catch` for, such as a refund that doesn't work. To see one, we have to break two things:
 
-{: .talk }
+1. Set Aardvark's server errors back to 0%, and get some quotes.
+2. Now make Aardvark slow: a 100% chance of a delay, with both the shortest and the longest set to 10,000 milliseconds.
+3. Buy Aardvark's policy. Its three tries take nearly half a minute to run out of time.
+4. While the page says "Setting up your policy", set the payment service's server errors to 100%, at `http://localhost:5241/failures`.
 
-We could have both. A handler could catch the exception and publish `PolicyActivationFailed`, like it used to. NServiceBus also lets us [run some code](https://docs.particular.net/nservicebus/recoverability/subscribing-to-error-notifications) when a message goes to the error queue. Which failures are worth it?
+We can't activate the policy, *or* give the money back. A few seconds after the refund starts, there's a message in `error`. Look at its headers in RabbitMQ. NServiceBus has added the exception, the stack trace, and the name of the queue that it came from.
+
+All of this is what happened in 0301. That's the point: we've changed who does the work, and the customer can't tell.
 
 ## Step 7: Watch It
 
@@ -267,7 +312,7 @@ By default, though, everybody who receives an **event** starts a new trace, with
 
 Then register it in `EndpointExtensions`:
 
-{% example code/src/Cardinal.Plumbing/EndpointExtensions.cs lines="33-39" mark_lines="36" %}
+{% example code/src/Cardinal.Plumbing/EndpointExtensions.cs lines="33-41" mark_lines="38" %}
 
 NServiceBus has metrics too: how many messages succeed, how many fail, and how long each one waits. Our Grafana dashboard now uses those.
 
@@ -279,25 +324,26 @@ Here's every line of C# in `src`, including the blank ones:
 
 | | Before | After |
 |---|---|---|
-| `Cardinal.Plumbing` | 607 | 87 |
-| `Cardinal.WebApp` | 1,615 | 1,509 |
-| Everything | 3,211 | 2,501 |
+| `Cardinal.Plumbing` | 607 | 172 |
+| `Cardinal.WebApp` | 1,615 | 1,529 |
+| Everything | 3,211 | 2,641 |
 
-The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the session attribute, the locks and the deadlines took up most of the space.
+The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the transactional sessions and the lock took up a lot of the space.
 
-The handlers are where it's nicer to work. Each one does its job, and throws an exception if it can't.
+The handlers are where it's nicer to work. Each one does its job, and throws an exception if it can't. Only the last try has to think about what happens next.
 
 ### What It Costs
 
 - **Money.** NServiceBus is a commercial product. It's free for development. In production, the price depends on how many endpoints you have, and how many messages they handle. Prices change, so look at [Particular's pricing page](https://particular.net/pricing).
 - **A database.** We had to change ours. Most teams already use one that NServiceBus supports.
 - **Time.** Messages from a controller take about a second longer to arrive.
-- **The circuit breaker.** There isn't one. When an insurer is down, every message still tries three times. NServiceBus can [slow an endpoint down](https://docs.particular.net/nservicebus/recoverability/) when everything's failing, which is similar, but it isn't the same.
+- **Knowing when to give up.** NServiceBus tries again for us, but it doesn't tell our handler that it's about to stop. We had to write `IsLastTry` ourselves, and every handler that has bad news for somebody has to remember to use it.
+- **Different timing.** Every message gets three tries now. In 0301, the quote service had two, and each try waited longer than the one before.
 - **Something else to learn.** We knew exactly what our plumbing did, because we wrote it. Now, some of the answers are in somebody else's documentation.
 
 {: .talk }
 
-Is 520 lines of plumbing a lot? It took us four episodes to write. But we've written it now, and it works. If your team already had it, would you replace it?
+Is 435 lines of plumbing a lot? It took us four episodes to write. But we've written it now, and it works. If your team already had it, would you replace it?
 
 ## Tests
 
@@ -305,15 +351,29 @@ Is 520 lines of plumbing a lot? It took us four episodes to write. But we've wri
 dotnet test
 ```
 
-The tests for our plumbing have gone, along with the plumbing. Testing NServiceBus is somebody else's job.
+The tests for our plumbing have gone, along with the plumbing, except for the circuit breaker's. Testing NServiceBus is somebody else's job.
 
 [`NServiceBus.Testing`](https://docs.particular.net/nservicebus/testing/) has a fake `context` that remembers what a handler did with it. There's no RabbitMQ, and nothing to set up:
 
-{% example code/tests/Cardinal.Tests/Services/InsurerTests.cs lines="198-225" %}
+{% example code/tests/Cardinal.Tests/Services/InsurerTests.cs lines="199-223" %}
 
-The web app's tests still use a real PostgreSQL. What we do have to test is that we've plugged everything in properly. These use a real RabbitMQ:
+`IsLastTry` in that test puts a header on the message, as NServiceBus would.
 
-{% example code/tests/Cardinal.Tests/Messaging/EndpointTests.cs lines="22-63" %}
+The web app's tests still use a real PostgreSQL. What we do have to test is that we've plugged everything in properly. These use a real RabbitMQ, and the last one checks that `IsLastTry` is right about which try is the last:
+
+{% example code/tests/Cardinal.Tests/Messaging/EndpointTests.cs lines="21-58" %}
+
+## Exercise: Use the Attribute Everywhere
+
+The home page and `Lookup` still open and commit their own sessions. Change them both to use `[RequiresTransactionalSession]`. This isn't in the completed code.
+
+### Hints
+
+- Which lines can we delete from each action? Which `using` directive does `HomeController` need now, and which one can go?
+- `Send` and `SaveChangesAsync` both stay. Why?
+- What gives the `CardinalDbContext` its connection now?
+- What's different when somebody types a registration number that isn't valid? Does it matter?
+- All of the tests should still pass, and we don't have to change any of them.
 
 ## Exercise: Send It to the Right Insurer
 
@@ -326,7 +386,7 @@ Replace it with a command called `ActivatePolicy`, which only goes to the insure
 - `RouteToEndpoint` in `Program.cs` won't do. It gives each type of message one destination, and this one depends on the quote.
 - `SendOptions` has a [`SetDestination`](https://docs.particular.net/nservicebus/messaging/send-a-message) method. `Deadline` is an example of how to use `SendOptions`.
 - Each insurer's endpoint has a name that we can work out.
-- Which check in the handler can we delete now? Which one do we still need?
+- Which check in the handler can we delete now?
 - What happens if we add a fourth insurer? What happens if we get its name wrong?
 - `FakeMessageBus` keeps messages with a delay in `Later`, and all the others in `Messages`, so `PurchaseSagaTests` only needs the new type.
 

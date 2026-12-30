@@ -23,7 +23,4 @@ public class QuoteRound {
 
 	[NotMapped]
 	public int StillWaitingFor => CompletedAt is null ? InsurersAsked.Count - Quotes.Count : 0;
-
-	[NotMapped]
-	public int NeverAnswered => CompletedAt is null ? 0 : InsurersAsked.Count - Quotes.Count;
 }

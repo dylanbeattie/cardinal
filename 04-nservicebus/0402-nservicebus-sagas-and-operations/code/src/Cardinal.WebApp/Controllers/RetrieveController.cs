@@ -21,7 +21,7 @@ public class RetrieveController(
 	public IActionResult Index() => View(new RetrieveForm());
 
 	[HttpPost]
-	[SendsMessages]
+	[RequiresTransactionalSession]
 	public async Task<IActionResult> Index(RetrieveForm form) {
 		if (!ModelState.IsValid) return View(form);
 

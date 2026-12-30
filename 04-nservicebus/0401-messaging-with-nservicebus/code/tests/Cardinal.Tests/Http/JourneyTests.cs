@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using Cardinal.Messages;
 using Cardinal.WebApp.Data;
 using Microsoft.EntityFrameworkCore;
-using Cardinal.WebApp.Messaging;
 
 namespace Cardinal.Tests.Http;
 
@@ -155,7 +154,7 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 	[Fact]
 	public async Task If_the_lookup_fails_the_customer_can_try_again() {
 		var page = await Submit("/", new() { ["Registration"] = "AB12CDE" });
-		await app.Receive(new StopWaitingForVehicle(IdFrom(page)));
+		await app.Receive(new VehicleLookupFailed(IdFrom(page)));
 		(await GetPage(page)).ShouldContain("Try Again");
 		var tryAgain = TryAgainForm().Match(await GetPage(page)).Groups[1].Value;
 
@@ -163,27 +162,6 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 
 		app.Bus.Messages.OfType<LookupVehicle>().Count().ShouldBe(2);
 		(await GetPage(page)).ShouldContain("Finding your car");
-	}
-
-	[Fact]
-	public async Task A_car_thats_found_too_late_is_still_found() {
-		var page = await Submit("/", new() { ["Registration"] = "AB12CDE" });
-		await app.Receive(new StopWaitingForVehicle(IdFrom(page)));
-
-		await app.Receive(new VehicleFound(
-			IdFrom(page),
-			"AB12CDE",
-			"SEAT",
-			"IBIZA",
-			"Black",
-			FuelType.Petrol,
-			"Hatchback",
-			"Manual",
-			2012,
-			1198
-		));
-
-		(await GetPage(page)).ShouldContain("2012 SEAT IBIZA");
 	}
 
 	[Fact]
@@ -195,7 +173,7 @@ public sealed partial class JourneyTests : IAsyncLifetime {
 		(await GetPage($"/quote/{id}/value"))
 			.ShouldContain($"data-status-url=\"/quote/{id}/valuation\"");
 
-		await app.Receive(new StopWaitingForValuation(id));
+		await app.Receive(new VehicleValuationFailed(id));
 
 		(await GetPage($"/quote/{id}/value")).ShouldContain("What do you think?");
 		(await Submit($"/quote/{id}/value", new() { ["Value"] = "3000" }))

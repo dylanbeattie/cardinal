@@ -42,5 +42,13 @@ public sealed class VehicleFoundHandlerTests()
 		Bus.Messages.ShouldBeEmpty();
 	}
 
+	[Fact]
+	public async Task If_the_last_try_fails_we_say_so() {
+		External.Post(FakeExternalServices.VALUATION, "", HttpStatusCode.InternalServerError);
+		IsLastTry = true;
+
+		(await Value()).ShouldBe(new VehicleValuationFailed(vehicle.QuoteRequestId));
+	}
+
 	private Task<object> Value() => Handle<VehicleFoundHandler, VehicleFound>(vehicle);
 }

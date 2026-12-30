@@ -54,7 +54,7 @@ public sealed class EndpointTests(RabbitMqFixture rabbitmq) : IAsyncDisposable {
 		}.CreateConnectionAsync(Cancel);
 		await using var channel = await connection.CreateChannelAsync(cancellationToken: Cancel);
 		await WaitUntil(async () => await channel.MessageCountAsync("error", Cancel) == 1);
-		recorder.Attempts.ShouldBe(3);
+		recorder.Attempts.ShouldBe([false, false, true]);
 	}
 
 	private static async Task<HttpStatusCode> SubmitRegistration(CardinalApp app) {
@@ -110,7 +110,9 @@ public sealed class EndpointTests(RabbitMqFixture rabbitmq) : IAsyncDisposable {
 
 	public sealed class Recorder {
 		public ConcurrentBag<object> Received { get; } = [];
-		public int Attempts;
+
+		/// <summary>Whether each attempt thought that it was the last one.</summary>
+		public ConcurrentQueue<bool> Attempts { get; } = [];
 	}
 
 	public sealed class Handlers(Recorder recorder)
@@ -122,7 +124,7 @@ public sealed class EndpointTests(RabbitMqFixture rabbitmq) : IAsyncDisposable {
 		}
 
 		public Task Handle(Hopeless message, IMessageHandlerContext context) {
-			Interlocked.Increment(ref recorder.Attempts);
+			recorder.Attempts.Enqueue(context.IsLastTry);
 			throw new InvalidOperationException("Failing on purpose.");
 		}
 	}

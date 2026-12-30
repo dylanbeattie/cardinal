@@ -35,6 +35,14 @@ public sealed class LookupVehicleHandlerTests()
 	}
 
 	[Fact]
+	public async Task If_the_last_try_fails_we_say_so() {
+		External.Get(FakeExternalServices.VEHICLE, "", HttpStatusCode.InternalServerError);
+		IsLastTry = true;
+
+		(await Lookup()).ShouldBe(new VehicleLookupFailed(command.QuoteRequestId));
+	}
+
+	[Fact]
 	public async Task A_garbage_reply_fails_too() {
 		External.Get(FakeExternalServices.VEHICLE, "{ \"registr");
 

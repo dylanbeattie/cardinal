@@ -28,7 +28,8 @@ public class ExampleHandlerTests {
 ```
 
 There's also `FindSentMessage<T>()`, and `SentMessages`, `PublishedMessages` and `RepliedMessages`. When an external
-service is down, the test is that the handler **throws**. NServiceBus does the retrying, so don't test that.
+service is down, the test is that the handler **throws**. In 0401, there's a second test for the last try, which publishes
+the `...Failed` event: set `IsLastTry` on `ServiceTest`. NServiceBus does the retrying, so don't test that.
 
 ## Sagas
 
@@ -98,48 +99,64 @@ public class QuotesSagaTests {
    		&& name.StartsWith("NServiceBus.", StringComparison.Ordinal);
    ```
 
-2. **Replace `ITransactionalSession`.** The testing package has a `TestableMessageSession`, but nothing for
-   transactional sessions, so we need this small class. Register it as scoped, after removing the hosted service.
+2. **Replace `ITransactionalSession`.** The testing package has nothing for transactional sessions, so we need this
+   class. Register it as scoped. Its transaction is real, because the written-out actions in 0401 put their
+   `CardinalDbContext` in it, and because a test should fail if somebody forgets `Commit`.
 
    ```csharp
-   // tests/Cardinal.Tests/FakeTransactionalSession.cs
+   // tests/Cardinal.Tests/FakeSession.cs
+   using System.Data.Common;
+   using Npgsql;
    using NServiceBus.Persistence;
-   using NServiceBus.Testing;
+   using NServiceBus.Persistence.Sql;
    using NServiceBus.TransactionalSession;
 
    namespace Cardinal.Tests;
 
-   /// <summary>Remembers the messages, and doesn't send them.</summary>
-   public sealed class FakeTransactionalSession(TestableMessageSession bus) : ITransactionalSession {
-   	public ISynchronizedStorageSession SynchronizedStorageSession
-   		=> throw new NotSupportedException();
+   /// <summary>
+   /// A session with a real transaction, so nothing's saved without a commit. Its messages go to the
+   /// fake message bus.
+   /// </summary>
+   internal sealed class FakeSession(FakeMessageBus bus, string database)
+   	: ITransactionalSession, ISynchronizedStorageSession, ISqlStorageSession {
+
+   	private readonly NpgsqlConnection connection = new(database);
+   	private NpgsqlTransaction? transaction;
 
    	public string SessionId => "test";
+   	public ISynchronizedStorageSession SynchronizedStorageSession => this;
+   	public DbConnection Connection => connection;
+   	public DbTransaction Transaction => transaction!;
 
-   	public Task Open(OpenSessionOptions options, CancellationToken cancel = default)
-   		=> Task.CompletedTask;
+   	public async Task Open(OpenSessionOptions options, CancellationToken cancel = default) {
+   		await connection.OpenAsync(cancel);
+   		transaction = await connection.BeginTransactionAsync(cancel);
+   	}
 
-   	public Task Commit(CancellationToken cancel = default) => Task.CompletedTask;
+   	public async Task Commit(CancellationToken cancel = default) {
+   		await transaction!.CommitAsync(cancel);
+   		await connection.CloseAsync();
+   	}
 
    	public Task Send(object message, SendOptions options, CancellationToken cancel = default)
    		=> bus.Send(message, options, cancel);
 
-   	public Task Send<T>(Action<T> build, SendOptions options, CancellationToken cancel = default)
-   		=> bus.Send(build, options, cancel);
-
    	public Task Publish(object message, PublishOptions options, CancellationToken cancel = default)
    		=> bus.Publish(message, options, cancel);
 
-   	public Task Publish<T>(
-   		Action<T> build,
-   		PublishOptions options,
-   		CancellationToken cancel = default
-   	)
-   		=> bus.Publish(build, options, cancel);
+   	public void Dispose() => connection.Dispose();
 
-   	public void Dispose() {}
+   	public ValueTask DisposeAsync() => connection.DisposeAsync();
 
-   	public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+   	// We don't use the rest of these.
+   	public Task Send<T>(Action<T> build, SendOptions options, CancellationToken cancel = default)
+   		=> throw new NotSupportedException();
+
+   	public Task Publish<T>(Action<T> build, PublishOptions options, CancellationToken cancel)
+   		=> throw new NotSupportedException();
+
+   	public void OnSaveChanges(Func<ISqlStorageSession, CancellationToken, Task> callback)
+   		=> throw new NotSupportedException();
    }
    ```
 

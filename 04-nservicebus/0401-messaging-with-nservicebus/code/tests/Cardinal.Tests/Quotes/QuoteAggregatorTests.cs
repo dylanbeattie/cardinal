@@ -1,5 +1,6 @@
 using Cardinal.Messages;
-using Cardinal.WebApp.Messaging;
+using Cardinal.WebApp.Data;
+using Cardinal.WebApp.Quotes;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace Cardinal.Tests.Quotes;
@@ -33,9 +34,7 @@ public sealed class QuoteAggregatorTests : IDisposable {
 		await app.Receive(new StopWaitingForQuotes(round.Id));
 		await app.Receive(new StopWaitingForQuotes(round.Id));
 
-		var body = app.Bus.Emails.ShouldHaveSingleItem().Body;
-		body.ShouldContain("Aardvark: £207.52");
-		body.ShouldContain("2 of our 3 insurers didn't answer in time");
+		app.Bus.Emails.ShouldHaveSingleItem().Body.ShouldContain("Aardvark: £207.52");
 	}
 
 	[Fact]
@@ -76,9 +75,9 @@ public sealed class QuoteAggregatorTests : IDisposable {
 
 	[Fact]
 	public async Task If_nobody_has_a_quote_the_email_says_so() {
-		var round = app.SaveRound();
+		var round = app.SaveRound(round => round.InsurersAsked = ["Aardvark"]);
 
-		await app.Receive(new StopWaitingForQuotes(round.Id));
+		await app.Receive(new QuoteFailed(round.Id, "Aardvark"));
 
 		app.Bus.Emails.ShouldHaveSingleItem().Body.ShouldContain("couldn't get you a quote");
 	}

@@ -1,24 +1,24 @@
 using Cardinal.Messages;
+using Cardinal.Plumbing;
 
 namespace Cardinal.QuoteService;
 
-public class PolicyPaidForHandler(
-	IInsurer insurer,
-	ILogger<PolicyPaidForHandler> logger
-) : IHandleMessages<PolicyPaidFor> {
+public class PolicyPaidForHandler(IInsurer insurer) : IHandleMessages<PolicyPaidFor> {
+	private static readonly TimeSpan timeout = TimeSpan.FromSeconds(8);
+
 	public async Task Handle(PolicyPaidFor policy, IMessageHandlerContext context) {
 		// Every insurer's service hears about every policy. This one might not be ours.
 		if (policy.Insurer != insurer.Name) return;
 
-		// We've been switched off, or somebody's retried a message from last week.
-		if (policy.ActivateBefore < DateTimeOffset.UtcNow) {
-			logger.LogWarning("Too late to activate quote {Quote}.", policy.QuoteReference);
+		string policyNumber;
+		try {
+			using var cancel = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
+			cancel.CancelAfter(timeout);
+			policyNumber = await insurer.ActivateAsync(policy, cancel.Token);
+		} catch (Exception) when (context.IsLastTry) {
+			await context.Publish(new PolicyActivationFailed(policy.PurchaseId));
 			return;
 		}
-
-		using var cancel = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
-		cancel.CancelAfter(TimeSpan.FromSeconds(8));
-		var policyNumber = await insurer.ActivateAsync(policy, cancel.Token);
 		await context.Publish(new PolicyActivated(policy.PurchaseId, policyNumber));
 	}
 }

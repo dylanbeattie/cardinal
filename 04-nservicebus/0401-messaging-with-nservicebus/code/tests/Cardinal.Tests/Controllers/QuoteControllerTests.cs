@@ -1,7 +1,7 @@
 using Cardinal.Messages;
 using Cardinal.WebApp.Controllers;
-using Cardinal.WebApp.Messaging;
 using Cardinal.WebApp.Models;
+using Cardinal.WebApp.Quotes;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cardinal.Tests.Controllers;

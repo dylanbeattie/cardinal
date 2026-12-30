@@ -14,18 +14,17 @@ public record PaymentNotMade(Guid PurchaseId) : IEvent;
 
 /// <summary>The customer has paid, so their insurer needs to activate the policy.</summary>
 /// <param name="QuoteReference">The insurer's own ID for the quote.</param>
-/// <param name="ActivateBefore">
-/// After this, it's too late. We might be giving the customer their money back.
-/// </param>
 public record PolicyPaidFor(
 	Guid PurchaseId,
 	string Insurer,
 	string QuoteReference,
-	string PaymentReference,
-	DateTimeOffset ActivateBefore
+	string PaymentReference
 ) : IEvent;
 
 public record PolicyActivated(Guid PurchaseId, string PolicyNumber) : IEvent;
+
+/// <summary>The insurer refused, or we never got an answer.</summary>
+public record PolicyActivationFailed(Guid PurchaseId) : IEvent;
 
 /// <summary>Gives the customer their money back.</summary>
 public record RefundPayment(Guid PurchaseId, string SessionId) : ICommand;

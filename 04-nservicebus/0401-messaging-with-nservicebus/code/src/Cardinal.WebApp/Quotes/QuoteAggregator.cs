@@ -20,7 +20,7 @@ public class QuoteAggregator(
 	) {
 		var cancel = context.CancellationToken;
 		// Two insurers can answer at the same moment. If neither can see the other's answer, neither
-		// of them is the last one, and we wait for ever.
+		// of them is the last one, and we wait until the deadline.
 		var round = await db.LockRoundAsync(roundId, cancel);
 		if (round is null) return;
 
@@ -43,7 +43,7 @@ public class QuoteAggregator(
 		metrics.InsurerAnswered(insurer, quote.Status, DateTime.UtcNow - round.StartedAt);
 
 		var answers = await db.Quotes.CountAsync(quote => quote.QuoteRoundId == roundId, cancel);
-		if (answers >= round.InsurersAsked.Count) await CompleteAsync(round, context);
+		if (answers >= round.InsurersAsked.Count) await CompleteAsync(roundId, context);
 
 		await context.Publish(new QuotesChanged(round.QuoteRequestId));
 		await db.SaveChangesAsync(cancel);
@@ -53,31 +53,35 @@ public class QuoteAggregator(
 	public async Task StopWaitingAsync(Guid roundId, IMessageHandlerContext context) {
 		var round = await db.LockRoundAsync(roundId, context.CancellationToken);
 		if (round is null or { CompletedAt: not null }) return;
-		await CompleteAsync(round, context);
+		await CompleteAsync(roundId, context);
 		await context.Publish(new QuotesChanged(round.QuoteRequestId));
 		await db.SaveChangesAsync(context.CancellationToken);
 	}
 
-	private async Task CompleteAsync(QuoteRound round, IMessageHandlerContext context) {
-		if (round.CompletedAt is not null) return;
-		round.CompletedAt = DateTime.UtcNow;
+	private async Task CompleteAsync(Guid roundId, IMessageHandlerContext context) {
+		var cancel = context.CancellationToken;
+		// Two answers can arrive at the same moment, or one just as we reach the deadline. Only one of
+		// them changes this row.
+		var changed = await db.QuoteRounds
+			.Where(round => round.Id == roundId && round.CompletedAt == null)
+			.ExecuteUpdateAsync(round => round.SetProperty(r => r.CompletedAt, DateTime.UtcNow), cancel);
+		if (changed == 0) return;
 
-		var request = await db.QuoteRequests.FindAsync(
-			[round.QuoteRequestId],
-			context.CancellationToken
-		);
-		await db.Quotes
-			.Where(quote => quote.QuoteRoundId == round.Id)
-			.LoadAsync(context.CancellationToken);
+		var request = await db.QuoteRequests
+			.AsNoTracking()
+			.SingleAsync(request => request.Rounds.Any(round => round.Id == roundId), cancel);
+		var quotes = await db.Quotes
+			.AsNoTracking()
+			.Where(quote => quote.QuoteRoundId == roundId)
+			.ToListAsync(cancel);
 		await context.Send(new SendEmail(
-			request!.EmailAddress!,
+			request.EmailAddress!,
 			"Your car insurance quotes",
-			WriteEmail(request, round)
+			WriteEmail(request, quotes)
 		));
 	}
 
-	private string WriteEmail(QuoteRequest request, QuoteRound round) {
-		var quotes = round.Quotes;
+	private string WriteEmail(QuoteRequest request, List<Quote> quotes) {
 		var body = new StringBuilder();
 		body.AppendLine($"Dear {request.Title} {request.LastName},");
 		body.AppendLine();
@@ -97,12 +101,9 @@ public class QuoteAggregator(
 		foreach (var quote in quotes.OrderBy(quote => quote.AnnualPremium ?? Decimal.MaxValue)) {
 			body.AppendLine(quote.Status switch {
 				QuoteStatus.Quoted => $"* {quote.Insurer}: £{quote.AnnualPremium:N2} a year",
-				_ => $"* {quote.Insurer}: no quote. {quote.DeclineReason}"
+				QuoteStatus.Declined => $"* {quote.Insurer}: no quote. {quote.DeclineReason}",
+				_ => $"* {quote.Insurer}: didn't answer"
 			});
-		}
-		if (round.NeverAnswered > 0) {
-			body.AppendLine($"* {round.NeverAnswered} of our {round.InsurersAsked.Count} insurers didn't"
-				+ " answer in time");
 		}
 		body.AppendLine();
 		body.AppendLine("To buy one of these policies,"
