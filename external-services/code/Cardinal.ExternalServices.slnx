@@ -5,6 +5,7 @@
     <Project Path="src/Cardinal.Insurers.Bullfrog/Cardinal.Insurers.Bullfrog.csproj" />
     <Project Path="src/Cardinal.Insurers.Capybara/Cardinal.Insurers.Capybara.csproj" />
     <Project Path="src/Cardinal.PaymentService/Cardinal.PaymentService.csproj" />
+    <Project Path="src/Cardinal.TrafficSimulator/Cardinal.TrafficSimulator.csproj" />
     <Project Path="src/Cardinal.VehicleInformationService/Cardinal.VehicleInformationService.csproj" />
     <Project Path="src/Cardinal.VehicleValuationService/Cardinal.VehicleValuationService.csproj" />
   </Folder>

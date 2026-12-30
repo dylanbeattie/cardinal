@@ -35,6 +35,7 @@
 		<ProjectReference Include="..\..\src\Cardinal.Insurers.Bullfrog\Cardinal.Insurers.Bullfrog.csproj" />
 		<ProjectReference Include="..\..\src\Cardinal.Insurers.Capybara\Cardinal.Insurers.Capybara.csproj" />
 		<ProjectReference Include="..\..\src\Cardinal.PaymentService\Cardinal.PaymentService.csproj" />
+		<ProjectReference Include="..\..\src\Cardinal.TrafficSimulator\Cardinal.TrafficSimulator.csproj" />
 	</ItemGroup>
 
 </Project>

@@ -15,6 +15,7 @@ Cardinal depends on several external services. We don't control real versions of
 - Vehicle information and vehicle valuation
 - Three underwriters, Aardvark, Bullfrog and Capybara, each with its own message format and authentication
 - A simulated payment provider
+- The Traffic Simulator: lots of customers at once, to see what Cardinal does when it's busy
 
 | Service | Project | Address |
 |---|---|---|

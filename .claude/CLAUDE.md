@@ -163,6 +163,9 @@ payment provider (see `OVERVIEW.md`). Each one lives **once**, in `external-serv
   `external-services/code/src/Cardinal.FailureSimulator` (the Cardinal Failure Simulator), referenced by project
   reference, never copied.
   Each service hosts its own dashboard; there's no central one.
+- The Cardinal Traffic Simulator, `external-services/code/src/Cardinal.TrafficSimulator`, isn't a service. It's a console
+  app that sends simulated customers to Cardinal's website, and it works with every episode, because it goes by what's
+  on the page. If a page's fields, headings or `data-` attributes change, check `Page.cs` and run it.
 - The library must work in any host, including AOT: it sends JSON only through its own source-generated
   `FailureJsonContext`, never through `Results.Problem`/`Results.Json` with the host's options. Its tests run
   with the host's JSON metadata removed to check this.
