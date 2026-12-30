@@ -60,7 +60,7 @@ Each service needs one line. Here's the vehicle service, and the other four are 
 
 The web app also receives HTTP requests, so it has a bit more:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="12-14, 16-19" mark_lines="12-14, 17-19" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="13-15, 17-24" exclude_lines="20, 23" mark_lines="13-15, 18-19, 21-22, 24" %}
 
 Run it, get some quotes, and look at **Traces** on the Aspire dashboard. Every request to the web app is there. So is every call to an insurer. But they're all separate. Click **Get My Quotes**, and that trace has one span: the web app received a form. Then it wrote a row in the outbox, and as far as the trace knows, that was the end of it.
 
@@ -184,6 +184,32 @@ Every copy of every service measures the dead letters, so we get the same number
 
 Try it. Get some quotes, and go to a payment page. On the payment service's failure dashboard, `http://localhost:5241/failures`, set the chance of a server error to 100%. Then confirm. On the dashboard, under **Metrics**, choose `payment-gateway`. `cardinal.message.handling_time` has a new `error_type`, and about twenty seconds later, `cardinal.queue.depth` for `DeadLetters` goes up to 1.
 
+### The Database
+
+A slow request is often a slow query. Npgsql, which connects us to PostgreSQL, has [spans](https://www.npgsql.org/doc/diagnostics/tracing.html) and [metrics](https://www.npgsql.org/doc/diagnostics/metrics.html) of its own. We only have to ask for them:
+
+{% example code/src/Cardinal.WebApp/Program.cs lines="17-24" mark_lines="20, 23" %}
+
+Run it, wait a minute, and look at **Traces**. They're all called `postgresql`, and we haven't done anything yet. `OutboxDispatcher` looks in the outbox five times a second, and two more workers look for something to do every second. None of that is part of a request, so each query starts a trace of its own. We counted 59 in 15 seconds, with nobody using the site.
+
+So we only record a query if something else is already being traced:
+
+{% example code/src/Cardinal.WebApp/Program.cs lines="1, 45-52" mark_lines="1, 47-51" %}
+
+`Activity.Current` is null in a worker, because nobody asked it to do anything. In a controller or a message handler, it's the request or the message.
+
+Get some quotes, and look at the trace for `POST quote/{id:guid}/Cover` again. We had 75 spans, and 48 of them were queries. Click on one to see its SQL. Where there should be a value, it says `@p`, so a customer's name doesn't get into our traces that way.
+
+Under **Metrics**, `webapp` has `db.client.operation.duration`, which is how long the queries take, and `db.client.connection.count`, which is how many connections we're using.
+
+{: .note }
+
+This is only our side of the conversation. PostgreSQL and RabbitMQ know plenty about themselves, such as how much memory they're using, but they don't send it to us. Something else has to go and ask them. In production, that's one of the jobs of the Collector, which we'll come to in Step 6.
+
+{: .talk }
+
+If a worker's query gets slow, there's no trace to tell us. Where would we notice? And does one customer really need 48 queries?
+
 ## Step 4: Is the Business Working?
 
 Suppose that every queue's empty, nothing's failing, and every server's healthy. And nobody's bought a policy since Tuesday. Those metrics would all be green.
@@ -192,7 +218,7 @@ So we need some more, that a person who's never heard of RabbitMQ would care abo
 
 {% example code/src/Cardinal.WebApp/Telemetry/BusinessMetrics.cs %}
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="9, 20" mark_lines="9, 20" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="10, 25" mark_lines="10, 25" %}
 
 There's one line for each, wherever the thing happens. In `QuoteController`, when a customer asks for quotes:
 

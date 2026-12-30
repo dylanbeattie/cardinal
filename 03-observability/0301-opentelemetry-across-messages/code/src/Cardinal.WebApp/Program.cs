@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Cardinal.Messages;
 using Cardinal.Plumbing;
 using Cardinal.WebApp.Data;
@@ -15,8 +16,12 @@ using OpenTelemetry.Trace;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddTelemetry()
-	.WithTracing(tracing => tracing.AddAspNetCoreInstrumentation())
-	.WithMetrics(metrics => metrics.AddAspNetCoreInstrumentation());
+	.WithTracing(tracing => tracing
+		.AddSource("Npgsql")
+		.AddAspNetCoreInstrumentation())
+	.WithMetrics(metrics => metrics
+		.AddMeter("Npgsql")
+		.AddAspNetCoreInstrumentation());
 builder.Services.AddSingleton<BusinessMetrics>();
 builder.Services.AddControllersWithViews(
 	options => options.Filters.Add<AutoValidateAntiforgeryTokenAttribute>()
@@ -39,7 +44,11 @@ builder.Services.AddScoped<PaymentChecker>();
 builder.Services.AddHostedService<PaymentCheckWorker>();
 builder.Services.AddDbContext<CardinalDbContext>((services, options)
 	=> options.UseNpgsql(
-		services.GetRequiredService<IConfiguration>().GetConnectionString("cardinal")
+		services.GetRequiredService<IConfiguration>().GetConnectionString("cardinal"),
+		// Some queries run all day, even when there aren't any customers. Don't trace those.
+		npgsql => npgsql.ConfigureDataSource(source => source.ConfigureTracing(
+			tracing => tracing.ConfigureCommandFilter(_ => Activity.Current is not null)
+		))
 	));
 #if DEBUG
 if (builder.Environment.IsDevelopment()) builder.Services.AddSassCompiler();

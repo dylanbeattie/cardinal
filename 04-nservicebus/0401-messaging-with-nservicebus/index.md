@@ -166,9 +166,9 @@ But it only works if our changes are in the same transaction. That's what `AddDa
 
 Then the web app needs to know [where to send its commands](https://docs.particular.net/nservicebus/messaging/routing). An event goes to anybody who's interested, but a command goes to one place, and the sender has to say where:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="26-38" mark_lines="30-38" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="31-49" mark_lines="35-49" %}
 
-Those twelve lines replace seventeen. We don't need `AddMessageHandler` any more, so delete the four files that used it too: `VehicleHandlerExtensions`, `ValuationHandlerExtensions`, `QuoteHandlerExtensions` and `PurchaseSagaExtensions`.
+Those eighteen lines replace twenty-one. We don't need `AddMessageHandler` any more, so delete the four files that used it too: `VehicleHandlerExtensions`, `ValuationHandlerExtensions`, `QuoteHandlerExtensions` and `PurchaseSagaExtensions`.
 
 ### Controllers
 
@@ -325,8 +325,8 @@ Here's every line of C# in `src`, including the blank ones:
 | | Before | After |
 |---|---|---|
 | `Cardinal.Plumbing` | 607 | 172 |
-| `Cardinal.WebApp` | 1,620 | 1,531 |
-| Everything | 3,216 | 2,643 |
+| `Cardinal.WebApp` | 1,629 | 1,542 |
+| Everything | 3,225 | 2,654 |
 
 The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the transactional sessions and the lock took up a lot of the space.
 

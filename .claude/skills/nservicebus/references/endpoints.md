@@ -133,7 +133,13 @@ In `Program.cs`:
 
 ```csharp
 // src/Cardinal.WebApp/Program.cs (part)
-var database = NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("cardinal")!);
+var connectionString = builder.Configuration.GetConnectionString("cardinal");
+var database = new NpgsqlDataSourceBuilder(connectionString)
+	// Some queries run all day, even when there aren't any customers. Don't trace those.
+	.ConfigureTracing(
+		tracing => tracing.ConfigureCommandFilter(_ => Activity.Current is not null)
+	)
+	.Build();
 builder.Services.AddDatabase(database);
 builder.AddEndpoint("Cardinal.WebApp", (endpoint, routing) => {
 	endpoint.UseDatabase(database);

@@ -126,7 +126,7 @@ We can't name the insurers that failed any more, but we can count the ones that 
 
 `GetQuotes` is a command, so it needs a route. It goes to the web app, from the web app:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="29-38" exclude_lines="32" mark_lines="31" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="40-48" exclude_lines="43" mark_lines="42" %}
 
 Then `Cover` sends it, instead of publishing `QuoteRequested` and setting a deadline. The saga does both of those now:
 
@@ -218,7 +218,7 @@ A session can only be used once, and it has to be open before we ask for a `Card
 
 The constructor needs an [`IServiceScopeFactory`](https://learn.microsoft.com/en-us/dotnet/api/microsoft.extensions.dependencyinjection.iservicescopefactory), and `Program.cs` needs a route for `StartPurchase`:
 
-{% example code/src/Cardinal.WebApp/Program.cs lines="29-38" mark_lines="32" %}
+{% example code/src/Cardinal.WebApp/Program.cs lines="40-48" mark_lines="43" %}
 
 Now delete `PaymentChecker`, `PaymentCheckWorker`, and both of their lines in `Program.cs`.
 
@@ -352,8 +352,8 @@ Work out what your own plumbing costs. How many days did it take to write? How m
 | Lines of C# in `src` | 0301 | 0401 | 0402 |
 |---|---|---|---|
 | `Cardinal.Plumbing` | 607 | 172 | 106 |
-| `Cardinal.WebApp` | 1,620 | 1,531 | 1,618 |
-| Everything | 3,216 | 2,643 | 2,649 |
+| `Cardinal.WebApp` | 1,629 | 1,542 | 1,629 |
+| Everything | 3,225 | 2,654 | 2,660 |
 
 We've written about as much code as we've deleted, and the web app got **bigger** again. Splitting each saga into decisions and work means more classes, more messages, and more `using` directives. If all we wanted was less code, we could have stopped after 0401.
 
