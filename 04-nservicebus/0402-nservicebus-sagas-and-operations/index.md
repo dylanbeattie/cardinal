@@ -295,6 +295,30 @@ A retry button is only safe if every handler can cope with a message from an hou
 
 Which of Cardinal's messages would you be happy to retry the next day? `RefundPayment`? `QuoteRequested`? `SendEmail`?
 
+### When the Mail Server's Down
+
+A retry button is useful for one message. It's not much fun for a thousand. If the mail server stops for ten minutes, every email gets its three tries, fails, and goes to the error queue. Nothing was wrong with any of them.
+
+In 0401, we decided that NServiceBus's rate limiting wasn't right for quotes, because there's somebody waiting. Nobody's watching a page for an email. It can be a few minutes late, as long as it gets there:
+
+{% example code/src/Cardinal.EmailService/Program.cs mark_lines="5-8" %}
+
+After five failures in a row, this endpoint handles one message at a time, and waits five seconds after each failure. The rest stay in the queue. As soon as one email goes, it's back to full speed.
+
+Every email gets three tries. If the limit was three or less, one bad address could slow down everybody else's email.
+
+We tried it with an email every second, and a mail server that was switched off for 40 seconds. Without rate limiting, 25 of the 40 emails went to the error queue. With it, none did, and they'd all arrived within ten seconds of the mail server coming back.
+
+To see it work, stop `mailpit` in the Aspire dashboard, and get quotes for three customers. `email-service` logs that a circuit breaker is "in the armed state". Start `mailpit` again, and it's "disarmed".
+
+{: .note }
+
+This doesn't give an email any more tries. It only uses them up more slowly. If the mail server's down for an hour, some emails will still go to the error queue.
+
+{: .talk }
+
+We could turn this on for every endpoint. What would it do to the quote services? They hear about every policy that's sold, and ignore the ones that aren't theirs. NServiceBus counts that as a success. What does that do to the number of failures in a row?
+
 ## Step 6: Which Tool Do We Look At?
 
 We've got the Aspire dashboard, Grafana, and now ServicePulse. They overlap, but they answer different questions:
@@ -329,7 +353,7 @@ Work out what your own plumbing costs. How many days did it take to write? How m
 |---|---|---|---|
 | `Cardinal.Plumbing` | 607 | 172 | 106 |
 | `Cardinal.WebApp` | 1,620 | 1,531 | 1,618 |
-| Everything | 3,216 | 2,643 | 2,646 |
+| Everything | 3,216 | 2,643 | 2,649 |
 
 We've written about as much code as we've deleted, and the web app got **bigger** again. Splitting each saga into decisions and work means more classes, more messages, and more `using` directives. If all we wanted was less code, we could have stopped after 0401.
 

@@ -136,6 +136,10 @@ quote deadline. Set it in the shared configuration:
 - The circuit breaker has **no exact replacement**. `OnConsecutiveFailures` slows the whole endpoint down to one message
   at a time until something works, but it doesn't fail fast. It would also slow down policy
   activations, which share the quote services' endpoints. 0401 keeps our own breaker instead.
+- **0402 uses `OnConsecutiveFailures` for the email service only**, where nobody's waiting. Every attempt that throws
+  counts as a failure, including ones that will be retried, so the number has to be more than the 3 tries that one
+  message gets. Any handler that returns normally sets the count back to zero. That's why it wouldn't work in 0401's
+  quote service, which catches the last failure, or in any endpoint that ignores some of its messages.
 
 ## Sending From a Controller
 
