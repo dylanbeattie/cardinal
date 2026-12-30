@@ -5,15 +5,15 @@ public class QuoteDeadlineWorker(
 	IServiceScopeFactory scopes,
 	ILogger<QuoteDeadlineWorker> logger
 ) : BackgroundService {
-	protected override async Task ExecuteAsync(CancellationToken stopping) {
+	protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
 		using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-		while (await timer.WaitForNextTickAsync(stopping)) {
+		while (await timer.WaitForNextTickAsync(stoppingToken)) {
 			try {
 				await using var scope = scopes.CreateAsyncScope();
 				await scope.ServiceProvider
 					.GetRequiredService<QuoteAggregator>()
-					.CompleteOverdueRoundsAsync(stopping);
-			} catch (Exception exception) when (!stopping.IsCancellationRequested) {
+					.CompleteOverdueRoundsAsync(stoppingToken);
+			} catch (Exception exception) when (!stoppingToken.IsCancellationRequested) {
 				logger.LogError(
 					exception,
 					"Couldn't complete the overdue quotes. Trying again in a second."

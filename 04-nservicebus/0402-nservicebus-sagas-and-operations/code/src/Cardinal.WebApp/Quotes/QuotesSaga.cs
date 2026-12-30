@@ -28,7 +28,7 @@ public class QuotesSaga(IConfiguration configuration) : Saga<QuotesSagaData>,
 	public Task Handle(QuoteDeclined message, IMessageHandlerContext context)
 		=> AddAnswerAsync(message.Insurer, context);
 
-	public Task Timeout(QuotesDeadline timeout, IMessageHandlerContext context)
+	public Task Timeout(QuotesDeadline state, IMessageHandlerContext context)
 		=> FinishAsync(context);
 
 	private async Task AddAnswerAsync(string insurer, IMessageHandlerContext context) {

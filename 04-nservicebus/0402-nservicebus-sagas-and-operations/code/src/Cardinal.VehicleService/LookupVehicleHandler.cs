@@ -8,14 +8,14 @@ public class LookupVehicleHandler(
 	IHttpClientFactory http,
 	VehicleInformationSettings settings
 ) : IHandleMessages<LookupVehicle> {
-	public async Task Handle(LookupVehicle command, IMessageHandlerContext context) {
-		var vehicle = await ActuallyLookupVehicleAsync(command.Registration, context.CancellationToken);
+	public async Task Handle(LookupVehicle message, IMessageHandlerContext context) {
+		var vehicle = await ActuallyLookupVehicleAsync(message.Registration, context.CancellationToken);
 		if (vehicle is null) {
-			await context.Publish(new VehicleNotRecognised(command.QuoteRequestId));
+			await context.Publish(new VehicleNotRecognised(message.QuoteRequestId));
 			return;
 		}
 		var found = new VehicleFound(
-			command.QuoteRequestId,
+			message.QuoteRequestId,
 			vehicle.Registration,
 			vehicle.Make,
 			vehicle.Model,

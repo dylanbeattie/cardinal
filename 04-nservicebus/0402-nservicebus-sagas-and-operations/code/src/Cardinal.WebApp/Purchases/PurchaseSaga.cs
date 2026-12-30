@@ -34,7 +34,7 @@ public class PurchaseSaga(
 	}
 
 	/// <summary>The customer might have paid, and never come back to tell us.</summary>
-	public async Task Timeout(PaymentCheckDue timeout, IMessageHandlerContext context) {
+	public async Task Timeout(PaymentCheckDue state, IMessageHandlerContext context) {
 		if (Data.PaymentReference is not null) return;
 		await context.Send(new CheckPayment(Data.PurchaseId, Data.SessionId));
 		await CheckPaymentLaterAsync(context);
@@ -78,7 +78,7 @@ public class PurchaseSaga(
 	}
 
 	/// <summary>We've taken their money, and they're not insured. Give it back.</summary>
-	public async Task Timeout(PolicyDeadline timeout, IMessageHandlerContext context) {
+	public async Task Timeout(PolicyDeadline state, IMessageHandlerContext context) {
 		Data.IsRefunding = true;
 		await context.Send(new RefundPayment(Data.PurchaseId, Data.SessionId));
 		await UpdateAsync(PurchaseState.Refunding, context);

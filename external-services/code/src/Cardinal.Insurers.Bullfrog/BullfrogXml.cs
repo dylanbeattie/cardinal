@@ -31,14 +31,14 @@ public static class BullfrogXml {
 
 
 	private sealed class XmlResult(XDocument document, int statusCode, string? location) : IResult {
-		public async Task ExecuteAsync(HttpContext context) {
-			context.Response.StatusCode = statusCode;
-			context.Response.ContentType = $"{CONTENT_TYPE}; charset=utf-8";
-			if (location is not null) context.Response.Headers.Location = location;
+		public async Task ExecuteAsync(HttpContext httpContext) {
+			httpContext.Response.StatusCode = statusCode;
+			httpContext.Response.ContentType = $"{CONTENT_TYPE}; charset=utf-8";
+			if (location is not null) httpContext.Response.Headers.Location = location;
 			// No byte order mark: it's not needed in UTF-8, and it trips up clients that don't expect it.
 			var settings = new XmlWriterSettings { Async = true, Indent = true, Encoding = new UTF8Encoding(false) };
-			await using var writer = XmlWriter.Create(context.Response.Body, settings);
-			await document.SaveAsync(writer, context.RequestAborted);
+			await using var writer = XmlWriter.Create(httpContext.Response.Body, settings);
+			await document.SaveAsync(writer, httpContext.RequestAborted);
 		}
 	}
 }

@@ -10,15 +10,15 @@ public class VehicleFoundHandler(
 ) : IHandleMessages<VehicleFound> {
 	private record ValuationReply(int EstimatedValue);
 
-	public async Task Handle(VehicleFound vehicle, IMessageHandlerContext context) {
+	public async Task Handle(VehicleFound message, IMessageHandlerContext context) {
 		int value;
 		try {
-			value = await ActuallyGetValueAsync(vehicle, context.CancellationToken);
+			value = await ActuallyGetValueAsync(message, context.CancellationToken);
 		} catch (Exception) when (context.IsLastTry) {
-			await context.Publish(new VehicleValuationFailed(vehicle.QuoteRequestId));
+			await context.Publish(new VehicleValuationFailed(message.QuoteRequestId));
 			return;
 		}
-		await context.Publish(new VehicleValued(vehicle.QuoteRequestId, value));
+		await context.Publish(new VehicleValued(message.QuoteRequestId, value));
 	}
 
 	private async Task<int> ActuallyGetValueAsync(VehicleFound vehicle, CancellationToken cancel) {

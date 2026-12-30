@@ -98,7 +98,7 @@ We'll add four methods to it. The first is the one that `BackgroundService` call
 
 {% example code/src/Cardinal.WebApp/Background/VehicleLookupWorker.cs lines="18-22" %}
 
-This loop never finishes. When the queue is empty, it waits for the next message, without using a thread. `stopping` is [cancelled](https://learn.microsoft.com/en-us/dotnet/standard/threading/cancellation-in-managed-threads) when the application shuts down.
+This loop never finishes. When the queue is empty, it waits for the next message, without using a thread. `stoppingToken` is [cancelled](https://learn.microsoft.com/en-us/dotnet/standard/threading/cancellation-in-managed-threads) when the application shuts down.
 
 It looks up one car at a time, on purpose. We're assuming that the Vehicle Information Service is one big program: while one request is delayed, the others are stuck behind it. Asking about several cars at once wouldn't get us any answers sooner.
 
@@ -119,11 +119,11 @@ Two things in `LookupAsync` are easy to get wrong:
 
 ```csharp
 private async Task<(VehicleLookupStatus, VehicleReply?)> LookupVehicleAsync(
-	QuoteRequest request, CancellationToken stopping) {
+	QuoteRequest request, CancellationToken stoppingToken) {
 	try {
 		var timeout = TimeSpan.FromSeconds(5);
-		return await ActuallyLookupVehicleAsync(request.Registration, timeout, stopping);
-	} catch (Exception exception) when (!stopping.IsCancellationRequested) {
+		return await ActuallyLookupVehicleAsync(request.Registration, timeout, stoppingToken);
+	} catch (Exception exception) when (!stoppingToken.IsCancellationRequested) {
 		logger.LogWarning(
 			"Couldn't look up {Registration}: {Message}",
 			request.Registration,

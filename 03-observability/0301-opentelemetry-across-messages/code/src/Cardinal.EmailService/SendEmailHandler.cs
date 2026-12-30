@@ -8,13 +8,13 @@ using MimeKit;
 namespace Cardinal.EmailService;
 
 public class SendEmailHandler(IConfiguration configuration) : IMessageHandler<SendEmail> {
-	public async Task HandleAsync(SendEmail command, CancellationToken cancel) {
-		var message = new MimeMessage {
-			Subject = command.Subject,
-			Body = new TextPart("plain") { Text = command.Body }
+	public async Task HandleAsync(SendEmail message, CancellationToken cancel) {
+		var email = new MimeMessage {
+			Subject = message.Subject,
+			Body = new TextPart("plain") { Text = message.Body }
 		};
-		message.From.Add(new MailboxAddress("Cardinal", configuration["Mail:From"]!));
-		message.To.Add(MailboxAddress.Parse(command.To));
+		email.From.Add(new MailboxAddress("Cardinal", configuration["Mail:From"]!));
+		email.To.Add(MailboxAddress.Parse(message.To));
 
 		await using var client = new SmtpClient();
 		await client.ConnectAsync(
@@ -23,7 +23,7 @@ public class SendEmailHandler(IConfiguration configuration) : IMessageHandler<Se
 			SecureSocketOptions.None,
 			cancel
 		);
-		await client.SendAsync(new SendRequest(message), cancel);
+		await client.SendAsync(new SendRequest(email), cancel);
 		await client.DisconnectAsync(quit: true, cancel);
 	}
 }

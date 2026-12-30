@@ -10,18 +10,18 @@ public class VehicleHandler(CardinalDbContext db)
 		IMessageHandler<VehicleNotRecognised>,
 		IMessageHandler<VehicleLookupFailed> {
 
-	public Task HandleAsync(VehicleFound vehicle, CancellationToken cancel)
-		=> UpdateAsync(vehicle.QuoteRequestId, request => {
+	public Task HandleAsync(VehicleFound message, CancellationToken cancel)
+		=> UpdateAsync(message.QuoteRequestId, request => {
 			request.VehicleLookupStatus = VehicleLookupStatus.Found;
-			request.Registration = vehicle.Registration;
-			request.Make = vehicle.Make;
-			request.Model = vehicle.Model;
-			request.Colour = vehicle.Colour;
-			request.FuelType = vehicle.FuelType;
-			request.BodyType = vehicle.BodyType;
-			request.Transmission = vehicle.Transmission;
-			request.YearOfManufacture = vehicle.YearOfManufacture;
-			request.EngineSizeInCc = vehicle.EngineSizeInCc;
+			request.Registration = message.Registration;
+			request.Make = message.Make;
+			request.Model = message.Model;
+			request.Colour = message.Colour;
+			request.FuelType = message.FuelType;
+			request.BodyType = message.BodyType;
+			request.Transmission = message.Transmission;
+			request.YearOfManufacture = message.YearOfManufacture;
+			request.EngineSizeInCc = message.EngineSizeInCc;
 		}, cancel);
 
 	public Task HandleAsync(VehicleNotRecognised message, CancellationToken cancel)

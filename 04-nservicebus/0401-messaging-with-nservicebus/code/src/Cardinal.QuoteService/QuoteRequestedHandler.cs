@@ -9,26 +9,26 @@ public class QuoteRequestedHandler(
 ) : IHandleMessages<QuoteRequested> {
 	private static readonly TimeSpan timeout = TimeSpan.FromSeconds(8);
 
-	public async Task Handle(QuoteRequested request, IMessageHandlerContext context) {
+	public async Task Handle(QuoteRequested message, IMessageHandlerContext context) {
 		InsurerQuote quote;
 		try {
 			// Getting a quote can take several requests, so HttpClient's own timeout isn't enough.
 			using var cancel = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken);
 			cancel.CancelAfter(timeout);
-			quote = await breaker.RunAsync(() => insurer.GetQuoteAsync(request, cancel.Token));
+			quote = await breaker.RunAsync(() => insurer.GetQuoteAsync(message, cancel.Token));
 		} catch (Exception exception) when (exception is CircuitOpenException || context.IsLastTry) {
-			await context.Publish(new QuoteFailed(request.RoundId, insurer.Name));
+			await context.Publish(new QuoteFailed(message.RoundId, insurer.Name));
 			return;
 		}
 
 		if (quote.AnnualPremium is null) {
 			await context.Publish(
-				new QuoteDeclined(request.RoundId, insurer.Name, quote.DeclineReason ?? "No reason given.")
+				new QuoteDeclined(message.RoundId, insurer.Name, quote.DeclineReason ?? "No reason given.")
 			);
 			return;
 		}
 		await context.Publish(new QuoteReceived(
-			request.RoundId,
+			message.RoundId,
 			insurer.Name,
 			quote.Reference,
 			quote.AnnualPremium.Value,

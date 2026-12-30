@@ -11,25 +11,25 @@ public class LookupVehicleHandler(
 	IHttpClientFactory http,
 	VehicleInformationSettings settings
 ) : IMessageHandler<LookupVehicle> {
-	public async Task HandleAsync(LookupVehicle command, CancellationToken stopping) {
+	public async Task HandleAsync(LookupVehicle message, CancellationToken cancel) {
 		VehicleReply? vehicle;
 		try {
 			vehicle = await retry.RunAsync(
-				$"look up {command.Registration}",
-				cancel => ActuallyLookupVehicleAsync(command.Registration, cancel),
-				stopping
+				$"look up {message.Registration}",
+				token => ActuallyLookupVehicleAsync(message.Registration, token),
+				cancel
 			);
-		} catch (Exception) when (!stopping.IsCancellationRequested) {
-			await bus.PublishAsync(new VehicleLookupFailed(command.QuoteRequestId), stopping);
+		} catch (Exception) when (!cancel.IsCancellationRequested) {
+			await bus.PublishAsync(new VehicleLookupFailed(message.QuoteRequestId), cancel);
 			return;
 		}
 
 		if (vehicle is null) {
-			await bus.PublishAsync(new VehicleNotRecognised(command.QuoteRequestId), stopping);
+			await bus.PublishAsync(new VehicleNotRecognised(message.QuoteRequestId), cancel);
 			return;
 		}
 		var found = new VehicleFound(
-			command.QuoteRequestId,
+			message.QuoteRequestId,
 			vehicle.Registration,
 			vehicle.Make,
 			vehicle.Model,
@@ -46,7 +46,7 @@ public class LookupVehicleHandler(
 			vehicle.ManufactureDate.Year,
 			vehicle.EngineSize
 		);
-		await bus.PublishAsync(found, stopping);
+		await bus.PublishAsync(found, cancel);
 	}
 
 	/// <summary>Returns null if the service says the registration number isn't valid.</summary>

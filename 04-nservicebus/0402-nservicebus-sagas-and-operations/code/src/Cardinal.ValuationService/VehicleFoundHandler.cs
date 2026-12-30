@@ -9,9 +9,9 @@ public class VehicleFoundHandler(
 ) : IHandleMessages<VehicleFound> {
 	private record ValuationReply(int EstimatedValue);
 
-	public async Task Handle(VehicleFound vehicle, IMessageHandlerContext context) {
-		var value = await ActuallyGetValueAsync(vehicle, context.CancellationToken);
-		await context.Publish(new VehicleValued(vehicle.QuoteRequestId, value));
+	public async Task Handle(VehicleFound message, IMessageHandlerContext context) {
+		var value = await ActuallyGetValueAsync(message, context.CancellationToken);
+		await context.Publish(new VehicleValued(message.QuoteRequestId, value));
 	}
 
 	private async Task<int> ActuallyGetValueAsync(VehicleFound vehicle, CancellationToken cancel) {

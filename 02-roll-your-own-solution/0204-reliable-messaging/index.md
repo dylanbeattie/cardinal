@@ -270,7 +270,7 @@ Everything the handler does with the `DbContext` is inside that transaction, inc
 
 In `MessageConsumer`, use the inbox if there is one:
 
-{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="59-62, 86-95" mark_lines="61, 86-93" %}
+{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="59-62, 86-99" mark_lines="61, 86-97" %}
 
 {% example code/src/Cardinal.WebApp/Program.cs lines="19" mark_lines="19" %}
 

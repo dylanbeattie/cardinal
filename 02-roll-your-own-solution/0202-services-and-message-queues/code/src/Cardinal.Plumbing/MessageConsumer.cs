@@ -18,20 +18,20 @@ public class MessageConsumer<T>(
 
 	private const ushort MESSAGES_AT_ONCE = 10;
 
-	protected override async Task ExecuteAsync(CancellationToken stopping) {
+	protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
 		var options = new CreateChannelOptions(
 			publisherConfirmationsEnabled: false,
 			publisherConfirmationTrackingEnabled: false,
 			consumerDispatchConcurrency: MESSAGES_AT_ONCE
 		);
-		await using var channel = await connection.CreateChannelAsync(options, stopping);
+		await using var channel = await connection.CreateChannelAsync(options, stoppingToken);
 
 		// Don't give us any more until we've finished some of the ones we've got.
 		await channel.BasicQosAsync(
 			prefetchSize: 0,
 			prefetchCount: MESSAGES_AT_ONCE,
 			global: false,
-			stopping
+			stoppingToken
 		);
 
 		var queue = typeof(T).IsAssignableTo(typeof(IEvent))
@@ -39,21 +39,21 @@ public class MessageConsumer<T>(
 				channel,
 				typeof(T),
 				environment.ApplicationName,
-				stopping
+				stoppingToken
 			)
-			: await Topology.DeclareCommandQueueAsync(channel, typeof(T), stopping);
+			: await Topology.DeclareCommandQueueAsync(channel, typeof(T), stoppingToken);
 
 		var consumer = new AsyncEventingBasicConsumer(channel);
-		consumer.ReceivedAsync += (_, delivery) => ReceiveAsync(channel, delivery, stopping);
-		await channel.BasicConsumeAsync(queue, autoAck: false, consumer, stopping);
+		consumer.ReceivedAsync += (_, delivery) => ReceiveAsync(channel, delivery, stoppingToken);
+		await channel.BasicConsumeAsync(queue, autoAck: false, consumer, stoppingToken);
 
-		await Task.Delay(Timeout.Infinite, stopping);
+		await Task.Delay(Timeout.Infinite, stoppingToken);
 	}
 
 	private async Task ReceiveAsync(
 		IChannel channel,
 		BasicDeliverEventArgs delivery,
-		CancellationToken stopping
+		CancellationToken stoppingToken
 	) {
 		try {
 			var message = JsonSerializer.Deserialize<T>(delivery.Body.Span, JsonSerializerOptions.Web)!;
@@ -61,10 +61,10 @@ public class MessageConsumer<T>(
 			await using (var scope = scopes.CreateAsyncScope()) {
 				await scope.ServiceProvider
 					.GetRequiredService<IMessageHandler<T>>()
-					.HandleAsync(message, stopping);
+					.HandleAsync(message, stoppingToken);
 			}
-			await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, stopping);
-		} catch (OperationCanceledException) when (stopping.IsCancellationRequested) {
+			await channel.BasicAckAsync(delivery.DeliveryTag, multiple: false, stoppingToken);
+		} catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
 			// We're shutting down. We haven't acknowledged the message, so RabbitMQ will give it to
 			// somebody else.
 		} catch (Exception exception) {
@@ -73,8 +73,13 @@ public class MessageConsumer<T>(
 				"Couldn't handle a {Type} message. Putting it back in the queue.",
 				typeof(T).Name
 			);
-			await Task.Delay(TimeSpan.FromSeconds(1), stopping);
-			await channel.BasicNackAsync(delivery.DeliveryTag, multiple: false, requeue: true, stopping);
+			await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
+			await channel.BasicNackAsync(
+				delivery.DeliveryTag,
+				multiple: false,
+				requeue: true,
+				stoppingToken
+			);
 		}
 	}
 }

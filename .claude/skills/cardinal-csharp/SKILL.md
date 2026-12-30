@@ -106,6 +106,12 @@ Keep these jobs in separate methods:
 - When two things could both be called `request`, say which: `lookupRequest` and `quoteRequest`.
 - "Lookup" is always one word in code, so never `LookUp`: `LookupVehicle`, `LookupAsync`, `VehicleLookupQueue`. In
   prose and log messages, the verb is still "look up".
+- When we override a method or implement an interface, the parameters have the same names as in the base class or the
+  interface, so that our code matches what an IDE generates. That includes our own interfaces, private classes and test
+  fakes. A `BackgroundService` always has `ExecuteAsync(CancellationToken stoppingToken)`, and an `IMessageHandler<T>`
+  has `HandleAsync(T message, CancellationToken cancel)`. In a handler, the
+  lambda that we give to `Retry` calls its own token `token`. The compiler's CA1725 rule finds mistakes, but only in
+  public types unless `api_surface` is `all`.
 - In test names, write `Does_not`, not `Doesnt`.
 - Remove `using` directives that nothing uses.
 

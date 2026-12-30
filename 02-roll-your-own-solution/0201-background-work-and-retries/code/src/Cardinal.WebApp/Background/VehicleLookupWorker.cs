@@ -15,28 +15,28 @@ public class VehicleLookupWorker(
 	VehicleInformationSettings settings,
 	ILogger<VehicleLookupWorker> logger
 ) : BackgroundService {
-	protected override async Task ExecuteAsync(CancellationToken stopping) {
-		await foreach (var request in queue.Dequeue(stopping)) {
-			await LookupAsync(request, stopping);
+	protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
+		await foreach (var request in queue.Dequeue(stoppingToken)) {
+			await LookupAsync(request, stoppingToken);
 		}
 	}
 
 	private async Task LookupAsync(
 		VehicleLookupRequest lookupRequest,
-		CancellationToken stopping
+		CancellationToken stoppingToken
 	) {
 		try {
 			await using var scope = scopes.CreateAsyncScope();
 			var db = scope.ServiceProvider.GetRequiredService<CardinalDbContext>();
 			var quoteRequest =
-				await db.QuoteRequests.FindAsync([lookupRequest.QuoteRequestId], stopping);
+				await db.QuoteRequests.FindAsync([lookupRequest.QuoteRequestId], stoppingToken);
 			if (quoteRequest is null) return;
 
-			var (status, reply) = await LookupVehicleAsync(quoteRequest, stopping);
+			var (status, reply) = await LookupVehicleAsync(quoteRequest, stoppingToken);
 			quoteRequest.VehicleLookupStatus = status;
 			if (reply != null) quoteRequest.UpdateFromVehicleReply(reply);
-			await db.SaveChangesAsync(stopping);
-		} catch (Exception exception) when (!stopping.IsCancellationRequested) {
+			await db.SaveChangesAsync(stoppingToken);
+		} catch (Exception exception) when (!stoppingToken.IsCancellationRequested) {
 			// An exception that escapes from a BackgroundService stops the whole application.
 			logger.LogError(
 				exception,
@@ -47,15 +47,15 @@ public class VehicleLookupWorker(
 	}
 
 	private async Task<(VehicleLookupStatus, VehicleReply?)> LookupVehicleAsync(
-		QuoteRequest request, CancellationToken stopping) {
+		QuoteRequest request, CancellationToken stoppingToken) {
 		var attempt = 1;
 		var attempts = settings.Attempts;
 		var timeout = settings.Timeout;
 		var wait = settings.Wait;
 		while (true) {
 			try {
-				return await ActuallyLookupVehicleAsync(request.Registration, timeout, stopping);
-			} catch (Exception exception) when (!stopping.IsCancellationRequested) {
+				return await ActuallyLookupVehicleAsync(request.Registration, timeout, stoppingToken);
+			} catch (Exception exception) when (!stoppingToken.IsCancellationRequested) {
 				logger.LogWarning(
 					"Attempt {Attempt} of {Attempts} to look up {Registration} failed: {Message}",
 					attempt, attempts, request.Registration, exception.Message
@@ -65,7 +65,7 @@ public class VehicleLookupWorker(
 			if (attempt >= attempts) break;
 			attempt++;
 			timeout *= 2;
-			await Task.Delay(wait, stopping);
+			await Task.Delay(wait, stoppingToken);
 			wait *= 2;
 		}
 
@@ -76,17 +76,17 @@ public class VehicleLookupWorker(
 	private async Task<(VehicleLookupStatus, VehicleReply?)> ActuallyLookupVehicleAsync(
 		string registration,
 		TimeSpan timeout,
-		CancellationToken stopping
+		CancellationToken stoppingToken
 	) {
 		using var client = http.CreateClient();
 		client.Timeout = timeout;
 		var url = $"{settings.Url}"
 			+ $"/v1/trade/vehicles/registration/{Uri.EscapeDataString(registration)}";
-		using var response = await client.GetAsync(url, stopping);
+		using var response = await client.GetAsync(url, stoppingToken);
 		if (response.StatusCode == HttpStatusCode.BadRequest)
 			return (VehicleLookupStatus.InvalidRegistration, null);
 		response.EnsureSuccessStatusCode();
-		var reply = await response.Content.ReadFromJsonAsync<VehicleReply>(stopping);
+		var reply = await response.Content.ReadFromJsonAsync<VehicleReply>(stoppingToken);
 		return (VehicleLookupStatus.Found, reply);
 	}
 }

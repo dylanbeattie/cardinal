@@ -10,30 +10,30 @@ public class OutboxDispatcher(
 	RabbitMqMessageBus rabbitmq,
 	ILogger<OutboxDispatcher> logger
 ) : BackgroundService {
-	protected override async Task ExecuteAsync(CancellationToken stopping) {
+	protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
 		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
-		while (await timer.WaitForNextTickAsync(stopping)) {
+		while (await timer.WaitForNextTickAsync(stoppingToken)) {
 			try {
-				await SendAllAsync(stopping);
-			} catch (Exception exception) when (!stopping.IsCancellationRequested) {
+				await SendAllAsync(stoppingToken);
+			} catch (Exception exception) when (!stoppingToken.IsCancellationRequested) {
 				// They're still in the outbox, so nothing's lost.
 				logger.LogError(
 					exception,
 					"Couldn't send the messages in the outbox. Trying again in a second."
 				);
-				await Task.Delay(TimeSpan.FromSeconds(1), stopping);
+				await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
 			}
 		}
 	}
 
-	private async Task SendAllAsync(CancellationToken stopping) {
+	private async Task SendAllAsync(CancellationToken stoppingToken) {
 		await using var scope = scopes.CreateAsyncScope();
 		var db = scope.ServiceProvider.GetRequiredService<CardinalDbContext>();
 		var messages = await db.OutboxMessages
 			.AsNoTracking()
 			.OrderBy(message => message.Id)
 			.Take(100)
-			.ToListAsync(stopping);
+			.ToListAsync(stoppingToken);
 		foreach (var message in messages) {
 			await rabbitmq.SendAsync(
 				new(
@@ -43,13 +43,13 @@ public class OutboxDispatcher(
 					message.Body,
 					message.TraceParent
 				),
-				stopping
+				stoppingToken
 			);
 			// If we crash here, we'll send this message again. It'll have the same ID, so the receiver
 			// can tell.
 			await db.OutboxMessages
 				.Where(sent => sent.Id == message.Id)
-				.ExecuteDeleteAsync(stopping);
+				.ExecuteDeleteAsync(stoppingToken);
 		}
 	}
 }

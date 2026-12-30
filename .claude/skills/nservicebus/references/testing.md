@@ -21,8 +21,8 @@ public class ExampleHandlerTests {
 	}
 
 	private class ExampleHandler : IHandleMessages<LookupVehicle> {
-		public Task Handle(LookupVehicle command, IMessageHandlerContext context)
-			=> context.Publish(new VehicleNotRecognised(command.QuoteRequestId));
+		public Task Handle(LookupVehicle message, IMessageHandlerContext context)
+			=> context.Publish(new VehicleNotRecognised(message.QuoteRequestId));
 	}
 }
 ```
@@ -128,31 +128,50 @@ public class QuotesSagaTests {
    	public DbConnection Connection => connection;
    	public DbTransaction Transaction => transaction!;
 
-   	public async Task Open(OpenSessionOptions options, CancellationToken cancel = default) {
-   		await connection.OpenAsync(cancel);
-   		transaction = await connection.BeginTransactionAsync(cancel);
+   	public async Task Open(
+   		OpenSessionOptions options,
+   		CancellationToken cancellationToken = default
+   	) {
+   		await connection.OpenAsync(cancellationToken);
+   		transaction = await connection.BeginTransactionAsync(cancellationToken);
    	}
 
-   	public async Task Commit(CancellationToken cancel = default) {
-   		await transaction!.CommitAsync(cancel);
+   	public async Task Commit(CancellationToken cancellationToken = default) {
+   		await transaction!.CommitAsync(cancellationToken);
    		await connection.CloseAsync();
    	}
 
-   	public Task Send(object message, SendOptions options, CancellationToken cancel = default)
-   		=> bus.Send(message, options, cancel);
+   	public Task Send(
+   		object message,
+   		SendOptions sendOptions,
+   		CancellationToken cancellationToken = default
+   	)
+   		=> bus.Send(message, sendOptions, cancellationToken);
 
-   	public Task Publish(object message, PublishOptions options, CancellationToken cancel = default)
-   		=> bus.Publish(message, options, cancel);
+   	public Task Publish(
+   		object message,
+   		PublishOptions publishOptions,
+   		CancellationToken cancellationToken = default
+   	)
+   		=> bus.Publish(message, publishOptions, cancellationToken);
 
    	public void Dispose() => connection.Dispose();
 
    	public ValueTask DisposeAsync() => connection.DisposeAsync();
 
    	// We don't use the rest of these.
-   	public Task Send<T>(Action<T> build, SendOptions options, CancellationToken cancel = default)
+   	public Task Send<T>(
+   		Action<T> messageConstructor,
+   		SendOptions sendOptions,
+   		CancellationToken cancellationToken = default
+   	)
    		=> throw new NotSupportedException();
 
-   	public Task Publish<T>(Action<T> build, PublishOptions options, CancellationToken cancel)
+   	public Task Publish<T>(
+   		Action<T> messageConstructor,
+   		PublishOptions publishOptions,
+   		CancellationToken cancellationToken = default
+   	)
    		=> throw new NotSupportedException();
 
    	public void OnSaveChanges(Func<ISqlStorageSession, CancellationToken, Task> callback)

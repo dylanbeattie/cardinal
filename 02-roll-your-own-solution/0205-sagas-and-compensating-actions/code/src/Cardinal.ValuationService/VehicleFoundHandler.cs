@@ -12,19 +12,19 @@ public class VehicleFoundHandler(
 ) : IMessageHandler<VehicleFound> {
 	private record ValuationReply(int EstimatedValue);
 
-	public async Task HandleAsync(VehicleFound vehicle, CancellationToken stopping) {
+	public async Task HandleAsync(VehicleFound message, CancellationToken cancel) {
 		int value;
 		try {
 			value = await retry.RunAsync(
-				$"value {vehicle.Registration}",
-				cancel => ActuallyGetValueAsync(vehicle, cancel),
-				stopping
+				$"value {message.Registration}",
+				token => ActuallyGetValueAsync(message, token),
+				cancel
 			);
-		} catch (Exception) when (!stopping.IsCancellationRequested) {
-			await bus.PublishAsync(new VehicleValuationFailed(vehicle.QuoteRequestId), stopping);
+		} catch (Exception) when (!cancel.IsCancellationRequested) {
+			await bus.PublishAsync(new VehicleValuationFailed(message.QuoteRequestId), cancel);
 			return;
 		}
-		await bus.PublishAsync(new VehicleValued(vehicle.QuoteRequestId, value), stopping);
+		await bus.PublishAsync(new VehicleValued(message.QuoteRequestId, value), cancel);
 	}
 
 	private async Task<int> ActuallyGetValueAsync(VehicleFound vehicle, CancellationToken cancel) {

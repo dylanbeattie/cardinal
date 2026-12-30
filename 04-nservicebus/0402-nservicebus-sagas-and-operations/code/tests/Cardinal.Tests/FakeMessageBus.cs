@@ -21,12 +21,20 @@ internal sealed class FakeMessageBus : IMessageSession {
 		foreach (var reply in context.RepliedMessages) Keep(reply.Message);
 	}
 
-	public Task Send(object message, SendOptions options, CancellationToken cancel = default) {
-		Keep(message, options);
+	public Task Send(
+		object message,
+		SendOptions sendOptions,
+		CancellationToken cancellationToken = default
+	) {
+		Keep(message, sendOptions);
 		return Task.CompletedTask;
 	}
 
-	public Task Publish(object message, PublishOptions options, CancellationToken cancel = default) {
+	public Task Publish(
+		object message,
+		PublishOptions publishOptions,
+		CancellationToken cancellationToken = default
+	) {
 		Keep(message);
 		return Task.CompletedTask;
 	}
@@ -37,15 +45,31 @@ internal sealed class FakeMessageBus : IMessageSession {
 	}
 
 	// We don't use the rest of these.
-	public Task Send<T>(Action<T> build, SendOptions options, CancellationToken cancel = default)
+	public Task Send<T>(
+		Action<T> messageConstructor,
+		SendOptions sendOptions,
+		CancellationToken cancellationToken = default
+	)
 		=> throw new NotSupportedException();
 
-	public Task Publish<T>(Action<T> build, PublishOptions options, CancellationToken cancel)
+	public Task Publish<T>(
+		Action<T> messageConstructor,
+		PublishOptions publishOptions,
+		CancellationToken cancellationToken = default
+	)
 		=> throw new NotSupportedException();
 
-	public Task Subscribe(Type type, SubscribeOptions options, CancellationToken cancel = default)
+	public Task Subscribe(
+		Type eventType,
+		SubscribeOptions subscribeOptions,
+		CancellationToken cancellationToken = default
+	)
 		=> throw new NotSupportedException();
 
-	public Task Unsubscribe(Type type, UnsubscribeOptions options, CancellationToken cancel = default)
+	public Task Unsubscribe(
+		Type eventType,
+		UnsubscribeOptions unsubscribeOptions,
+		CancellationToken cancellationToken = default
+	)
 		=> throw new NotSupportedException();
 }

@@ -8,21 +8,21 @@ public class PolicyPaidForHandler(
 	IMessageBus bus,
 	Retry retry
 ) : IMessageHandler<PolicyPaidFor> {
-	public async Task HandleAsync(PolicyPaidFor policy, CancellationToken stopping) {
+	public async Task HandleAsync(PolicyPaidFor message, CancellationToken cancel) {
 		// Every insurer's service hears about every policy. This one might not be ours.
-		if (policy.Insurer != insurer.Name) return;
+		if (message.Insurer != insurer.Name) return;
 
 		string policyNumber;
 		try {
 			policyNumber = await retry.RunAsync(
-				$"activate {insurer.Name} quote {policy.QuoteReference}",
-				cancel => insurer.ActivateAsync(policy, cancel),
-				stopping
+				$"activate {insurer.Name} quote {message.QuoteReference}",
+				token => insurer.ActivateAsync(message, token),
+				cancel
 			);
-		} catch (Exception) when (!stopping.IsCancellationRequested) {
-			await bus.PublishAsync(new PolicyActivationFailed(policy.PurchaseId), stopping);
+		} catch (Exception) when (!cancel.IsCancellationRequested) {
+			await bus.PublishAsync(new PolicyActivationFailed(message.PurchaseId), cancel);
 			return;
 		}
-		await bus.PublishAsync(new PolicyActivated(policy.PurchaseId, policyNumber), stopping);
+		await bus.PublishAsync(new PolicyActivated(message.PurchaseId, policyNumber), cancel);
 	}
 }

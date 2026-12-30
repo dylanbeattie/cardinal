@@ -108,7 +108,7 @@ In the web app, that's too late. The customer's request puts the message in the 
 
 ### Receiving
 
-{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="1, 48-50, 62-72, 74, 83-84, 91-92, 103-109" exclude_lines="107" mark_lines="1, 49, 64, 68-72, 84, 92, 104-106, 108" %}
+{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="1, 48-51, 63-73, 75, 84-85, 92-93, 104-110" exclude_lines="108" mark_lines="1, 49-50, 65, 69-73, 85, 93, 105-107, 109" %}
 
 `ReceiveAsync` needs the name of the queue, so we pass it in. While `activity` is the current one, everything that the handler does belongs to it: calls to other services, log messages, and any messages that it sends. The handlers don't have to do anything, and we haven't changed any of them.
 
@@ -172,7 +172,7 @@ The extra values, such as `queue` and `error_type`, are [**tags**](https://learn
 
 The consumer has the rest:
 
-{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="13-19, 50-60, 73-79, 104-109" exclude_lines="76" mark_lines="17, 52-56, 59-60, 73, 79, 107" %}
+{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="13-19, 51-61, 74-80, 105-110" exclude_lines="77" mark_lines="17, 53-57, 60-61, 74, 80, 108" %}
 
 `ExecuteAsync` used to wait for ever. Now it has something to do every five seconds: ask RabbitMQ how long the queue is. `started` goes just after the span that we added in the last step.
 
@@ -232,7 +232,7 @@ logger.LogInformation("Received {Message}", message);
 
 `QuoteRequested` has the driver's name and date of birth in it. `SendEmail` has the whole email. When that went to a console on our own computer, it didn't matter much. We're about to send our logs to a place where a lot of people can search them, and they might be there for years.
 
-{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="75-77" mark_lines="76" %}
+{% example code/src/Cardinal.Plumbing/MessageConsumer.cs lines="76-78" mark_lines="77" %}
 
 The log line doesn't need to say which message it was any more. It has a trace ID.
 

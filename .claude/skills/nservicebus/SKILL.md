@@ -103,9 +103,9 @@ using Cardinal.Messages;
 namespace Cardinal.PaymentGateway;
 
 public class RefundPaymentHandler(PaymentClient payments) : IHandleMessages<RefundPayment> {
-	public async Task Handle(RefundPayment command, IMessageHandlerContext context) {
-		await payments.RefundAsync(command.SessionId, context.CancellationToken);
-		await context.Publish(new PaymentRefunded(command.PurchaseId));
+	public async Task Handle(RefundPayment message, IMessageHandlerContext context) {
+		await payments.RefundAsync(message.SessionId, context.CancellationToken);
+		await context.Publish(new PaymentRefunded(message.PurchaseId));
 	}
 }
 ```
