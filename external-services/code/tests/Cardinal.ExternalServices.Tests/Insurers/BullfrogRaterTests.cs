@@ -1,4 +1,4 @@
-using Cardinal.Insurers.Bullfrog;
+using Cardinal.Simulators.Bullfrog;
 
 namespace Cardinal.ExternalServices.Tests.Insurers;
 

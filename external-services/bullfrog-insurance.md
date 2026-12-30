@@ -9,7 +9,7 @@ nav_order: 5
 A simulated motor insurer: XML, a bearer token, and quotes that take a few seconds to work out, so a client sends
 a request, then polls until the quote is ready.
 
-The code is in `code/src/Cardinal.Insurers.Bullfrog`, and runs at `http://localhost:5239`. Its home page (`/`) is
+The code is in `code/src/Cardinal.Simulators.Bullfrog`, and runs at `http://localhost:5239`. Its home page (`/`) is
 the integration guide: requesting a quote, polling for the reply and binding a policy.
 
 | | |

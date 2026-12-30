@@ -1,9 +1,9 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Cardinal.FailureSimulator/Cardinal.FailureSimulator.csproj" />
-    <Project Path="src/Cardinal.Insurers.Aardvark/Cardinal.Insurers.Aardvark.csproj" />
-    <Project Path="src/Cardinal.Insurers.Bullfrog/Cardinal.Insurers.Bullfrog.csproj" />
-    <Project Path="src/Cardinal.Insurers.Capybara/Cardinal.Insurers.Capybara.csproj" />
+    <Project Path="src/Cardinal.Simulators.Aardvark/Cardinal.Simulators.Aardvark.csproj" />
+    <Project Path="src/Cardinal.Simulators.Bullfrog/Cardinal.Simulators.Bullfrog.csproj" />
+    <Project Path="src/Cardinal.Simulators.Capybara/Cardinal.Simulators.Capybara.csproj" />
     <Project Path="src/Cardinal.PaymentService/Cardinal.PaymentService.csproj" />
     <Project Path="src/Cardinal.TrafficSimulator/Cardinal.TrafficSimulator.csproj" />
     <Project Path="src/Cardinal.VehicleInformationService/Cardinal.VehicleInformationService.csproj" />

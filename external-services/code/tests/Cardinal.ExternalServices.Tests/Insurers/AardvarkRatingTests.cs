@@ -1,4 +1,4 @@
-using Cardinal.Insurers.Aardvark;
+using Cardinal.Simulators.Aardvark;
 
 namespace Cardinal.ExternalServices.Tests.Insurers;
 

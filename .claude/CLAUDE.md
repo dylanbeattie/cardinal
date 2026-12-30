@@ -152,7 +152,7 @@ Because each episode has a full copy of the code:
 Cardinal talks to simulated external services: vehicle information, vehicle valuation, three underwriters and a
 payment provider (see `OVERVIEW.md`). Each one lives **once**, in `external-services/`: a page
 (`<service-name>.md`: what it does, its API, its failure modes), and a project in
-`external-services/code/src/Cardinal.<Name>/` (insurers are `Cardinal.Insurers.<Name>`). They share one solution,
+`external-services/code/src/Cardinal.<Name>/` (insurers are `Cardinal.Simulators.<Name>`). They share one solution,
 `Cardinal.ExternalServices.slnx`, and one test project, `tests/Cardinal.ExternalServices.Tests`.
 
 - Services are shared by every episode and are never copied into an episode's `code/`. A change to a service

@@ -8,7 +8,7 @@ nav_order: 4
 
 A simulated motor insurer: JSON, HTTP Basic authentication, and a quote in the response to the request.
 
-The code is in `code/src/Cardinal.Insurers.Aardvark`, and runs at `http://localhost:5238`. Its home page (`/`) is
+The code is in `code/src/Cardinal.Simulators.Aardvark`, and runs at `http://localhost:5238`. Its home page (`/`) is
 the integration guide: requesting a quote, reading the reply and activating a policy.
 
 | | |

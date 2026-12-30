@@ -1,5 +1,5 @@
 # One Dockerfile for every external service. Build one with:
-#   docker build --build-arg PROJECT=Cardinal.Insurers.Aardvark -t cardinal-aardvark .
+#   docker build --build-arg PROJECT=Cardinal.Simulators.Aardvark -t cardinal-aardvark .
 # or build them all with compose.yaml.
 #
 # Each service is compiled with Native AOT to a single native executable, then copied onto the

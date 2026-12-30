@@ -8,7 +8,7 @@ nav_order: 6
 
 A simulated motor insurer: OAuth 2 client credentials, then snake_case JSON in a `{ "data", "errors" }` envelope.
 
-The code is in `code/src/Cardinal.Insurers.Capybara`, and runs at `http://localhost:5240`. Its home page (`/`) is
+The code is in `code/src/Cardinal.Simulators.Capybara`, and runs at `http://localhost:5240`. Its home page (`/`) is
 the integration guide: getting a token, requesting a quotation and creating a policy.
 
 | | |

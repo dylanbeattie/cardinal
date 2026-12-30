@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Xml.Linq;
-using Cardinal.Insurers.Bullfrog;
+using Cardinal.Simulators.Bullfrog;
 using static Cardinal.ExternalServices.Tests.HttpExtensions;
 
 namespace Cardinal.ExternalServices.Tests.Insurers;

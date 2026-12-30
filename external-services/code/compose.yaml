@@ -24,19 +24,19 @@ services:
   aardvark:
     <<: *service
     image: cardinal-aardvark
-    build: { <<: *build, args: { PROJECT: Cardinal.Insurers.Aardvark } }
+    build: { <<: *build, args: { PROJECT: Cardinal.Simulators.Aardvark } }
     ports: ["5238:8080"]
 
   bullfrog:
     <<: *service
     image: cardinal-bullfrog
-    build: { <<: *build, args: { PROJECT: Cardinal.Insurers.Bullfrog } }
+    build: { <<: *build, args: { PROJECT: Cardinal.Simulators.Bullfrog } }
     ports: ["5239:8080"]
 
   capybara:
     <<: *service
     image: cardinal-capybara
-    build: { <<: *build, args: { PROJECT: Cardinal.Insurers.Capybara } }
+    build: { <<: *build, args: { PROJECT: Cardinal.Simulators.Capybara } }
     ports: ["5240:8080"]
 
   payments:

@@ -21,9 +21,9 @@ Cardinal depends on several external services. We don't control real versions of
 |---|---|---|
 | Vehicle Information | `Cardinal.VehicleInformationService` | `http://localhost:5236` |
 | Vehicle Valuation | `Cardinal.VehicleValuationService` | `http://localhost:5237` |
-| Aardvark Insurance | `Cardinal.Insurers.Aardvark` | `http://localhost:5238` |
-| Bullfrog Insurance | `Cardinal.Insurers.Bullfrog` | `http://localhost:5239` |
-| Capybara Insurance | `Cardinal.Insurers.Capybara` | `http://localhost:5240` |
+| Aardvark Insurance | `Cardinal.Simulators.Aardvark` | `http://localhost:5238` |
+| Bullfrog Insurance | `Cardinal.Simulators.Bullfrog` | `http://localhost:5239` |
+| Capybara Insurance | `Cardinal.Simulators.Capybara` | `http://localhost:5240` |
 | Payments | `Cardinal.PaymentService` | `http://localhost:5241` |
 
 Each service's home page documents its API, and has a failure dashboard at `/failures`. The three insurers
@@ -47,7 +47,7 @@ services, so it has no failure dashboard.
 To build one image on its own, pass the project's name to the one `Dockerfile`:
 
 ```powershell
-docker build --build-arg PROJECT=Cardinal.Insurers.Aardvark -t cardinal-aardvark .
+docker build --build-arg PROJECT=Cardinal.Simulators.Aardvark -t cardinal-aardvark .
 ```
 
 Each image holds one native executable, compiled ahead of time with Native AOT, on Microsoft's chiseled

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
-using Cardinal.Insurers.Capybara;
+using Cardinal.Simulators.Capybara;
 using static Cardinal.ExternalServices.Tests.HttpExtensions;
 
 namespace Cardinal.ExternalServices.Tests.Insurers;

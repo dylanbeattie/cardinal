@@ -1,5 +1,5 @@
 using System.Net;
-using Cardinal.Insurers.Aardvark;
+using Cardinal.Simulators.Aardvark;
 using static Cardinal.ExternalServices.Tests.HttpExtensions;
 
 namespace Cardinal.ExternalServices.Tests.Insurers;

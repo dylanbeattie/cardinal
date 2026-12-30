@@ -98,7 +98,7 @@ Course materials will be presented as a web-based handbook using Jekyll, with th
   - vehicle-information-service.md, <service-name>.md (one page per external service)
   - code/
     - Cardinal.ExternalServices.slnx
-    - src/Cardinal.FailureSimulator/, src/Cardinal.VehicleInformationService/, src/Cardinal.Insurers.Aardvark/ ...
+    - src/Cardinal.FailureSimulator/, src/Cardinal.VehicleInformationService/, src/Cardinal.Simulators.Aardvark/ ...
     - tests/Cardinal.ExternalServices.Tests/ (one test project for everything)
 ```
 

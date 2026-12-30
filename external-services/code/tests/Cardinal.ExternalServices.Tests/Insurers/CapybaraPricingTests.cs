@@ -1,4 +1,4 @@
-using Cardinal.Insurers.Capybara;
+using Cardinal.Simulators.Capybara;
 
 namespace Cardinal.ExternalServices.Tests.Insurers;
 
