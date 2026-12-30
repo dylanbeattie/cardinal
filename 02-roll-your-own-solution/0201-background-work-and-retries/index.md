@@ -252,7 +252,7 @@ Set the delay to 8000 milliseconds again, and look up a car. This time we find i
 
 ```
 Attempt 1 of 3 to look up AB12CDE failed:
-  The request was canceled due to the configured HttpClient.Timeout of 5 seconds elapsing.
+  The request was canceled due to the configured HttpClient.Timeout of 10 seconds elapsing.
 ```
 
 {: .talk }

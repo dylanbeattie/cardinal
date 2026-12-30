@@ -55,7 +55,7 @@ public class HomeController(
 	/// <summary>Returns null if the service says the registration number isn't valid.</summary>
 	private VehicleReply? GetVehicle(string registration) {
 		using var client = http.CreateClient();
-		client.Timeout = TimeSpan.FromSeconds(5);
+		client.Timeout = TimeSpan.FromSeconds(10);
 		var url = $"{settings.Url}"
 			+ $"/v1/trade/vehicles/registration/{Uri.EscapeDataString(registration)}";
 		using var response = client.Send(new HttpRequestMessage(HttpMethod.Get, url));

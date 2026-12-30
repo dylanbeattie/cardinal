@@ -78,7 +78,7 @@ And there he is. "Sorry, something went wrong." Let's have a look at the error d
 
 [VISUAL: error details open, zoomed in on the exception message]
 
-`The request was cancelled due to the configured HttpClient.Timeout of five seconds elapsing.`
+`The request was cancelled due to the configured HttpClient.Timeout of 10 seconds elapsing.`
 
  So that one's us. We decided that five seconds is as long as we're prepared to wait, and when it wasn't back in five seconds, we gave up.
 

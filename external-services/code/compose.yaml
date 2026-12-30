@@ -1,3 +1,5 @@
+name: cardinal-external-services
+
 # Every external service, on the same ports as `dotnet run`, so episodes' code works unchanged.
 # Also runs Mailpit, which catches the emails Cardinal sends.
 #   docker compose up --build
