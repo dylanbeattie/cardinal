@@ -184,7 +184,7 @@ The saga's data belongs to the saga. NServiceBus stores it [as JSON, in a table 
 
 So we'll keep our `Purchases` table, but it has a different job. It isn't how we decide what happens next. It's only what we show:
 
-{% example code/src/Cardinal.WebApp/Purchases/UpdatePurchaseHandler.cs lines="9-37" %}
+{% example code/src/Cardinal.WebApp/Purchases/UpdatePurchaseHandler.cs lines="9-39" %}
 
 The methods that write the emails have moved here from the old saga.
 
@@ -328,8 +328,8 @@ Work out what your own plumbing costs. How many days did it take to write? How m
 | Lines of C# in `src` | 0301 | 0401 | 0402 |
 |---|---|---|---|
 | `Cardinal.Plumbing` | 607 | 172 | 106 |
-| `Cardinal.WebApp` | 1,620 | 1,531 | 1,615 |
-| Everything | 3,216 | 2,643 | 2,643 |
+| `Cardinal.WebApp` | 1,620 | 1,531 | 1,618 |
+| Everything | 3,216 | 2,643 | 2,646 |
 
 We've written about as much code as we've deleted, and the web app got **bigger** again. Splitting each saga into decisions and work means more classes, more messages, and more `using` directives. If all we wanted was less code, we could have stopped after 0401.
 

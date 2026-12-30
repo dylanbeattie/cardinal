@@ -22,12 +22,14 @@ public class UpdatePurchaseHandler(
 		var quote = await db.Quotes
 			.Include(quote => quote.QuoteRequest)
 			.SingleAsync(quote => quote.Id == purchase.QuoteId, cancel);
-		var isNewPayment = purchase.PaymentReference is null && message.PaymentReference is not null;
+		var isNewPayment =
+			purchase.PaymentReference is null && message.PaymentReference is not null;
 		purchase.State = message.State;
 		purchase.PaymentReference = message.PaymentReference;
 		quote.PolicyNumber = message.PolicyNumber;
 		if (purchase.State == PurchaseState.Completed) await SendPolicyAsync(purchase, context);
 		if (purchase.State == PurchaseState.Refunded) await SendApologyAsync(purchase, context);
+
 		await db.SaveChangesAsync(cancel);
 
 		var premium = quote.AnnualPremium!.Value;
@@ -38,7 +40,8 @@ public class UpdatePurchaseHandler(
 
 	private static Task SendPolicyAsync(Purchase purchase, IMessageHandlerContext context)
 		=> SendEmailAsync(purchase, "Your car insurance policy", (body, quote, quoteRequest) => {
-			body.AppendLine($"Your {quoteRequest.Make} {quoteRequest.Model}, {quoteRequest.Registration}"
+			body.AppendLine(
+				$"Your {quoteRequest.Make} {quoteRequest.Model}, {quoteRequest.Registration}"
 				+ $", is insured with {quote.Insurer} from {quoteRequest.StartDate:d MMMM yyyy}.");
 			body.AppendLine();
 			body.AppendLine($"* Policy number: {quote.PolicyNumber}");
