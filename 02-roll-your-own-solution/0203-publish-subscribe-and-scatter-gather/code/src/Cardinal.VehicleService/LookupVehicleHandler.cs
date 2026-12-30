@@ -48,7 +48,7 @@ public class LookupVehicleHandler(
 		await bus.PublishAsync(found, cancel);
 	}
 
-	/// <summary>Returns null if the service says the registration number isn't valid.</summary>
+	/// <summary>Returns null if the service says there's no such registration number.</summary>
 	private async Task<VehicleReply?> ActuallyLookupVehicleAsync(
 		string registration,
 		CancellationToken cancel
@@ -57,7 +57,7 @@ public class LookupVehicleHandler(
 		var url = $"{settings.Url}"
 			+ $"/v1/trade/vehicles/registration/{Uri.EscapeDataString(registration)}";
 		using var response = await client.GetAsync(url, cancel);
-		if (response.StatusCode == HttpStatusCode.BadRequest) return null;
+		if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound) return null;
 		response.EnsureSuccessStatusCode();
 		return await response.Content.ReadFromJsonAsync<VehicleReply>(cancel);
 	}

@@ -22,7 +22,9 @@ app.MapOpenApi();
 app.MapGet("/v1/trade/vehicles/registration/{registration}", (string registration, VehicleGenerator generator, TimeProvider time) => {
 	var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
 	if (!RegistrationNumber.TryParse(registration, today, out var plate, out var problem)) {
-		return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid registration number", detail: problem);
+		return problem.IsValidFormat
+			? Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Vehicle not found", detail: problem.Detail)
+			: Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid registration number", detail: problem.Detail);
 	}
 	return Results.Ok(generator.Generate(plate, today));
 })

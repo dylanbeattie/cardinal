@@ -52,14 +52,14 @@ public class HomeController(
 		));
 	}
 
-	/// <summary>Returns null if the service says the registration number isn't valid.</summary>
+	/// <summary>Returns null if the service says there's no such registration number.</summary>
 	private VehicleReply? GetVehicle(string registration) {
 		using var client = http.CreateClient();
 		client.Timeout = TimeSpan.FromSeconds(10);
 		var url = $"{settings.Url}"
 			+ $"/v1/trade/vehicles/registration/{Uri.EscapeDataString(registration)}";
 		using var response = client.Send(new HttpRequestMessage(HttpMethod.Get, url));
-		if (response.StatusCode == HttpStatusCode.BadRequest) return null;
+		if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound) return null;
 		response.EnsureSuccessStatusCode();
 		return JsonSerializer.Deserialize<VehicleReply>(
 			response.Content.ReadAsStream(),

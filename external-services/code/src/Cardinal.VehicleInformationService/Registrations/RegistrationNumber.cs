@@ -43,37 +43,42 @@ public sealed partial record RegistrationNumber {
 	public override string ToString() => Display;
 
 	/// <summary>
-	/// Parses a registration. Returns false, with a reason, if it isn't a plausible UK registration
-	/// on <paramref name="today"/>.
+	/// Parses a registration. Returns false, with a reason, if it isn't in a UK format, or if it is but
+	/// had never been issued by <paramref name="today"/>.
 	/// </summary>
-	public static bool TryParse(string? input, DateOnly today, [NotNullWhen(true)] out RegistrationNumber? registration, [NotNullWhen(false)] out string? problem) {
+	public static bool TryParse(string? input, DateOnly today, [NotNullWhen(true)] out RegistrationNumber? registration, [NotNullWhen(false)] out RegistrationProblem? problem) {
 		registration = null;
 		var value = (input ?? "").Replace(" ", "").ToUpperInvariant();
-		problem = value switch {
+		problem = null;
+		var invalid = value switch {
 			"" => "A registration number is required.",
 			{ Length: > 7 } => "A UK registration number has at most seven letters and digits.",
 			_ when !LettersAndDigits().IsMatch(value) => "A UK registration number has only letters and digits.",
 			_ => null
 		};
-		if (problem is not null) return false;
+		if (invalid is not null) {
+			problem = new(false, invalid);
+			return false;
+		}
 
 		foreach (var parse in parsers) {
 			registration = parse(value, today, out var reason);
 			if (registration is not null) return true;
-			problem ??= reason;
+			if (reason is not null) problem ??= new(true, reason);
 		}
-		problem ??= $"'{value}' isn't in any UK registration number format.";
+		problem ??= new(false, $"'{value}' isn't in any UK registration number format.");
 		return false;
 	}
 
+	// Returns null with no problem if the value isn't in this format, or with one if it is, but was never issued.
 	private delegate RegistrationNumber? Parser(string value, DateOnly today, out string? problem);
 
 	// The formats can't be confused with each other, so the order only decides which problem we
 	// report when a plate is nearly, but not quite, in more than one format.
 	private static readonly Parser[] parsers = [ParseCurrent, ParsePrefix, ParseSuffix, ParseDateless];
 
-	// AB12 CDE. The first letter is the region and can't be I, Q or Z; neither letter of the memory tag
-	// can be I or Q, and nor can the three random letters. The age identifier is the year for plates
+	// AB12 CDE. The first two letters are the area: no area starts with I, J, Q, T, U or Z, or has I, Q
+	// or Z second. The three random letters can't be I or Q. The age identifier is the year for plates
 	// issued from March (02 = March 2002) and the year plus 50 for plates issued from September
 	// (51 = September 2001). 01 and 50 were never issued.
 	private static RegistrationNumber? ParseCurrent(string value, DateOnly today, out string? problem) {
@@ -81,6 +86,11 @@ public sealed partial record RegistrationNumber {
 		var match = CurrentFormat().Match(value);
 		if (!match.Success) return null;
 
+		var area = match.Groups["area"].Value;
+		if (!AreaCode().IsMatch(area)) {
+			problem = $"There's no area with the code {area}.";
+			return null;
+		}
 		var age = Int32.Parse(match.Groups["age"].Value);
 		if (age is 0 or 1 or 50) {
 			problem = $"The age identifier {age:00} was never issued.";
@@ -156,8 +166,11 @@ public sealed partial record RegistrationNumber {
 	[GeneratedRegex("^[A-Z0-9]+$")]
 	private static partial Regex LettersAndDigits();
 
-	[GeneratedRegex("^[A-HJ-PR-Y][A-HJ-PR-Z](?<age>[0-9]{2})[A-HJ-PR-Z]{3}$")]
+	[GeneratedRegex("^(?<area>[A-Z]{2})(?<age>[0-9]{2})[A-HJ-PR-Z]{3}$")]
 	private static partial Regex CurrentFormat();
+
+	[GeneratedRegex("^[A-HK-PRSV-Y][A-HJ-PR-Y]$")]
+	private static partial Regex AreaCode();
 
 	[GeneratedRegex("^(?<year>[A-Z])[1-9][0-9]{0,2}[A-HJ-PR-Z]{3}$")]
 	private static partial Regex PrefixFormat();

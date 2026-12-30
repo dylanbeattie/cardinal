@@ -41,9 +41,11 @@ public sealed class LookupVehicleHandlerTests()
 		await Should.ThrowAsync<JsonException>(Lookup);
 	}
 
-	[Fact]
-	public async Task A_registration_that_isnt_valid_is_an_answer_and_not_a_failure() {
-		External.Get(FakeExternalServices.VEHICLE, "", HttpStatusCode.BadRequest);
+	[Theory]
+	[InlineData(HttpStatusCode.BadRequest)]
+	[InlineData(HttpStatusCode.NotFound)]
+	public async Task A_registration_that_isnt_valid_is_an_answer_and_not_a_failure(HttpStatusCode answer) {
+		External.Get(FakeExternalServices.VEHICLE, "", answer);
 
 		(await Lookup()).ShouldBe(new VehicleNotRecognised(command.QuoteRequestId));
 

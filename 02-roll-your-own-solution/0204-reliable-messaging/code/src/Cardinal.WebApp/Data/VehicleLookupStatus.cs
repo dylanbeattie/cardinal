@@ -10,7 +10,7 @@ public enum VehicleLookupStatus {
 	/// </summary>
 	Found,
 
-	/// <summary>The service says this isn't a valid registration number.</summary>
+	/// <summary>The service says there's no such registration number.</summary>
 	InvalidRegistration,
 
 	/// <summary>We tried several times, and never got an answer.</summary>

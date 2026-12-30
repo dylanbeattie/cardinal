@@ -340,7 +340,7 @@ Background work is harder to test, because the test can't tell when it's finishe
 
 The retry tests count how many requests the service received:
 
-{% example code/tests/Cardinal.WebApp.Tests/Background/VehicleLookupWorkerTests.cs lines="58-96" %}
+{% example code/tests/Cardinal.WebApp.Tests/Background/VehicleLookupWorkerTests.cs lines="58-98" %}
 
 A test that waited five seconds for every timeout would soon get tedious, so `CardinalApp` changes the settings: the first timeout is one second, and there's almost no wait between attempts. That's another good reason to keep those numbers out of the code.
 

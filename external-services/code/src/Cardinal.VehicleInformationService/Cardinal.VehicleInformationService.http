@@ -11,3 +11,7 @@ X-Simulate-Failure: rate-limited
 ###
 
 GET {{HostAddress}}/v1/trade/vehicles/registration/NOT-A-PLATE
+
+###
+
+GET {{HostAddress}}/v1/trade/vehicles/registration/AB49CDE

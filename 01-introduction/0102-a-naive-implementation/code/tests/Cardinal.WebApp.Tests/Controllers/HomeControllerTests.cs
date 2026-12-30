@@ -71,12 +71,14 @@ public sealed class HomeControllerTests : IDisposable {
 		app.Query(db => db.QuoteRequests.Single()).FuelType.ShouldBe(ours);
 	}
 
-	[Fact]
-	public void A_registration_the_service_rejects_goes_back_to_the_form() {
+	[Theory]
+	[InlineData(HttpStatusCode.BadRequest)]
+	[InlineData(HttpStatusCode.NotFound)]
+	public void A_registration_the_service_rejects_goes_back_to_the_form(HttpStatusCode answer) {
 		app.External.Get(
 			FakeExternalServices.VEHICLE,
 			"""{ "title": "Invalid registration number" }""",
-			HttpStatusCode.BadRequest
+			answer
 		);
 		var controller = app.CreateController<HomeController>();
 

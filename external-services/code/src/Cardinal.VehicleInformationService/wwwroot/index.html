@@ -92,12 +92,18 @@
 	<tr>
 		<td>
 			<code>200 OK</code>
-		</td><td>The registration is in a real UK format. A vehicle is always returned: there is no "not found".</td>
+		</td><td>The registration is in a real UK format, and could have been issued by now.</td>
 	</tr>
 	<tr>
 		<td>
 			<code>400 Bad Request</code>
-		</td><td>It isn't, or the plate won't be issued until a later date. The problem details body says why.</td>
+		</td><td>The registration isn't in any UK format. The problem details body says why.</td>
+	</tr>
+	<tr>
+		<td>
+			<code>404 Not Found</code>
+		</td><td>It's in a real format, but no vehicle can have it: its date is in the future, or was never used, or
+			there's no such area. The problem details body says why.</td>
 	</tr>
 	<tr>
 		<td>Anything else</td><td>A simulated failure: see below.</td>
@@ -137,6 +143,16 @@
 		<td>
 			<a href="/v1/trade/vehicles/registration/NOT-A-PLATE">NOT-A-PLATE</a>
 		</td><td>Invalid: <code>400 Bad Request</code></td>
+	</tr>
+	<tr>
+		<td>
+			<a href="/v1/trade/vehicles/registration/AB49CDE">AB49CDE</a>
+		</td><td>Not issued until March 2049: <code>404 Not Found</code></td>
+	</tr>
+	<tr>
+		<td>
+			<a href="/v1/trade/vehicles/registration/TB12CDE">TB12CDE</a>
+		</td><td>No area starts with T: <code>404 Not Found</code></td>
 	</tr>
 </table>
 

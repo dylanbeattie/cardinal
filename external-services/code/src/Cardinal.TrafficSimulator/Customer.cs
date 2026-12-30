@@ -8,6 +8,9 @@ public class Customer {
 	// The letters that can be anywhere in a current registration number.
 	private const string LETTERS = "ABCDEFGHJKLMNOPRSTUVWXY";
 
+	// The letters that an area code can start with.
+	private const string AREAS = "ABCDEFGHKLMNOPRSVWXY";
+
 	private static readonly string[] firstNames = [
 		"Alex", "Bola", "Charlie", "Devi", "Elena", "Finn", "Grace", "Hassan", "Isla", "Jo"
 	];
@@ -67,9 +70,9 @@ public class Customer {
 	}
 
 	private static string MakeRegistration(Random random) {
-		var region = random.GetString(LETTERS, 2);
+		var area = random.GetString(AREAS, 1) + random.GetString(LETTERS, 1);
 		// 60 means September 2010, and 74 means September 2024.
 		var age = random.Next(60, 75);
-		return $"{region}{age}{random.GetString(LETTERS, 3)}";
+		return $"{area}{age}{random.GetString(LETTERS, 3)}";
 	}
 }

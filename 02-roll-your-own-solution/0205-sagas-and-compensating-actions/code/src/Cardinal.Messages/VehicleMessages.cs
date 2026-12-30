@@ -15,7 +15,7 @@ public record VehicleFound(
 	int? EngineSizeInCc
 ) : IEvent;
 
-/// <summary>The Vehicle Information Service says this isn't a valid registration number.</summary>
+/// <summary>The Vehicle Information Service says there's no such registration number.</summary>
 public record VehicleNotRecognised(Guid QuoteRequestId) : IEvent;
 
 /// <summary>We tried several times, and never got an answer.</summary>

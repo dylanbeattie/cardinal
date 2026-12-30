@@ -15,7 +15,7 @@ public class CustomerTests {
 		for (var i = 0; i < 1000; i++) {
 			var registration = new Customer(random).Registration;
 			RegistrationNumber.TryParse(registration, ServiceHost.Today, out _, out var problem)
-				.ShouldBeTrue(problem);
+				.ShouldBeTrue(problem?.Detail);
 		}
 	}
 

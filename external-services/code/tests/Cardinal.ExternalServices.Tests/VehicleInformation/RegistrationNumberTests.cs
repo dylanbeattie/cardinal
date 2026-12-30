@@ -6,11 +6,11 @@ public class RegistrationNumberTests {
 	private static readonly DateOnly today = new(2026, 12, 15);
 
 	private static RegistrationNumber ParseRegistration(string input) {
-		RegistrationNumber.TryParse(input, today, out var registration, out var problem).ShouldBeTrue(problem);
+		RegistrationNumber.TryParse(input, today, out var registration, out var problem).ShouldBeTrue(problem?.Detail);
 		return registration;
 	}
 
-	private static string Problem(string input) {
+	private static RegistrationProblem Problem(string input) {
 		RegistrationNumber.TryParse(input, today, out _, out var problem).ShouldBeFalse();
 		return problem;
 	}
@@ -66,6 +66,17 @@ public class RegistrationNumberTests {
 	[InlineData("   ", "required")]
 	[InlineData("AB12CDEF", "at most seven")]
 	[InlineData("AB1-CDE", "only letters and digits")]
+	[InlineData("ABCD", "isn't in any UK registration number format")]
+	[InlineData("12345", "isn't in any UK registration number format")]
+	[InlineData("AB12CDI", "isn't in any UK registration number format")] // I is never a random letter
+	[InlineData("AB12QDE", "isn't in any UK registration number format")] // and nor is Q
+	public void Plates_in_no_uk_format_are_invalid(string input, string reason) {
+		var problem = Problem(input);
+		problem.IsValidFormat.ShouldBeFalse();
+		problem.Detail.ShouldContain(reason);
+	}
+
+	[Theory]
 	[InlineData("AB27CDE", "won't be issued until March 2027")]
 	[InlineData("AB77CDE", "won't be issued until September 2027")]
 	[InlineData("AB01CDE", "never issued")]
@@ -74,20 +85,18 @@ public class RegistrationNumberTests {
 	[InlineData("I123ABC", "I was never a year letter")]
 	[InlineData("ABC123I", "I was never a year letter")]
 	[InlineData("ABC123Z", "Z was never a year letter")]
-	[InlineData("ABCD", "isn't in any UK registration number format")]
-	[InlineData("12345", "isn't in any UK registration number format")]
-	public void Implausible_plates_are_rejected_with_a_reason(string input, string reason) {
-		Problem(input).ShouldContain(reason);
-	}
-
-	[Theory]
-	[InlineData("IB12CDE")] // I isn't a region letter
-	[InlineData("QB12CDE")]
-	[InlineData("ZB12CDE")]
-	[InlineData("AI12CDE")] // nor in the memory tag
-	[InlineData("AB12CDI")] // nor in the random letters
-	[InlineData("AB12QDE")]
-	public void Letters_that_are_never_issued_are_rejected(string input) {
-		RegistrationNumber.TryParse(input, today, out _, out _).ShouldBeFalse();
+	[InlineData("IB12CDE", "no area with the code IB")]
+	[InlineData("JB12CDE", "no area with the code JB")]
+	[InlineData("QB12CDE", "no area with the code QB")]
+	[InlineData("TB12CDE", "no area with the code TB")]
+	[InlineData("UB12CDE", "no area with the code UB")]
+	[InlineData("ZB12CDE", "no area with the code ZB")]
+	[InlineData("AI12CDE", "no area with the code AI")]
+	[InlineData("AQ12CDE", "no area with the code AQ")]
+	[InlineData("AZ12CDE", "no area with the code AZ")]
+	public void Plates_that_were_never_issued_have_a_valid_format(string input, string reason) {
+		var problem = Problem(input);
+		problem.IsValidFormat.ShouldBeTrue();
+		problem.Detail.ShouldContain(reason);
 	}
 }

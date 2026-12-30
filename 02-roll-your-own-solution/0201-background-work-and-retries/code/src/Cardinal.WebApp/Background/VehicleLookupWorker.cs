@@ -83,7 +83,7 @@ public class VehicleLookupWorker(
 		var url = $"{settings.Url}"
 			+ $"/v1/trade/vehicles/registration/{Uri.EscapeDataString(registration)}";
 		using var response = await client.GetAsync(url, stoppingToken);
-		if (response.StatusCode == HttpStatusCode.BadRequest)
+		if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound)
 			return (VehicleLookupStatus.InvalidRegistration, null);
 		response.EnsureSuccessStatusCode();
 		var reply = await response.Content.ReadFromJsonAsync<VehicleReply>(stoppingToken);

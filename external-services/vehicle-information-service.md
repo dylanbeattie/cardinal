@@ -23,7 +23,9 @@ for it. The same registration always gives the same vehicle, on every machine, e
 
 - The registration is normalised first: spaces removed and letters upper case, so `ab12 cde` is `AB12CDE`.
 - A registration that isn't in any UK format gets a `400 Bad Request` with problem details saying why.
-- A plate in a real format is never "not found". It's plausible, not verified.
+- A registration in a real format that no vehicle can have gets a `404 Not Found`, also with a reason. Its date is in
+  the future, or was never used, or its first two letters aren't a real area code.
+- Any other plate gets a vehicle. It's plausible, not verified.
 
 The registration is validated against these formats:
 
@@ -34,7 +36,9 @@ The registration is validated against these formats:
 | Suffix   | `ABC123T` | 1963–1983 | The last letter: `T` is August 1978 to July 1979           |
 | Dateless | `ABC1`    | any       | None, so the year is picked at random                      |
 
-A current-format plate that won't be issued until a later date (such as `AB99CDE`) is rejected.
+In the current format, the first two letters say where the car was registered. No area starts with `I`, `J`, `Q`, `T`,
+`U` or `Z`, or has `I`, `Q` or `Z` second. Real personalised plates can start with `J`, `T` or `U`, but this service
+doesn't know about those.
 
 ## Realistic, Not Real
 
@@ -65,6 +69,8 @@ registration a vehicle, with no personal data to look after, and tests can rely 
 | `M123ABC`    | 1995 Volkswagen Polo, 1043cc petrol, blue      |
 | `ABC123T`    | 1979 Vauxhall Carlton, 1998cc petrol, green    |
 | `NOT-A-PLATE`| `400 Bad Request`                              |
+| `AB49CDE`    | `404 Not Found`: not issued until March 2049   |
+| `TB12CDE`    | `404 Not Found`: no area starts with `T`       |
 
 {: .warning }
 

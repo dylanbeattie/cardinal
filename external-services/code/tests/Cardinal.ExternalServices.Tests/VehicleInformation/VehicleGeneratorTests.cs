@@ -11,7 +11,7 @@ public class VehicleGeneratorTests {
 	private static readonly VehicleGenerator generator = new(weights);
 
 	private static Vehicle Generate(string plate, DateOnly? today = null) {
-		RegistrationNumber.TryParse(plate, today ?? VehicleGeneratorTests.today, out var registration, out var problem).ShouldBeTrue(problem);
+		RegistrationNumber.TryParse(plate, today ?? VehicleGeneratorTests.today, out var registration, out var problem).ShouldBeTrue(problem?.Detail);
 		return generator.Generate(registration, today ?? VehicleGeneratorTests.today);
 	}
 
@@ -95,7 +95,7 @@ public class VehicleGeneratorTests {
 	}
 
 	private static RegistrationNumber Parse(string plate) {
-		RegistrationNumber.TryParse(plate, today, out var registration, out var problem).ShouldBeTrue(problem);
+		RegistrationNumber.TryParse(plate, today, out var registration, out var problem).ShouldBeTrue(problem?.Detail);
 		return registration;
 	}
 

@@ -81,12 +81,14 @@ public sealed class VehicleLookupWorkerTests : IDisposable {
 		app.External.Requests.Count.ShouldBe(3);
 	}
 
-	[Fact]
-	public async Task Does_not_try_again_if_the_registration_isnt_valid() {
+	[Theory]
+	[InlineData(HttpStatusCode.BadRequest)]
+	[InlineData(HttpStatusCode.NotFound)]
+	public async Task Does_not_try_again_if_the_registration_isnt_valid(HttpStatusCode answer) {
 		app.External.Get(
 			FakeExternalServices.VEHICLE,
 			"""{ "title": "Invalid registration number" }""",
-			HttpStatusCode.BadRequest
+			answer
 		);
 
 		var quoteRequest = await app.WaitForVehicle(Lookup("AB12CDE"));
