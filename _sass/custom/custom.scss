@@ -30,6 +30,9 @@ figure.highlight {
 
 figure.example figcaption {
   color: #ccc;
+  code {
+	font-size: 0.8em;
+  }
 }
 
 // Line numbers on {% example %} excerpts. They're drawn from an attribute, so
