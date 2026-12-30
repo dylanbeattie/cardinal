@@ -1,10 +1,12 @@
 using System.Net;
 using System.Text.Json;
 using System.Xml.Linq;
+using Cardinal.Insurers.Aardvark;
+using Cardinal.Insurers.Bullfrog;
+using Cardinal.Insurers.Capybara;
+using Cardinal.Insurers.Common;
 using Cardinal.Messages;
 using Cardinal.Plumbing;
-using Cardinal.QuoteService;
-using Cardinal.QuoteService.Insurers;
 using NServiceBus.Testing;
 
 namespace Cardinal.Tests.Services;
@@ -25,7 +27,7 @@ public sealed class InsurerTests() : ServiceTest(
 
 	[Fact]
 	public async Task Aardvark_gets_litres_pounds_and_basic_authentication() {
-		(await Ask<Aardvark>())
+		(await Ask<AardvarkInsurer>())
 			.ShouldBe(new QuoteReceived(request.RoundId, "Aardvark", "AQ-1", 207.52m, 250));
 
 		var sent = External.RequestTo(FakeExternalServices.AARDVARK_QUOTE);
@@ -40,7 +42,7 @@ public sealed class InsurerTests() : ServiceTest(
 
 	[Fact]
 	public async Task Bullfrog_gets_cc_british_dates_and_a_bearer_token() {
-		(await Ask<Bullfrog>())
+		(await Ask<BullfrogInsurer>())
 			.ShouldBe(new QuoteReceived(request.RoundId, "Bullfrog", "BF1", 161.19m, 300));
 
 		var sent = External.RequestTo(FakeExternalServices.BULLFROG_QUOTE);
@@ -55,7 +57,7 @@ public sealed class InsurerTests() : ServiceTest(
 
 	[Fact]
 	public async Task Capybara_gets_months_pence_and_an_oauth_token() {
-		(await Ask<Capybara>())
+		(await Ask<CapybaraInsurer>())
 			.ShouldBe(new QuoteReceived(request.RoundId, "Capybara", "cq_1", 218.58m, 200));
 
 		External.RequestTo(FakeExternalServices.CAPYBARA_TOKEN).Body
@@ -85,9 +87,9 @@ public sealed class InsurerTests() : ServiceTest(
 		string capybara
 	) {
 		var car = request.Car with { FuelType = fuel, EngineSizeInCc = null };
-		await Ask<Aardvark>(request with { Car = car });
-		await Ask<Bullfrog>(request with { Car = car });
-		await Ask<Capybara>(request with { Car = car });
+		await Ask<AardvarkInsurer>(request with { Car = car });
+		await Ask<BullfrogInsurer>(request with { Car = car });
+		await Ask<CapybaraInsurer>(request with { Car = car });
 
 		var sent = External.RequestTo(FakeExternalServices.AARDVARK_QUOTE).Body;
 		var json = JsonDocument.Parse(sent).RootElement.GetProperty("vehicle");
@@ -114,7 +116,7 @@ public sealed class InsurerTests() : ServiceTest(
 			""",
 			HttpStatusCode.UnprocessableEntity);
 
-		(await Ask<Aardvark>())
+		(await Ask<AardvarkInsurer>())
 			.ShouldBe(new QuoteDeclined(request.RoundId, "Aardvark", "No provisional licences."));
 	}
 
@@ -129,7 +131,8 @@ public sealed class InsurerTests() : ServiceTest(
 			</Response>
 			""");
 
-		(await Ask<Bullfrog>()).ShouldBe(new QuoteDeclined(request.RoundId, "Bullfrog", "Under 21."));
+		(await Ask<BullfrogInsurer>())
+			.ShouldBe(new QuoteDeclined(request.RoundId, "Bullfrog", "Under 21."));
 	}
 
 	[Fact]
@@ -146,7 +149,8 @@ public sealed class InsurerTests() : ServiceTest(
 			""",
 			HttpStatusCode.Created);
 
-		(await Ask<Capybara>()).ShouldBe(new QuoteDeclined(request.RoundId, "Capybara", "Too young."));
+		(await Ask<CapybaraInsurer>())
+			.ShouldBe(new QuoteDeclined(request.RoundId, "Capybara", "Too young."));
 	}
 
 	[Fact]
@@ -161,7 +165,7 @@ public sealed class InsurerTests() : ServiceTest(
 			</Response>
 			""");
 
-		(await Ask<Bullfrog>()).ShouldBeOfType<QuoteReceived>();
+		(await Ask<BullfrogInsurer>()).ShouldBeOfType<QuoteReceived>();
 
 		External.Requests.Count(sent => sent.Url == FakeExternalServices.BULLFROG_POLL).ShouldBe(2);
 	}
@@ -174,18 +178,18 @@ public sealed class InsurerTests() : ServiceTest(
 			"""<Response Status="ERROR"><Error Code="E102">Bad date.</Error></Response>"""
 		);
 
-		await Should.ThrowAsync<InvalidOperationException>(Ask<Bullfrog>);
+		await Should.ThrowAsync<InvalidOperationException>(Ask<BullfrogInsurer>);
 
 		Bus.Messages.ShouldBeEmpty();
 	}
 
 	[Fact]
 	public async Task Each_insurer_activates_a_policy_in_its_own_way() {
-		(await Activate<Aardvark>("Aardvark", "AQ-1"))
+		(await Activate<AardvarkInsurer>("Aardvark", "AQ-1"))
 			.ShouldBe(new PolicyActivated(request.RoundId, "AP-1"));
-		(await Activate<Bullfrog>("Bullfrog", "BF1"))
+		(await Activate<BullfrogInsurer>("Bullfrog", "BF1"))
 			.ShouldBe(new PolicyActivated(request.RoundId, "BFP1"));
-		(await Activate<Capybara>("Capybara", "cq_1"))
+		(await Activate<CapybaraInsurer>("Capybara", "cq_1"))
 			.ShouldBe(new PolicyActivated(request.RoundId, "cp_1"));
 
 		string[] urls = [
@@ -200,14 +204,16 @@ public sealed class InsurerTests() : ServiceTest(
 	public async Task If_a_policy_cant_be_activated_the_message_fails() {
 		External.Post(FakeExternalServices.AARDVARK_ACTIVATE, "", HttpStatusCode.InternalServerError);
 
-		await Should.ThrowAsync<HttpRequestException>(() => Activate<Aardvark>("Aardvark", "AQ-1"));
+		await Should.ThrowAsync<HttpRequestException>(
+			() => Activate<AardvarkInsurer>("Aardvark", "AQ-1")
+		);
 
 		Bus.Messages.ShouldBeEmpty();
 	}
 
 	[Fact]
 	public async Task Somebody_elses_policy_is_ignored() {
-		await Create<PolicyPaidForHandler>(Create<Aardvark>())
+		await Create<PolicyPaidForHandler>(Create<AardvarkInsurer>())
 			.Handle(PolicyPaidFor("Bullfrog", "BF1"), new TestableMessageHandlerContext());
 
 		External.Requests.ShouldBeEmpty();
@@ -218,7 +224,7 @@ public sealed class InsurerTests() : ServiceTest(
 		External.Post(FakeExternalServices.AARDVARK_ACTIVATE, "", HttpStatusCode.InternalServerError);
 		IsLastTry = true;
 
-		(await Activate<Aardvark>("Aardvark", "AQ-1"))
+		(await Activate<AardvarkInsurer>("Aardvark", "AQ-1"))
 			.ShouldBe(new PolicyActivationFailed(request.RoundId));
 	}
 
@@ -231,7 +237,7 @@ public sealed class InsurerTests() : ServiceTest(
 		);
 		IsLastTry = true;
 
-		(await Ask<Aardvark>()).ShouldBe(new QuoteFailed(request.RoundId, "Aardvark"));
+		(await Ask<AardvarkInsurer>()).ShouldBe(new QuoteFailed(request.RoundId, "Aardvark"));
 	}
 
 	[Fact]
@@ -243,7 +249,11 @@ public sealed class InsurerTests() : ServiceTest(
 			);
 		}
 
-		(await Handle<QuoteRequestedHandler, QuoteRequested>(request, Create<Aardvark>(), breaker))
+		(await Handle<QuoteRequestedHandler, QuoteRequested>(
+			request,
+			Create<AardvarkInsurer>(),
+			breaker
+		))
 			.ShouldBe(new QuoteFailed(request.RoundId, "Aardvark"));
 
 		External.Requests.ShouldBeEmpty();

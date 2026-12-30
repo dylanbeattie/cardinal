@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using Cardinal.Messages;
-using Cardinal.WebApp.Data;
 
 namespace Cardinal.WebApp.Models;
 

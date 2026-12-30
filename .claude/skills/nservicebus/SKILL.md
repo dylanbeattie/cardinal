@@ -85,7 +85,7 @@ Everything comes from nuget.org. We don't need the showcase's `nuget.config`, wh
 - An endpoint is a logical service, with one queue for everything it handles. In 0205, every message type has its own
   queue. Explain the difference; it's a real trade-off, not only tidier.
 - Name each endpoint after its project: `Cardinal.WebApp`, `Cardinal.VehicleService`. Copies of the same service share
-  the name, and the queue. Each insurer is a separate endpoint, `Cardinal.QuoteService.Aardvark`.
+  the name, and the queue. Each insurer is a separate endpoint, `Cardinal.Insurers.Aardvark`.
 - All the shared configuration is in one extension method, as in the showcase's `SharedConventions.cs`, with a callback
   for what's different. Each service's `Program.cs` should be a few lines.
 - Commands need a route: `routing.RouteToEndpoint(typeof(LookupVehicle), "Cardinal.VehicleService")`, in the
@@ -135,11 +135,11 @@ quote deadline. Set it in the shared configuration:
 - An error that can't get better goes straight to the error queue: `AddUnrecoverableException<T>()`.
 - The circuit breaker has **no exact replacement**. `OnConsecutiveFailures` slows the whole endpoint down to one message
   at a time until something works, but it doesn't fail fast. It would also slow down policy
-  activations, which share the quote services' endpoints. 0401 keeps our own breaker instead.
+  activations, which share the insurers' endpoints. 0401 keeps our own breaker instead.
 - **0402 uses `OnConsecutiveFailures` for the email service only**, where nobody's waiting. Every attempt that throws
   counts as a failure, including ones that will be retried, so the number has to be more than the 3 tries that one
   message gets. Any handler that returns normally sets the count back to zero. That's why it wouldn't work in 0401's
-  quote service, which catches the last failure, or in any endpoint that ignores some of its messages.
+  insurers' services, which catch the last failure, or in any endpoint that ignores some of its messages.
 
 ## Sending From a Controller
 
@@ -172,7 +172,7 @@ Nearly all of these happened in testing. The first PostgreSQL one is from how Po
 - **PostgreSQL gives up on a transaction after any error.** Code that catches `DbUpdateException` and carries on, as
   0205 does for double clicks, fails inside a handler or a `[RequiresTransactionalSession]` action.
 - **PostgreSQL's table prefix is limited to 20 characters**, and it defaults to the endpoint's name.
-  `Cardinal.WebApp` fits. `Cardinal.QuoteService.Aardvark` doesn't: if a service like that ever needs persistence, set
+  `Cardinal.WebApp` fits. `Cardinal.Insurers.Aardvark` doesn't: if a service like that ever needs persistence, set
   `persistence.TablePrefix(...)`.
 - **`EnsureCreated` does nothing if the database has any tables at all.** NServiceBus creates its own when the app
   starts, so call `EnsureCreated` before `app.Run()`, and never share the web app's database with another endpoint.

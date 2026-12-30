@@ -304,7 +304,7 @@ This only went wrong if two answers arrived within a few milliseconds of each ot
 
 The inbox recognises a message it's seen before. It can't recognise a *different* message that says the same thing.
 
-Suppose Aardvark's quote service publishes `QuoteReceived`, then crashes before it acknowledges `QuoteRequested`. RabbitMQ delivers the request again. We ask Aardvark again, and publish another `QuoteReceived`. It's a new message with a new ID, and it's still a duplicate.
+Suppose Aardvark's service publishes `QuoteReceived`, then crashes before it acknowledges `QuoteRequested`. RabbitMQ delivers the request again. We ask Aardvark again, and publish another `QuoteReceived`. It's a new message with a new ID, and it's still a duplicate.
 
 Only somebody who knows about insurance can see that. One insurer gives one answer in each round:
 
@@ -402,13 +402,17 @@ It asks a [`TimeProvider`](https://learn.microsoft.com/en-us/dotnet/standard/dat
 
 Wrap it around the retries, in `QuoteRequestedHandler`:
 
-{% example code/src/Cardinal.QuoteService/QuoteRequestedHandler.cs lines="6-20" mark_lines="9-10, 15-20" %}
+{% example code/src/Cardinal.Insurers.Common/QuoteRequestedHandler.cs lines="6-20" mark_lines="9-10, 15-20" %}
 
 Three failures means three customers, each with two attempts. An open circuit is just another exception, so the handler publishes `QuoteFailed`, as before.
 
-{% example code/src/Cardinal.QuoteService/Program.cs lines="8-10" mark_lines="9-10" %}
+Add it to `AddInsurer`, and all three services have one:
 
-{% example code/src/Cardinal.QuoteService/appsettings.json lines="22-30" mark_lines="26-29" %}
+{% example code/src/Cardinal.Insurers.Common/InsurerExtensions.cs lines="11-19" mark_lines="15-16" %}
+
+Its settings go in each service's `appsettings.json`. Here's Aardvark's:
+
+{% example code/src/Cardinal.Insurers.Aardvark/appsettings.json lines="13-22" mark_lines="17-20" %}
 
 This is a good moment to be glad that each insurer has its own program. Each has its own breaker, and Aardvark's troubles don't stop us asking Bullfrog.
 

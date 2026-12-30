@@ -98,9 +98,9 @@ The other answers change too. They were events, for anybody who's interested, bu
 
 `Reply` sends the answer back to whichever endpoint asked the question. We don't say which, and we don't have to know:
 
-{% example code/src/Cardinal.QuoteService/QuoteRequestedHandler.cs mark_lines="5, 9-12, 15, 20" %}
+{% example code/src/Cardinal.Insurers.Common/QuoteRequestedHandler.cs mark_lines="5, 9-12, 15, 20" %}
 
-The circuit breaker has gone as well: delete `CircuitBreaker`, its settings, its tests, and two lines in the quote service's `Program.cs`. It was there to give the customer an answer at once, and it did that with `QuoteFailed`. Without that, an open circuit could only send messages to the error queue faster.
+The circuit breaker has gone as well: delete `CircuitBreaker`, its settings, its tests, and two lines in `AddInsurer`. It was there to give the customer an answer at once, and it did that with `QuoteFailed`. Without that, an open circuit could only send messages to the error queue faster.
 
 {: .talk }
 
@@ -146,7 +146,7 @@ This saga has a deadline as well, so `PolicyActivationFailed` can go. But this o
 
 And the handler checks:
 
-{% example code/src/Cardinal.QuoteService/PolicyPaidForHandler.cs mark_lines="5-8, 13-15, 18-21" %}
+{% example code/src/Cardinal.Insurers.Common/PolicyPaidForHandler.cs mark_lines="2, 6-9, 14-16, 19-22" %}
 
 This message might be late because our service was switched off for an hour, or because somebody found it in the error queue and sent it again. We don't need to know which.
 
@@ -271,7 +271,7 @@ A copy of every message means a copy of every customer's name and date of birth,
 
 That's five more containers, so it's off unless we ask for it, like Grafana:
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="22-28, 44-68, 83-91" mark_lines="25, 62-66, 84-91" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="22-28, 44-68, 82-90" mark_lines="25, 62-66, 83-90" %}
 
 Change `ServicePulse` to `true` in the AppHost's `appsettings.json`:
 
@@ -281,7 +281,7 @@ The first time, there's a lot to download. When it's running, open **particular-
 
 Now lose a message. Get some quotes, set Aardvark's server errors to 100% on `http://localhost:5238/failures`, and buy its policy. In ServicePulse, look at [**Failed Messages**](https://docs.particular.net/servicepulse/intro-failed-messages):
 
-- There's one `PolicyPaidFor`, from `Cardinal.QuoteService.Aardvark`.
+- There's one `PolicyPaidFor`, from `Cardinal.Insurers.Aardvark`.
 - Click on it, and there's the exception, the stack trace, the headers, and what was in the message.
 - There's a button to retry it.
 
@@ -317,7 +317,7 @@ This doesn't give an email any more tries. It only uses them up more slowly. If 
 
 {: .talk }
 
-We could turn this on for every endpoint. What would it do to the quote services? They hear about every policy that's sold, and ignore the ones that aren't theirs. NServiceBus counts that as a success. What does that do to the number of failures in a row?
+We could turn this on for every endpoint. What would it do to the insurers' services? They hear about every policy that's sold, and ignore the ones that aren't theirs. NServiceBus counts that as a success. What does that do to the number of failures in a row?
 
 ## Step 6: Which Tool Do We Look At?
 
@@ -353,7 +353,7 @@ Work out what your own plumbing costs. How many days did it take to write? How m
 |---|---|---|---|
 | `Cardinal.Plumbing` | 607 | 172 | 106 |
 | `Cardinal.WebApp` | 1,629 | 1,542 | 1,629 |
-| Everything | 3,225 | 2,654 | 2,660 |
+| Everything | 3,242 | 2,673 | 2,680 |
 
 We've written about as much code as we've deleted, and the web app got **bigger** again. Splitting each saga into decisions and work means more classes, more messages, and more `using` directives. If all we wanted was less code, we could have stopped after 0401.
 

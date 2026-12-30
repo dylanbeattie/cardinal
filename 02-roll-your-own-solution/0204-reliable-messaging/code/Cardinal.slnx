@@ -2,9 +2,12 @@
   <Folder Name="/src/">
     <Project Path="src/Cardinal.AppHost/Cardinal.AppHost.csproj" />
     <Project Path="src/Cardinal.EmailService/Cardinal.EmailService.csproj" />
+    <Project Path="src/Cardinal.Insurers.Aardvark/Cardinal.Insurers.Aardvark.csproj" />
+    <Project Path="src/Cardinal.Insurers.Bullfrog/Cardinal.Insurers.Bullfrog.csproj" />
+    <Project Path="src/Cardinal.Insurers.Capybara/Cardinal.Insurers.Capybara.csproj" />
+    <Project Path="src/Cardinal.Insurers.Common/Cardinal.Insurers.Common.csproj" />
     <Project Path="src/Cardinal.Messages/Cardinal.Messages.csproj" />
     <Project Path="src/Cardinal.Plumbing/Cardinal.Plumbing.csproj" />
-    <Project Path="src/Cardinal.QuoteService/Cardinal.QuoteService.csproj" />
     <Project Path="src/Cardinal.ValuationService/Cardinal.ValuationService.csproj" />
     <Project Path="src/Cardinal.VehicleService/Cardinal.VehicleService.csproj" />
     <Project Path="src/Cardinal.WebApp/Cardinal.WebApp.csproj" />

@@ -81,29 +81,29 @@ The arrows are also our contract, in `Cardinal.Messages`:
 
 Each insurer's service already knows how to talk to its insurer, so activation belongs there too. Add a method to the interface:
 
-{% example code/src/Cardinal.QuoteService/IInsurer.cs lines="6-13" mark_lines="11-12" %}
+{% example code/src/Cardinal.Insurers.Common/IInsurer.cs lines="6-13" mark_lines="11-12" %}
 
 The code comes from `PaymentController`. Here's Aardvark's:
 
-{% example code/src/Cardinal.QuoteService/Insurers/Aardvark.cs lines="2, 17, 25, 77-86, 88-91" mark_lines="2, 17, 25, 77-86, 88-91" %}
+{% example code/src/Cardinal.Insurers.Aardvark/AardvarkInsurer.cs lines="2, 18, 26, 78-87, 89-92" mark_lines="2, 18, 26, 78-87, 89-92" %}
 
 Asking for a quote and activating it need the same credentials, so they've moved to a property. `GetQuoteAsync` uses it too. Bullfrog and Capybara are the same idea:
 
-{% example code/src/Cardinal.QuoteService/Insurers/Bullfrog.cs lines="103-122, 124" mark_lines="103-122, 124" %}
+{% example code/src/Cardinal.Insurers.Bullfrog/BullfrogInsurer.cs lines="104-123, 125" mark_lines="104-123, 125" %}
 
-{% example code/src/Cardinal.QuoteService/Insurers/Capybara.cs lines="14, 22-27, 82-93, 95-106" mark_lines="14, 24, 27, 82-93, 95-106" %}
+{% example code/src/Cardinal.Insurers.Capybara/CapybaraInsurer.cs lines="15, 23-28, 83-94, 96-107" mark_lines="15, 25, 28, 83-94, 96-107" %}
 
 In `Bullfrog.cs`, use `Token` in the two places that used `authorization`, and delete the variable.
 
 The handler looks familiar:
 
-{% example code/src/Cardinal.QuoteService/PolicyPaidForHandler.cs %}
+{% example code/src/Cardinal.Insurers.Common/PolicyPaidForHandler.cs %}
 
 Look at its first line. If this were a command, `ActivatePolicy`, it would have one queue, and all three insurers' services would compete for it. Aardvark's service would pick up Bullfrog's policies. So we announce that a policy's been paid for, and each service checks whether it's one of theirs.
 
 There's no circuit breaker here, on purpose. If a quote fails at once because the circuit's open, the customer has two others. If an activation fails at once, we'd be refunding somebody without even asking the insurer.
 
-{% example code/src/Cardinal.QuoteService/Program.cs lines="13" mark_lines="13" %}
+{% example code/src/Cardinal.Insurers.Common/InsurerExtensions.cs lines="17-19" mark_lines="19" %}
 
 {: .talk }
 
@@ -281,7 +281,7 @@ In 0204 we had the same kind of problem, and we locked the row, so the second me
 
 ## Where We've Got To
 
-At the start of this chapter, one program did everything, in order, while the customer waited. Now there are ten copies of six programs, and:
+At the start of this chapter, one program did everything, in order, while the customer waited. Now there are ten copies of eight programs, and:
 
 - No customer waits for a service that isn't answering, except when we create a payment.
 - Any program can stop at any time, and nothing's lost.
@@ -291,7 +291,7 @@ It took a lot of code that isn't about insurance. And we've left some difficult 
 
 - Who looks at the dead letters, and how do they find out that there are any?
 - A purchase has been `Activating` for an hour. How would we know?
-- If a customer rings up, how do we find out what happened to them, across six logs?
+- If a customer rings up, how do we find out what happened to them, across eight logs?
 
 {: .talk }
 

@@ -71,9 +71,8 @@ builder.AddEndpoint("Cardinal.VehicleService");
 builder.Build().Run();
 ```
 
-It only publishes, so it has no routes. The quote service's name includes its insurer:
-`builder.AddEndpoint($"Cardinal.QuoteService.{insurer}")`. Its `DOTNET_APPLICATIONNAME` in the AppHost was only there to
-name the queues, so it can go.
+It only publishes, so it has no routes. The three insurers' services share `AddInsurer`, in `Cardinal.Insurers.Common`,
+which names each endpoint after its program: `builder.AddEndpoint(builder.Environment.ApplicationName)`.
 
 Because each insurer now has a queue of its own, the purchase saga could send an `ActivatePolicy` command straight to
 the right one, with `SendOptions.SetDestination`. Then `PolicyPaidFor` doesn't have to be an event that two of the three

@@ -39,9 +39,9 @@ builder.AddDotnetProject("email-service", "../Cardinal.EmailService")
 	.WithReference(rabbitmq)
 	.WaitFor(rabbitmq);
 
-AddQuoteService("Aardvark");
-AddQuoteService("Bullfrog");
-AddQuoteService("Capybara");
+AddInsurer("Aardvark");
+AddInsurer("Bullfrog");
+AddInsurer("Capybara");
 
 builder.Build().Run();
 
@@ -53,12 +53,9 @@ void AddExternalService(string name, int port) {
 }
 
 
-// The same program each time, with a different insurer. Its name decides the name of its queue, so
-// each gets its own.
-void AddQuoteService(string insurer) {
-	builder.AddDotnetProject($"{insurer.ToLowerInvariant()}-quotes", "../Cardinal.QuoteService")
-		.WithEnvironment("Insurer", insurer)
-		.WithEnvironment("DOTNET_APPLICATIONNAME", $"Cardinal.QuoteService.{insurer}")
+// Each insurer has a program of its own, so each has a queue of its own.
+void AddInsurer(string name) {
+	builder.AddDotnetProject($"{name.ToLowerInvariant()}-quotes", $"../Cardinal.Insurers.{name}")
 		.WithReference(rabbitmq)
 		.WaitFor(rabbitmq);
 }

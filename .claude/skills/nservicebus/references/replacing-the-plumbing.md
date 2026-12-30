@@ -64,7 +64,7 @@ Lines of C# in `src`, including blank ones. Count again if the code changes, bec
 |---|---|---|---|
 | `Cardinal.Plumbing` | 607 | 172 | 106 |
 | `Cardinal.WebApp` | 1,629 | 1,542 | 1,629 |
-| Everything | 3,225 | 2,654 | 2,660 |
+| Everything | 3,242 | 2,673 | 2,680 |
 
 0402 is about the same size as 0401, though it loses the circuit breaker and `IsLastTry`: splitting a saga into
 decisions and work adds classes and messages. The page says so.

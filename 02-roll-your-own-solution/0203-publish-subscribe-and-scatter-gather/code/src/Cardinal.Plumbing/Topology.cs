@@ -1,4 +1,3 @@
-using Cardinal.Messages;
 using RabbitMQ.Client;
 
 namespace Cardinal.Plumbing;

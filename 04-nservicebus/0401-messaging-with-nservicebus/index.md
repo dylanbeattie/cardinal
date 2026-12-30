@@ -115,11 +115,11 @@ The valuation service, the email service and the payment gateway change in the s
 
 {% example code/src/Cardinal.PaymentGateway/RefundPaymentHandler.cs mark_lines="5-10" %}
 
-The quote service is the same program, once for each insurer. Each copy needs its own queue, so each is an endpoint with its own name:
+The three insurers' services share `AddInsurer`, so we only have to change that. Each is an endpoint of its own, named after its program, as its queues were before:
 
-{% example code/src/Cardinal.QuoteService/Program.cs lines="20-23" mark_lines="21" %}
+{% example code/src/Cardinal.Insurers.Common/InsurerExtensions.cs lines="10-17" mark_lines="16" %}
 
-{% example code/src/Cardinal.QuoteService/QuoteRequestedHandler.cs mark_lines="9-12, 15-20, 25-26, 30-36" %}
+{% example code/src/Cardinal.Insurers.Common/QuoteRequestedHandler.cs mark_lines="9-12, 15-20, 25-26, 30-36" %}
 
 There's a trap in here. Bullfrog takes a few seconds to work out a price, so we keep asking until it's ready. Each of those requests is quick. If Bullfrog never finishes, none of them times out, and we'd ask for ever. `Retry` used to put a stop to that. Now we need a timeout for the whole job.
 
@@ -129,7 +129,7 @@ When we take away code that did several things, we have to replace all of them. 
 
 The handler that activates a policy has the same timeout, and the same `catch`:
 
-{% example code/src/Cardinal.QuoteService/PolicyPaidForHandler.cs mark_lines="6-9, 15-19, 22" %}
+{% example code/src/Cardinal.Insurers.Common/PolicyPaidForHandler.cs mark_lines="6-9, 15-19, 22" %}
 
 ### Keeping the Circuit Breaker
 
@@ -139,7 +139,9 @@ An open circuit is the one failure that we don't try again. We know what's going
 
 The breaker used to wrap all of a message's attempts, and count them as one failure. Now NServiceBus is on the outside, so it counts every try. Each customer gets three, so three customers in a row is nine:
 
-{% example code/src/Cardinal.QuoteService/appsettings.json lines="21-26" mark_lines="23" %}
+{% example code/src/Cardinal.Insurers.Aardvark/appsettings.json lines="13-17" mark_lines="14" %}
+
+Bullfrog and Capybara have the same number in theirs.
 
 NServiceBus has something of its own, called [automatic rate limiting](https://docs.particular.net/nservicebus/recoverability/#automatic-rate-limiting). After a number of failures in a row, the endpoint slows down, and tries one message at a time until something works. That's good when messages can wait. Ours can't, because somebody's watching the page. It would also slow down everything else in the endpoint, including activating a policy that somebody's paid for.
 
@@ -326,7 +328,7 @@ Here's every line of C# in `src`, including the blank ones:
 |---|---|---|
 | `Cardinal.Plumbing` | 607 | 172 |
 | `Cardinal.WebApp` | 1,629 | 1,542 |
-| Everything | 3,225 | 2,654 |
+| Everything | 3,242 | 2,673 |
 
 The plumbing is what we wanted to lose, and we've lost most of it. The web app hardly changed. We deleted our outbox and our inbox, but the database setup, the transactional sessions and the lock took up a lot of the space.
 
@@ -338,7 +340,7 @@ The handlers are where it's nicer to work. Each one does its job, and throws an 
 - **A database.** We had to change ours. Most teams already use one that NServiceBus supports.
 - **Time.** Messages from a controller take about a second longer to arrive.
 - **Knowing when to give up.** NServiceBus tries again for us, but it doesn't tell our handler that it's about to stop. We had to write `IsLastTry` ourselves, and every handler that has bad news for somebody has to remember to use it.
-- **Different timing.** Every message gets three tries now. In 0301, the quote service had two, and each try waited longer than the one before.
+- **Different timing.** Every message gets three tries now. In 0301, the insurers' services had two, and each try waited longer than the one before.
 - **Something else to learn.** We knew exactly what our plumbing did, because we wrote it. Now, some of the answers are in somebody else's documentation.
 
 {: .talk }
@@ -355,7 +357,7 @@ The tests for our plumbing have gone, along with the plumbing, except for the ci
 
 [`NServiceBus.Testing`](https://docs.particular.net/nservicebus/testing/) has a fake `context` that remembers what a handler did with it. There's no RabbitMQ, and nothing to set up:
 
-{% example code/tests/Cardinal.Tests/Services/InsurerTests.cs lines="199-223" %}
+{% example code/tests/Cardinal.Tests/Services/InsurerTests.cs lines="203-229" %}
 
 `IsLastTry` in that test puts a header on the message, as NServiceBus would.
 
@@ -377,7 +379,7 @@ The home page and `Lookup` still open and commit their own sessions. Change them
 
 ## Exercise: Send It to the Right Insurer
 
-When a customer pays, we publish `PolicyPaidFor`, and all three quote services get it. Two of them look at the insurer's name, and ignore it. It's an event, but really we're asking one insurer to do something. That's a command.
+When a customer pays, we publish `PolicyPaidFor`, and all three insurers' services get it. Two of them look at the insurer's name, and ignore it. It's an event, but really we're asking one insurer to do something. That's a command.
 
 Replace it with a command called `ActivatePolicy`, which only goes to the insurer that the customer chose. This isn't in the completed code.
 

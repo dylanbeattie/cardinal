@@ -77,8 +77,11 @@ public sealed class EndpointTests(RabbitMqFixture rabbitmq) : IAsyncDisposable {
 		builder.Logging.ClearProviders();
 		builder.Services.AddSingleton(recorder);
 		builder.AddEndpoint(name, (endpoint, _) => endpoint.AssemblyScanner().ExcludeAssemblies(
+			"Cardinal.Insurers.Aardvark",
+			"Cardinal.Insurers.Bullfrog",
+			"Cardinal.Insurers.Capybara",
+			"Cardinal.Insurers.Common",
 			"Cardinal.PaymentGateway",
-			"Cardinal.QuoteService",
 			"Cardinal.ValuationService",
 			"Cardinal.VehicleService",
 			"Cardinal.WebApp"

@@ -31,9 +31,9 @@ AddService("vehicle-service", "../Cardinal.VehicleService").WithReplicas(3);
 AddService("valuation-service", "../Cardinal.ValuationService");
 AddService("email-service", "../Cardinal.EmailService");
 AddService("payment-gateway", "../Cardinal.PaymentGateway");
-AddQuoteService("Aardvark");
-AddQuoteService("Bullfrog");
-AddQuoteService("Capybara");
+AddInsurer("Aardvark");
+AddInsurer("Bullfrog");
+AddInsurer("Capybara");
 
 builder.Build().Run();
 
@@ -67,10 +67,9 @@ IResourceBuilder<DotnetProjectResource> AddService(
 	return service;
 }
 
-// The same program each time, with a different insurer.
-void AddQuoteService(string insurer)
-	=> AddService($"{insurer.ToLowerInvariant()}-quotes", "../Cardinal.QuoteService")
-		.WithEnvironment("Insurer", insurer);
+// Each insurer has a program of its own, so each has a queue of its own.
+void AddInsurer(string name)
+	=> AddService($"{name.ToLowerInvariant()}-quotes", $"../Cardinal.Insurers.{name}");
 
 // Grafana, with somewhere to keep traces, metrics and logs, in one container. It's for development.
 // In production, each of those is a service of its own.

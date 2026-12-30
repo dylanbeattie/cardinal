@@ -1,5 +1,4 @@
 using Cardinal.Messages;
-using Cardinal.WebApp.Data;
 using Cardinal.WebApp.Quotes;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;

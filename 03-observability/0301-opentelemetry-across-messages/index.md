@@ -54,9 +54,13 @@ dotnet add src/Cardinal.WebApp package OpenTelemetry.Instrumentation.AspNetCore
 
 We don't say where to send it, either. Aspire gives every project an environment variable, [`OTEL_EXPORTER_OTLP_ENDPOINT`](https://opentelemetry.io/docs/languages/sdk-configuration/otlp-exporter/), with the address of its own dashboard. That's part of the OpenTelemetry standard, so every exporter understands it.
 
-Each service needs one line. Here's the vehicle service, and the other four are the same:
+Each service needs one line. Here's the vehicle service, and it's the same for the valuation service, the email service and the payment gateway:
 
 {% example code/src/Cardinal.VehicleService/Program.cs lines="5-7" mark_lines="6" %}
+
+The three insurers share theirs, in `AddInsurer`:
+
+{% example code/src/Cardinal.Insurers.Common/InsurerExtensions.cs lines="11-13" mark_lines="12" %}
 
 The web app also receives HTTP requests, so it has a bit more:
 
@@ -286,7 +290,7 @@ There are lots of choices, and they nearly all understand OpenTelemetry. We'll u
 
 In the AppHost, every project now needs one more setting, and we've already got eight copies of the same three lines. So first, tidy up:
 
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="1-4, 19-35, 44-75" mark_lines="1-2, 22, 24, 27-30, 44-59, 63-64, 66, 68-75" %}
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="1-4, 19-35, 44-72" mark_lines="1-2, 22, 24, 27-30, 44-59, 62-63, 65-72" %}
 
 {% example code/src/Cardinal.AppHost/appsettings.json lines="1-3" mark_lines="2" %}
 

@@ -75,62 +75,86 @@ Why not use the quote request's ID, as we did for the vehicle? Think about what 
 
 ## Step 2: One Subscriber for Each Insurer
 
-We need a service that receives `QuoteRequested`, asks an insurer, and publishes the answer:
+We need a service for each insurer. It receives `QuoteRequested`, asks its insurer, and publishes the answer.
+
+We could put all three in one program. But then we couldn't stop one of them, or run more copies of the slow one, without affecting the others. So they'll be three separate programs. They have a lot in common, though, and that can go in a class library:
 
 ```powershell
-dotnet new worker -o src/Cardinal.QuoteService
-dotnet sln add src/Cardinal.QuoteService
-dotnet add src/Cardinal.QuoteService package Microsoft.Extensions.Http
-dotnet add src/Cardinal.QuoteService reference src/Cardinal.Messages src/Cardinal.Plumbing
+dotnet new classlib -o src/Cardinal.Insurers.Common
+dotnet sln add src/Cardinal.Insurers.Common
+dotnet add src/Cardinal.Insurers.Common package Microsoft.Extensions.Http
+dotnet add src/Cardinal.Insurers.Common reference src/Cardinal.Messages src/Cardinal.Plumbing
 ```
 
-Delete `Worker.cs`. The only thing that differs between insurers is how we talk to them, so put that behind an interface:
+### What They Share
 
-{% example code/src/Cardinal.QuoteService/IInsurer.cs %}
+Delete `Class1.cs`. The only thing that differs between insurers is how we talk to them, so put that behind an interface:
+
+{% example code/src/Cardinal.Insurers.Common/IInsurer.cs %}
 
 Then the handler is the same for all of them:
 
-{% example code/src/Cardinal.QuoteService/QuoteRequestedHandler.cs %}
+{% example code/src/Cardinal.Insurers.Common/QuoteRequestedHandler.cs %}
 
 It has the same shape as the last two handlers: try, retry, and publish an event whatever happens.
 
-### The Translators
+All three programs will start in the same way, so that goes in here too. Each one only has to say which insurer it's for:
 
-Here's Aardvark. Create an `Insurers` folder:
+{% example code/src/Cardinal.Insurers.Common/InsurerExtensions.cs %}
 
-{% example code/src/Cardinal.QuoteService/Insurers/Aardvark.cs %}
+### Aardvark
+
+Now the first of the three services:
+
+```powershell
+dotnet new worker -o src/Cardinal.Insurers.Aardvark
+dotnet sln add src/Cardinal.Insurers.Aardvark
+dotnet add src/Cardinal.Insurers.Aardvark reference src/Cardinal.Insurers.Common
+```
+
+Delete `Worker.cs`, and add the only class that this service needs:
+
+{% example code/src/Cardinal.Insurers.Aardvark/AardvarkInsurer.cs %}
 
 It's `GetAardvarkQuote`, from `QuoteController`, with two changes. It reads from a message instead of the database, and it's asynchronous, so it doesn't hold a thread while it waits.
 
-This is a [**message translator**](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageTranslator.html). Everything strange about Aardvark is in this file: litres, capital letters, and saying no with a 422. Nothing outside it needs to know.
+This is a [**message translator**](https://www.enterpriseintegrationpatterns.com/patterns/messaging/MessageTranslator.html). Everything strange about Aardvark is in this project: litres, capital letters, and saying no with a 422. Nothing outside it needs to know.
 
-Do the same for Bullfrog and Capybara:
+`Program.cs` hasn't got much left to do:
 
-{% example code/src/Cardinal.QuoteService/Insurers/Bullfrog.cs %}
+{% example code/src/Cardinal.Insurers.Aardvark/Program.cs %}
 
-{% example code/src/Cardinal.QuoteService/Insurers/Capybara.cs %}
+Copy Aardvark's address and password from the web app's settings. The web app still needs its own copy for now, because it's still the one that activates policies.
 
-### Three Copies, Three Queues
+{% example code/src/Cardinal.Insurers.Aardvark/appsettings.json %}
 
-We could put all three insurers in one program. But then we couldn't stop one of them, or run more copies of the slow one, without affecting the others. So we'll run the same program three times, and tell each copy which insurer it's for:
+Two attempts, not three, and a longer timeout. The worst case is 8 + 1 + 16 = 25 seconds, and we'll see why that number matters in Step 6.
 
-{% example code/src/Cardinal.QuoteService/Program.cs %}
+### Bullfrog and Capybara
 
-Its settings include all three insurers' passwords, copied from the web app. The web app still needs its own copy for now, because it's still the one that activates policies.
+Create `Cardinal.Insurers.Bullfrog` and `Cardinal.Insurers.Capybara` in the same way. `Program.cs` is the same, apart from the names. So are the settings, with each insurer's own address and password. Aardvark's service has never heard of Bullfrog's token, and now it can't lose it.
 
-{% example code/src/Cardinal.QuoteService/appsettings.json %}
+{% example code/src/Cardinal.Insurers.Bullfrog/BullfrogInsurer.cs %}
 
-Two attempts, not three, and a longer timeout. Bullfrog needs a few seconds even when it's working. The worst case is 8 + 1 + 16 = 25 seconds, and we'll see why that number matters in Step 6.
+{% example code/src/Cardinal.Insurers.Capybara/CapybaraInsurer.cs %}
 
-Now `AppHost.cs`:
-
-{% example code/src/Cardinal.AppHost/AppHost.cs lines="35-39, 49-57" mark_lines="35-37, 49-57" %}
-
-The names are important. In 0202, three copies of the vehicle service shared a queue, so each message went to one of them. Now we want the opposite: every message has to go to all three. The difference is the name of the queue. Our consumer names it after the application, so we give each copy a different application name.
+Bullfrog needs a few seconds even when it's working, and that's why the timeout is so long. Each service has its own, so we could make the other two shorter.
 
 {: .talk }
 
-Same program, same code, and one setting decides whether the copies share the work or each do all of it. What would the customer see if we got it wrong, and gave all three the same name?
+Three programs share one library. If we fix a bug in Aardvark's translator, we deploy one service. If we fix a bug in `QuoteRequestedHandler`, how many do we deploy? What happens if we only do two of them? When would it be better to copy the code?
+
+### Three Programs, Three Queues
+
+Now `AppHost.cs`:
+
+{% example code/src/Cardinal.AppHost/AppHost.cs lines="35-39, 49-54" mark_lines="35-37, 49-54" %}
+
+In 0202, three copies of the vehicle service shared a queue, so each message went to one of them. Now we want the opposite: every message has to go to all three. The difference is the name of the queue. Our consumer names it after the program. Three copies of one program have one queue between them, and three different programs have one each.
+
+{: .talk }
+
+We haven't written a line of code to say which of those we want. It depends on the names of our projects. What would the customer see if all three insurers' services had the same name? What if somebody renames one, while there are messages in its queue?
 
 ## Step 3: A Round of Quotes
 
@@ -268,7 +292,7 @@ The deadline is in the database, not in a timer in memory. If we restart the web
 
 Try again. After thirty seconds, the customer gets an email with two quotes. Refresh the page, and it says that Capybara didn't answer in time. Start `capybara-quotes`, and refresh the page: there's the third. It was waiting in the queue. We save a late quote, because the customer might still be looking, but we don't send a second email.
 
-Thirty seconds is a decision about the business, not about the code. It's a little longer than the 25 seconds that a quote service needs to try everything it can. If it were shorter, we'd give up while there was still a chance.
+Thirty seconds is a decision about the business, not about the code. It's a little longer than the 25 seconds that an insurer's service needs to try everything it can. If it were shorter, we'd give up while there was still a chance.
 
 {: .talk }
 
@@ -338,7 +362,7 @@ There's still a clue. If we find some quotes, we send an email before we show th
 
 ## What It Cost
 
-The quotes page appears at once, one bad insurer can't spoil it for the others, and adding a fourth insurer means writing one class and adding its name to the settings. We've also got some new problems:
+The quotes page appears at once, one bad insurer can't spoil it for the others, and adding a fourth insurer means one more small service, and its name in the settings. We've also got some new problems:
 
 - **The customer can click twice.** They always could. The difference is that each click is now a round, so all three insurers are asked twice, and the customer gets two emails.
 - **RabbitMQ can deliver a quote twice.** Then there are two Aardvarks in the database. Worse, the aggregator counts answers, so two from Aardvark and one from Bullfrog looks like three, and we send the email without Capybara.
@@ -358,7 +382,7 @@ The old tests checked that `QuoteController` sent each insurer the right thing. 
 
 The aggregator's tests give it answers, one at a time, and see what it does:
 
-{% example code/tests/Cardinal.Tests/Quotes/QuoteAggregatorTests.cs lines="31-39, 51-60" %}
+{% example code/tests/Cardinal.Tests/Quotes/QuoteAggregatorTests.cs lines="30-38, 50-59" %}
 
 Waiting thirty seconds for a deadline would make a very slow test, so this one saves a round whose deadline has already passed. The test calls `CompleteOverdueRoundsAsync` itself, because `CardinalApp` doesn't start our background workers.
 
