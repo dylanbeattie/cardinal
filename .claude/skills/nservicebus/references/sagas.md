@@ -95,7 +95,7 @@ handler in the endpoint. A handler for `QuotesFinished` writes the email, using 
 ## The Purchase Saga
 
 This replaces `PurchaseSaga`, `PaymentChecker` and `PaymentCheckWorker`. The finished code is in
-`04-nservicebus/0402-nservicebus-sagas-and-operations/code/src/Cardinal.WebApp/Purchases/`: read `PurchaseSaga.cs`,
+`04-nservicebus/0405-nservicebus-sagas/code/src/Cardinal.WebApp/Purchases/`: read `PurchaseSaga.cs`,
 `UpdatePurchaseHandler.cs` and `LatePolicyHandler.cs`.
 
 - `StartPurchase` is new, and private to the web app: `StartPurchase(Guid PurchaseId, string SessionId, string Insurer,

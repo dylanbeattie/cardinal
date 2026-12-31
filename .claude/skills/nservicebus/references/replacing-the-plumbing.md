@@ -13,7 +13,7 @@ a number on a page.
 | `Plumbing/IMessageBus.cs`, `IMessageHandler.cs`, `MessageEnvelope.cs` | 32 | `context`, `IHandleMessages<T>` and message headers |
 | `Plumbing/PlumbingExtensions.cs` | 20 | Assembly scanning |
 | `Plumbing/Retry.cs` | 46 | Recoverability, plus `HttpClient.Timeout` |
-| `Plumbing/CircuitBreaker.cs` | 67 | Nothing. 0401 keeps it, and 0402 deletes it |
+| `Plumbing/CircuitBreaker.cs` | 67 | Nothing. 0403 and 0404 keep it, and 0405 deletes it |
 | `Plumbing/IInbox.cs`, `WebApp/Messaging/Inbox.cs` | 29 | The outbox, which also ignores duplicates |
 | `WebApp/Messaging/OutboxMessageBus.cs`, `OutboxDispatcher.cs` | 74 | The outbox, and the transactional session for controllers |
 | `WebApp/Quotes/QuoteDeadlineWorker.cs` | 23 | A saga timeout |
@@ -29,7 +29,7 @@ entities, and the tests for all of it.
 - `Quotes/QuoteAggregator.cs` (114) and `Purchases/PurchaseSaga.cs` (130) become an NServiceBus saga each, plus
   handlers that save data and write emails. This code is about insurance, so most of it stays in some form. Don't
   count it as saved.
-- Handlers keep their logic, and lose their retries. They lose their error handling in 0402.
+- Handlers keep their logic, and lose their retries. They lose their error handling in 0405.
 
 ## What Stays
 
@@ -39,9 +39,9 @@ services.
 ## What to Tell the Viewer
 
 - **Show the deletion.** End each step by deleting the files it replaces, building, and running the tests.
-- **Go in an order that builds at every step.** Two message systems side by side is confusing, and our `IEvent` and
-  NServiceBus's have the same name. Convert messages, handlers and endpoints in one go, then retries, then the outbox.
-  Sagas are 0402.
+- **Go in an order that builds at every step, and works at the end of every episode.** Move one conversation at a time.
+  Our `IEvent` and `ICommand` go first, in 0401, and our own message bus uses NServiceBus's until 0404 deletes it. Sagas
+  are 0405.
 - PostgreSQL is already there: 0204 brought it in, along with `LockRoundAsync`. The outbox needs nothing new from the
   database except NServiceBus's own tables.
 - Chapter 2's ideas are all still here, under other names. Someone who built a dead letter queue in 0202 knows what the
@@ -58,13 +58,13 @@ business metrics stay.
 
 ## How It Turned Out
 
-Lines of C# in `src`, including blank ones. Count again if the code changes, because both pages show these.
+Lines of C# in `src`, including blank ones. Count again if the code changes, because every page shows some of these.
 
-| | 0301 | 0401 | 0402 |
-|---|---|---|---|
-| `Cardinal.Plumbing` | 607 | 172 | 106 |
-| `Cardinal.WebApp` | 1,629 | 1,542 | 1,629 |
-| Everything | 3,242 | 2,673 | 2,680 |
+| | 0301 | 0401 | 0402 | 0403 | 0404 | 0405 | 0406 |
+|---|---|---|---|---|---|---|---|
+| `Cardinal.Plumbing` | 612 | 607 | 680 | 680 | 172 | 87 | 106 |
+| `Cardinal.WebApp` | 1,629 | 1,669 | 1,713 | 1,716 | 1,542 | 1,630 | 1,630 |
+| Everything | 3,244 | 3,283 | 3,377 | 3,374 | 2,670 | 2,639 | 2,678 |
 
-0402 is about the same size as 0401, though it loses the circuit breaker and `IsLastTry`: splitting a saga into
-decisions and work adds classes and messages. The page says so.
+It goes up until 0404, because there are two messaging systems. 0405 is about the same size as 0404, though it loses the
+circuit breaker and `IsLastTry`: splitting a saga into decisions and work adds classes and messages. The pages say so.

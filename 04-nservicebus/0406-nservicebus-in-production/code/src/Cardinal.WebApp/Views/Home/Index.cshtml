@@ -1,0 +1,19 @@
+@model RegistrationForm
+@{
+	ViewData["Title"] = "Compare car insurance";
+}
+
+<h1>Compare car insurance</h1>
+<p>Three insurers, one form. Enter your registration number, and we'll look up your car.</p>
+
+<form method="post">
+	<label asp-for="Registration"></label>
+	<input asp-for="Registration" autocomplete="off" autocapitalize="characters"
+		placeholder="AB12 CDE" />
+	<span asp-validation-for="Registration"></span>
+	<button type="submit">Find My Car</button>
+</form>
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}

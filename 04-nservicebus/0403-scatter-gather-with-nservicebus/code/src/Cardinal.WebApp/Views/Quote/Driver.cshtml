@@ -1,0 +1,62 @@
+@model DriverForm
+@{
+	ViewData["Title"] = "About you";
+	var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<h1>About you</h1>
+
+<form method="post">
+	<label asp-for="Title"></label>
+	<select asp-for="Title" autocomplete="honorific-prefix">
+		<option value="">Choose…</option>
+		<option>Dr</option>
+		<option>Miss</option>
+		<option>Mr</option>
+		<option>Mrs</option>
+		<option>Ms</option>
+		<option>Mx</option>
+	</select>
+	<span asp-validation-for="Title"></span>
+
+	<label asp-for="FirstName"></label>
+	<input asp-for="FirstName" autocomplete="given-name" />
+	<span asp-validation-for="FirstName"></span>
+
+	<label asp-for="LastName"></label>
+	<input asp-for="LastName" autocomplete="family-name" />
+	<span asp-validation-for="LastName"></span>
+
+	<label asp-for="DateOfBirth"></label>
+	<input asp-for="DateOfBirth" autocomplete="bday"
+		min="@today.AddYears(-120).ToString("yyyy-MM-dd")" data-msg-min="Check your date of birth."
+		max="@today.AddYears(-16).ToString("yyyy-MM-dd")"
+		data-msg-max="You must be at least 16 years old." />
+	<span asp-validation-for="DateOfBirth"></span>
+
+	<label asp-for="LicenceType"></label>
+	<select asp-for="LicenceType" asp-items="Html.GetEnumSelectList<LicenceType>()">
+		<option value="">Choose…</option>
+	</select>
+	<span asp-validation-for="LicenceType"></span>
+
+	<label asp-for="LicenceYears"></label>
+	<select asp-for="LicenceYears">
+		<option value="">Choose…</option>
+		<option value="0">Less than 1 year</option>
+		@for (var years = 1; years < 4; years++) {
+			<option value="@years">@years to @(years + 1) years</option>
+		}
+		@for (var years = 4; years < 25; years++) {
+			<option value="@years">@years years</option>
+		}
+		<option value="25">25 years or more</option>
+	</select>
+	<span asp-validation-for="LicenceYears"></span>
+
+	<button type="submit">Continue</button>
+</form>
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}

@@ -10,7 +10,7 @@ body_class: draft
 
 Outline, to be written:
 
-- Recap: 0402: NServiceBus Sagas and Operations
+- Recap: 0406: NServiceBus in Production
 - Consumers, messages and the bus
 - Publish/subscribe over RabbitMQ
 - Retry, redelivery and error queues

@@ -17,4 +17,4 @@ Outline, to be written:
 - Infrastructure metrics: queue depth, retries, failures
 - Business metrics: quotes per minute, response times per underwriter, conversion
 - Production telemetry with the Grafana stack
-- Coming up: 0401: Messaging with NServiceBus
+- Coming up: 0401: A First NServiceBus Endpoint

@@ -1,0 +1,18 @@
+@model RetrieveForm
+@{
+	ViewData["Title"] = "Retrieve my quotes";
+}
+
+<h1>Retrieve my quotes</h1>
+<p>Enter your email address, and we'll send you a link to your quotes.</p>
+
+<form method="post">
+	<label asp-for="EmailAddress"></label>
+	<input asp-for="EmailAddress" autocomplete="email" />
+	<span asp-validation-for="EmailAddress"></span>
+	<button type="submit">Email Me a Link</button>
+</form>
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}

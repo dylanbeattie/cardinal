@@ -1,12 +1,12 @@
 ---
 name: nservicebus
-description: How to write NServiceBus code for Cardinal's chapter 4 (04-nservicebus, episodes 0401 and 0402), in the style of Particular's Loan Broker showcase - endpoints, messages, handlers, sagas, timeouts, retries, outbox, tests, Aspire and ServicePulse. Use whenever writing, reviewing or explaining code or walkthroughs that use NServiceBus, or replacing the hand-written messaging, retries, outbox, inbox or sagas from chapter 2 with NServiceBus.
+description: How to write NServiceBus code for Cardinal's chapter 4 (04-nservicebus, episodes 0401 to 0406), in the style of Particular's Loan Broker showcase - endpoints, messages, handlers, sagas, timeouts, retries, outbox, tests, Aspire and ServicePulse. Use whenever writing, reviewing or explaining code or walkthroughs that use NServiceBus, or replacing the hand-written messaging, retries, outbox, inbox or sagas from chapter 2 with NServiceBus.
 ---
 
 # NServiceBus in Cardinal
 
 Chapter 4 starts from the finished code of `03-observability/0301-opentelemetry-across-messages` and does the same job
-with NServiceBus. Both episodes are finished: when changing them, treat their code as the best example, ahead of the
+with NServiceBus. All six episodes have code: when changing them, treat their code as the best example, ahead of the
 samples here. The point is **how much code we can delete**, and how much more of what's left is about car
 insurance. Judge every change by that. If a step adds more infrastructure code than it removes, look for a simpler way.
 
@@ -33,12 +33,16 @@ Dylan has decided these:
   persistence doesn't support. Particular's own RabbitMQ and Aspire sample uses PostgreSQL too.
 - **A one-second delay when a controller sends a message is fine.** Use the transactional session, so that saving and
   sending happen together. See "Sending From a Controller", below.
-- **0401 changes only the plumbing.** It does what 0301 does, with NServiceBus: no new business behaviour. Handlers
+- **One conversation at a time.** 0401 moves emails, 0402 cars, 0403 quotes and 0404 purchases. Cardinal works at the end
+  of each one, with both messaging systems running. A message type belongs to one system, never both, though a program can
+  use both. In 0401 to 0403, `NServiceBusBridge` sends the emails that are still in our own outbox. 0404 deletes it,
+  with the rest of the plumbing. 0405 adds the sagas, and 0406 ServicePulse and rate limiting.
+- **0401 to 0404 change only the plumbing.** They do what 0301 does, with NServiceBus: no new business behaviour. Handlers
   publish the same `...Failed` events, from a `catch (Exception) when (context.IsLastTry)`. `IsLastTry` is ours, in
   `RetryExtensions`. A failure that's been reported doesn't go to the error queue.
-- **0401 keeps the circuit breaker**, around the call to the insurer. It protects the insurer, and NServiceBus looks
+- **0403 and 0404 keep the circuit breaker**, around the call to the insurer. It protects the insurer, and NServiceBus looks
   after messages. An open circuit publishes `QuoteFailed` without a retry.
-- **From 0402, the customer finds out about failures from deadlines.** Handlers have no `catch`, and nobody publishes
+- **From 0405, the customer finds out about failures from deadlines.** Handlers have no `catch`, and nobody publishes
   `...Failed`. The web app sends itself a delayed message, or a saga requests a timeout, and stops waiting when it
   arrives. `PolicyPaidFor.ActivateBefore` stops a late retry from activating a policy that we've refunded. The circuit
   breaker goes, because there's no `QuoteFailed` for it to publish. None of Particular's documentation shows a delayed
@@ -59,8 +63,8 @@ the whole chapter.
 | `NServiceBus.Persistence.Sql.TransactionalSession` | 9.1.1 | `Cardinal.WebApp` |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | 11.0.0 | `Cardinal.WebApp` |
 | `NServiceBus.Testing` | 11.0.0 | `Cardinal.Tests` (version 11 goes with NServiceBus 10) |
-| `NServiceBus.ServicePlatform.Connector` | 4.0.1 | `Cardinal.Plumbing`, in 0402 |
-| `Particular.Aspire.Hosting.ServicePlatform` | 1.3.2 | `Cardinal.AppHost`, in 0402 |
+| `NServiceBus.ServicePlatform.Connector` | 4.0.1 | `Cardinal.Plumbing`, in 0406 |
+| `Particular.Aspire.Hosting.ServicePlatform` | 1.3.2 | `Cardinal.AppHost`, in 0406 |
 
 Use `builder.Services.AddNServiceBusEndpoint(endpoint)`. Don't add `NServiceBus.Extensions.Hosting`: its
 `UseNServiceBus` is deprecated from 10.2, though most samples online still use it.
@@ -73,8 +77,8 @@ Everything comes from nuget.org. We don't need the showcase's `nuget.config`, wh
   Each file needs `using NServiceBus;`. Projects that reference the full `NServiceBus` package get that automatically.
 - `ICommand`: sent, to one endpoint. `IEvent`: published, to any number. `IMessage`: a reply.
 - NServiceBus enforces this. Publishing a command, or sending an event, throws.
-- The showcase's banks **reply** to `QuoteRequested` with an `IMessage`. From 0402, do the same for `QuoteReceived` and
-  `QuoteDeclined` (in 0401 they're still events): only the endpoint that asked needs the answer. `VehicleFound` stays an event, because the web app and
+- The showcase's banks **reply** to `QuoteRequested` with an `IMessage`. From 0405, do the same for `QuoteReceived` and
+  `QuoteDeclined` (until then, they're still events): only the endpoint that asked needs the answer. `VehicleFound` stays an event, because the web app and
   the valuation service both want it.
 - A message that never leaves an endpoint lives in that endpoint's project, like the showcase's
   `FindBestLoanWithScore`. So does a saga's timeout.
@@ -86,7 +90,7 @@ Everything comes from nuget.org. We don't need the showcase's `nuget.config`, wh
   queue. Explain the difference; it's a real trade-off, not only tidier.
 - Name each endpoint after its project: `Cardinal.WebApp`, `Cardinal.VehicleService`. Copies of the same service share
   the name, and the queue. Each insurer is a separate endpoint, `Cardinal.Insurers.Aardvark`.
-- All the shared configuration is in one extension method, as in the showcase's `SharedConventions.cs`, with a callback
+- From 0402, all the shared configuration is in one extension method, as in the showcase's `SharedConventions.cs`, with a callback
   for what's different. Each service's `Program.cs` should be a few lines.
 - Commands need a route: `routing.RouteToEndpoint(typeof(LookupVehicle), "Cardinal.VehicleService")`, in the
   **sender**. Events and replies don't. A command with no route throws when it's sent, not at startup.
@@ -118,7 +122,7 @@ public class RefundPaymentHandler(PaymentClient payments) : IHandleMessages<Refu
 - NServiceBus finds handlers by itself. There's no `AddMessageHandler` list.
 - Handlers aren't in the service collection (new in version 10), so nothing can resolve one. Shared logic goes in a
   service.
-- **Let exceptions escape**, except on the last try in 0401. That's what makes NServiceBus retry. Return normally only for an answer, such as "that
+- **Let exceptions escape**, except on the last try in 0402 to 0404. That's what makes NServiceBus retry. Return normally only for an answer, such as "that
   isn't a valid registration number".
 - Handlers that change the database call `SaveChangesAsync`, as they do in 0205. NServiceBus commits the transaction.
 - Use structured logging (`"Looking up {Registration}"`), not the showcase's `$"..."`.
@@ -127,7 +131,7 @@ public class RefundPaymentHandler(PaymentClient payments) : IHandleMessages<Refu
 
 The default is 5 immediate retries, then 3 delayed ones after 10, 20 and 30 seconds, with 5 more immediate retries each
 time: 24 attempts, over a minute. That's too long for a customer who's watching the page, and longer than our 30-second
-quote deadline. Set it in the shared configuration:
+quote deadline. 0401 keeps the default, because nobody waits for an email. From 0402, set it in the shared configuration:
 
 - `Immediate(0)` and `Delayed(2)`, going up by a second, gives 3 attempts with gaps of 1 and 2 seconds. That's exactly
   what `Retry` does in 0205. RabbitMQ's delays are whole seconds, so 1 is the minimum.
@@ -135,10 +139,10 @@ quote deadline. Set it in the shared configuration:
 - An error that can't get better goes straight to the error queue: `AddUnrecoverableException<T>()`.
 - The circuit breaker has **no exact replacement**. `OnConsecutiveFailures` slows the whole endpoint down to one message
   at a time until something works, but it doesn't fail fast. It would also slow down policy
-  activations, which share the insurers' endpoints. 0401 keeps our own breaker instead.
-- **0402 uses `OnConsecutiveFailures` for the email service only**, where nobody's waiting. Every attempt that throws
+  activations, which share the insurers' endpoints. 0403 keeps our own breaker instead.
+- **0406 uses `OnConsecutiveFailures` for the email service only**, where nobody's waiting. Every attempt that throws
   counts as a failure, including ones that will be retried, so the number has to be more than the 3 tries that one
-  message gets. Any handler that returns normally sets the count back to zero. That's why it wouldn't work in 0401's
+  message gets. Any handler that returns normally sets the count back to zero. That's why it wouldn't work in 0403's
   insurers' services, which catch the last failure, or in any endpoint that ignores some of its messages.
 
 ## Sending From a Controller
@@ -146,8 +150,8 @@ quote deadline. Set it in the shared configuration:
 Inside a handler, the outbox makes saving and sending a single step. A controller isn't in a handler, so it needs a
 transactional session, or it can save without sending.
 
-Dylan wants the **rule of three** here: no abstraction until we've done something three times. In 0401, the home page and
-`Lookup` open, join and commit the session in the action, step by step. `Cover` is the third, and introduces Particular's
+Dylan wants the **rule of three** here: no abstraction until we've done something three times. In 0402, the home page and
+`Lookup` open, join and commit the session in the action, step by step. `Cover`, in 0403, is the third, and introduces Particular's
 `[RequiresTransactionalSession]`. Everything after that uses it. Changing the first two is an exercise, so their long
 versions stay in the completed code. Both versions are in `references/endpoints.md`.
 
@@ -181,7 +185,7 @@ Nearly all of these happened in testing. The first PostgreSQL one is from how Po
   licences are free. Tell viewers. Never commit one: it goes in `%LOCALAPPDATA%\ParticularSoftware\license.xml`, or
   `PARTICULARSOFTWARE_LICENSE`.
 
-More from writing the two episodes:
+More from writing the episodes:
 
 - **Two handlers for the same row can run at once.** 0204 explains this. Outside a saga, lock the row with `FOR UPDATE`, or
   a round with two answers at the same moment is never finished. A saga's data is locked for us.
@@ -196,6 +200,8 @@ More from writing the two episodes:
 - **NServiceBus scans every assembly in the test folder for handlers.** A test's own endpoint has to exclude the
   services' assemblies, as `EndpointTests` does.
 - **`TestableSaga.AdvanceTime` delivers every timeout that's due**, including ones that the saga will ignore.
+- **Stopping Mailpit in Aspire doesn't make emails fail.** Aspire's proxy still accepts the connection, so they hang. To
+  break email, change `Mail:Port` to 1026 in the email service's `appsettings.json` while it's running.
 - **Audit copies whole messages**, with customers' personal data in them. Say so wherever auditing is turned on.
 
 ## Not From the Showcase

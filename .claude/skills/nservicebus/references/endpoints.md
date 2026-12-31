@@ -7,12 +7,16 @@
 - The web app
 - Controllers that send messages
 - The AppHost
-- ServicePulse (0402)
+- ServicePulse (0406)
 
 ## Shared Configuration
 
 `Cardinal.Plumbing` keeps its name and loses nearly everything in it, so the difference between the episodes is easy to
 see.
+
+**0401 doesn't have this class.** Its two endpoints are set up in each `Program.cs`, with as little as possible: the
+transport, the management URL, the serialiser and the installers, and NServiceBus's default retries. 0402 introduces
+`AddEndpoint`, with retries of our own, when there are four endpoints and a customer waiting for an answer.
 
 ```csharp
 // src/Cardinal.Plumbing/EndpointExtensions.cs
@@ -152,11 +156,11 @@ builder.AddEndpoint("Cardinal.WebApp", (endpoint, routing) => {
 - PostgreSQL needs the `JsonBParameterModifier` line. SQL Server doesn't.
 - Particular's samples call `SaveChangesAsync` for you, with `session.OnSaveChanges`. We don't: all our code already
   calls it, and it works the same with or without a message.
-- Delete `ProcessedMessage`, `OutboxMessage` and their `DbSet`s. NServiceBus has its own table for both.
+- `ProcessedMessage`, `OutboxMessage` and their `DbSet`s stay until 0404, for the conversations that haven't moved. NServiceBus has its own table for both.
 
 ## Controllers That Send Messages
 
-There are two ways to do this, and 0401 shows both. The first two actions write it out:
+There are two ways to do this, and 0403 has both. The first two actions, from 0402, write it out:
 
 ```csharp
 // src/Cardinal.WebApp/Controllers/HomeController.cs (part)
@@ -252,7 +256,7 @@ builder.AddDotnetProject("vehicle-service", "../Cardinal.VehicleService")
 Every endpoint needs the same three RabbitMQ lines, so put them in one local function. Only the web app has
 `.WithReference(cardinal).WaitFor(cardinal)`.
 
-## ServicePulse (0402)
+## ServicePulse (0406)
 
 Particular's Aspire package starts ServiceControl, its database and ServicePulse. This builds with our version of
 Aspire, but **hasn't been run**: the containers are a big download.

@@ -63,7 +63,7 @@ them were faster. "Slow" is the 95th percentile: one in twenty was slower than t
 
 ## Try It
 
-Run it against 0102, then 0205, then 0402. These results are all from the same computer. "Pages" is how long the slowest
+Run it against 0102, then 0205, then 0406. These results are all from the same computer. "Pages" is how long the slowest
 kind of page typically took.
 
 | Episode | Customers | Pages | All the quotes: typical | Slow | Bullfrog's quotes that were too late |
@@ -71,8 +71,8 @@ kind of page typically took.
 | 0102 | 100 | 3.1s | 3.1s | 5.9s | None: there's no deadline |
 | 0205 | 100 | 0.01s | 15.4s | 20.9s | None |
 | 0205 | 250 | 0.01s | 30.9s | 32.5s | 190 out of 298 |
-| 0402 | 100 | 0.02s | 4.1s | 6.2s | None |
-| 0402 | 250 | 0.02s | 7.1s | 16.9s | None |
+| 0406 | 100 | 0.02s | 4.1s | 6.2s | None |
+| 0406 | 250 | 0.02s | 7.1s | 16.9s | None |
 
 In 0205, every page is fast, nothing fails, and the web app, the database and the message broker have hardly anything to
 do. But the customers are waiting for half a minute, and most of them never see a price from Bullfrog. Open RabbitMQ's
@@ -83,7 +83,7 @@ quotes a second, however fast everything else is. When customers ask for more th
 
 {: .talk }
 
-NServiceBus isn't what makes 0402 faster. By default, it handles as many messages at once as the computer has processors,
+NServiceBus isn't what makes 0406 faster. By default, it handles as many messages at once as the computer has processors,
 and this one has 32. Our own `MessageConsumer` always handles ten. Change `MESSAGES_AT_ONCE`, and 0205 will be faster too.
 So why not set it to a thousand? What would a real insurer do if we sent it a thousand requests at the same time?
 

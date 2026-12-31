@@ -28,7 +28,7 @@ public class ExampleHandlerTests {
 ```
 
 There's also `FindSentMessage<T>()`, and `SentMessages`, `PublishedMessages` and `RepliedMessages`. When an external
-service is down, the test is that the handler **throws**. In 0401, there's a second test for the last try, which publishes
+service is down, the test is that the handler **throws**. In 0402 to 0404, there's a second test for the last try, which publishes
 the `...Failed` event: set `IsLastTry` on `ServiceTest`. NServiceBus does the retrying, so don't test that.
 
 ## Sagas
@@ -100,7 +100,7 @@ public class QuotesSagaTests {
    ```
 
 2. **Replace `ITransactionalSession`.** The testing package has nothing for transactional sessions, so we need this
-   class. Register it as scoped. Its transaction is real, because the written-out actions in 0401 put their
+   class. Register it as scoped. Its transaction is real, because the written-out actions in 0402 put their
    `CardinalDbContext` in it, and because a test should fail if somebody forgets `Commit`.
 
    ```csharp

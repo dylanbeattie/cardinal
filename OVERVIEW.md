@@ -1,6 +1,6 @@
 This is the handbook, course notes, video scripts and code samples for a video series I am preparing in collaboration with Particular Software.
 
-The aim is 16 video episodes, 15-20 minutes each, in seven chapters.
+The aim is 20 video episodes, 15-20 minutes each, in seven chapters.
 
 ## The User Journey:
 
@@ -139,9 +139,15 @@ the frameworks.
 
 ### Chapter 4: NServiceBus
 
-- 0401: Messaging with NServiceBus. Starts from 0301. Endpoints, recoverability, the outbox; deadlines instead of
-  failure messages.
-- 0402: NServiceBus Sagas and Operations. The quotes and the purchase as sagas; ServicePulse.
+We move one conversation at a time, and our own messaging runs alongside NServiceBus until 0404.
+
+- 0401: A First NServiceBus Endpoint. Starts from 0301. Emails; endpoints, recoverability, the error queue; a bridge
+  from our own outbox.
+- 0402: Events and the Outbox. Looking up a car; publish/subscribe, the last try, the outbox, the transactional session.
+- 0403: Scatter-Gather with NServiceBus. Quotes; delayed messages, the rule of three, circuit breaker or rate limiting.
+- 0404: Deleting the Plumbing. Purchases; the hand-rolled code goes, and we count what's left.
+- 0405: NServiceBus Sagas. The quotes and the purchase as sagas; deadlines instead of failure messages.
+- 0406: NServiceBus in Production. ServicePulse, retrying safely, rate limiting for email, licensing.
 
 ### Chapter 5: MassTransit
 
